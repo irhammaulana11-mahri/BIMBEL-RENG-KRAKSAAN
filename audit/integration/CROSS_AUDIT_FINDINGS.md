@@ -8,7 +8,7 @@ Audit integrasi 2026-12-03, commit `51ee13a`, mode baca saja (kode tidak diubah)
 | INT-002 | Kurikulum | Jenjang kosong lolos validasi tetapi ditolak database (500) | Pesan error mentah, data tidak tersimpan | LOW | CLOSED |
 | INT-003 | Mata pelajaran | Web mengirim `is_active=1`, server membaca `status` | Jenjang nonaktif ikut tampil di pilihan | LOW | CLOSED |
 | INT-004 | Lead | Mengosongkan tanggal filter mengirim `date=daily` | Daftar lead gagal dimuat (422) | LOW | CLOSED |
-| INT-005 | Jadwal (web) | Kode mati yang menunjuk route yang tidak ada | Menyesatkan saat perawatan | INFO | OPEN |
+| INT-005 | Jadwal (web) | Kode mati yang menunjuk route yang tidak ada | Menyesatkan saat perawatan | INFO | CLOSED |
 
 ## Detail
 
@@ -50,7 +50,8 @@ Audit integrasi 2026-12-03, commit `51ee13a`, mode baca saja (kode tidak diubah)
 - Perbaikan 2026-12-03: `date` kosong tetap kosong. Retest: `queries.test.js` (sebelumnya gagal). Belum diklik-uji.
 
 ### INT-005 — Kode mati di modul jadwal web
-- Severity: INFO · Status: OPEN · Jenis: STATIC
+- Severity: INFO · Status: CLOSED · Jenis: STATIC
 - `updateSchedule` (`PUT /admin/schedules/{id}`), `syncScheduleStudents` (`PUT .../students`), `getScheduleAvailability` (`GET /admin/schedules/availability`,
   tertangkap route `{schedule}`) tidak dipanggil. `components/admin/academic/schedule/ScheduleModal.jsx` tidak diimpor di mana pun.
 - Rekomendasi: hapus.
+- Perbaikan 2026-12-03: tiga fungsi di `scheduleService.js` dihapus, beserta `ScheduleModal.jsx` dan empat komponen yang hanya dipakainya (`ScheduleSuccessScreen`, `steps/LocationStep`, `SubjectStep`, `TentorStep`). Retest: tidak ada rujukan tersisa; lint 0 error, 28 test, build berhasil. **CLOSED**.

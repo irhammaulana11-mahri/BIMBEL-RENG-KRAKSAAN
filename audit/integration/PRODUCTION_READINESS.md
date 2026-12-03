@@ -12,7 +12,7 @@ Environment yang diuji: komputer pengembangan (database uji); server diperiksa s
 | Frontend audit | WARNING | `frontend/` | AND-005 OPEN |
 | Backend audit | WARNING | `backend/reports` | Uji negatif per route belum lengkap |
 | Database audit | WARNING | `backend/reports/04-05` | DB-001 OPEN; performa query belum diuji |
-| API contract cross-audit | WARNING | `API_CONTRACT_AUDIT.md` | INT-005 OPEN |
+| API contract cross-audit | PASS | `API_CONTRACT_AUDIT.md` | INT-001 s.d. INT-005 CLOSED |
 | Critical/High findings ditangani | PASS | `CROSS_AUDIT_FINDINGS.md` | INT-001 CLOSED (diuji di server) |
 | Regression test | PASS | API 272, web 28, Android 30 lulus (2026-12-03) | Cakupan UI terbatas |
 | Authorization per role/ownership | PASS | `backend/reports/03`, `PortalOwnershipCoverageTest` | Di lingkungan uji |

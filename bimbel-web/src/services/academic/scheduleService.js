@@ -31,28 +31,8 @@ export const createSchedule = (payload) => {
 };
 
 
-export const updateSchedule = (id, data) => {
-    return api.put(`/admin/schedules/${id}`, data);
-};
-
 export const deleteSchedule = (id) => {
     return api.delete(`/admin/schedules/${id}`);
-};
-
-
-export const syncScheduleStudents = (classId, studentIds) => {
-    return api.put(
-        `/admin/schedules/${classId}/students`,
-        {
-            student_ids: studentIds
-        }
-    );
-};
-
-
-export const getScheduleAvailability = async (params) => {
-    const response = await api.get("/admin/schedules/availability",{params});
-    return response.data;
 };
 
 
