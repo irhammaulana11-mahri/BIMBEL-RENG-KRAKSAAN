@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // Kunci API selama pemulihan backup berjalan
-        $middleware->api(append: [\App\Http\Middleware\BlockDuringRestore::class]);
+        $middleware->api(append: [\App\Http\Middleware\BlockDuringRestore::class, \App\Http\Middleware\SanitizeQueryString::class]);
 
         $middleware->alias([
             'role' => \App\Http\Middleware\RoleMiddleware::class,
@@ -35,6 +35,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*'),
         );
+
+        // Nilai yang formatnya ditolak PostgreSQL (UUID, angka, tanggal tidak valid) adalah kesalahan input, bukan
+        // kerusakan server: jawab 422 tanpa detail. Exception tetap dicatat di log.
+        $exceptions->render(function (\Illuminate\Database\QueryException $e, Request $request) {
+            if (!$request->is('api/*') || !in_array($e->errorInfo[0] ?? null, ['22P02', '22007', '22008', '22003'], true)) return null;
+            return response()->json([
+                'success' => false,
+                'message' => 'Format data yang dikirim tidak valid.',
+            ], 422);
+        });
 
         // Data ganda yang lolos ke constraint DB (mis. dua proses bersamaan): pesan jelas, bukan 500.
         // Exception tetap dicatat di log.

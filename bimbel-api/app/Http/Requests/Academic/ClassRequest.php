@@ -19,7 +19,12 @@ class ClassRequest extends FormRequest
     }
 
     protected function prepareForValidation(): void {
-        $classType = $this->filled('class_type') ? strtoupper(trim($this->class_type)) : 'REGULER';
+        // Nilai bukan teks (mis. array) dibiarkan apa adanya agar ditolak aturan validasi, bukan membuat error di sini
+        $upper = fn(string $key, ?string $default) => $this->filled($key)
+            ? (is_string($this->input($key)) ? strtoupper(trim($this->input($key))) : $this->input($key))
+            : $default;
+
+        $classType = $upper('class_type', 'REGULER');
         // Lokasi mengikuti jenis kelas: PRIVATE = rumah siswa, ONLINE = di mana saja, REGULER = gedung bimbel
         if (in_array($classType, ['PRIVATE', 'ONLINE'], true)) {
             $this->merge(['learning_location_id' => null]);
@@ -27,8 +32,8 @@ class ClassRequest extends FormRequest
 
         $this->merge([
             'class_type'      => $classType,
-            'education_level' => $this->filled('education_level') ? strtoupper(trim($this->education_level)) : null,
-            'status'          => $this->filled('status') ? strtoupper(trim($this->status)) : 'ON_PROGRESS',
+            'education_level' => $upper('education_level', null),
+            'status'          => $upper('status', 'ON_PROGRESS'),
         ]);
     }
 

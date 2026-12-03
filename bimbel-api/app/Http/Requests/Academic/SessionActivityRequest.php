@@ -14,12 +14,12 @@ class SessionActivityRequest extends FormRequest
     }
 
     protected function prepareForValidation(): void {
-        if ($this->has('activity_type')) {
-            $this->merge(['activity_type' => strtoupper(trim((string) $this->activity_type)),]);
+        if (is_string($this->input('activity_type'))) {
+            $this->merge(['activity_type' => strtoupper(trim($this->input('activity_type')))]);
         }
 
-        if ($this->has('status')) {
-            $this->merge(['status' => strtoupper(trim((string) $this->status)),]);
+        if (is_string($this->input('status'))) {
+            $this->merge(['status' => strtoupper(trim($this->input('status')))]);
         }
     }
 

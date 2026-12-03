@@ -9,7 +9,10 @@ use App\Models\Website\CompanyProfile;
 
 class CompanyProfileController extends Controller {
     public function index() {
-        return new CompanyProfileResource(CompanyProfile::first());
+        $profile = CompanyProfile::first();
+
+        // Belum ada profil (instalasi tanpa seeder atau profil dihapus): data kosong, bukan HTTP 500 (BE-012)
+        return $profile ? new CompanyProfileResource($profile) : response()->json(['data' => null]);
     }
 
     public function store(CompanyProfileRequest $request) {

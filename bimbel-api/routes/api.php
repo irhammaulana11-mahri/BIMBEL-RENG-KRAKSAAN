@@ -78,6 +78,18 @@ use App\Http\Controllers\Api\ParentPortal\ParentPortalController;
 
 
 /*
+| Semua ID di path adalah UUID. Nilai lain tidak cocok dengan route mana pun (404), tidak diteruskan ke
+| database yang akan menolaknya sebagai error 500 (BE-009).
+*/
+Route::patterns(array_fill_keys([
+    'activity', 'activity_image', 'adjustment', 'article', 'article_category', 'backup', 'banner', 'class',
+    'company_profile', 'correction', 'curriculum', 'education_level', 'exam', 'exception', 'expense', 'faq',
+    'feeRule', 'id', 'invoice', 'lead', 'location', 'locationRequest', 'material', 'package', 'parent', 'payment',
+    'payroll', 'question', 'registration', 'report', 'rescheduleRequest', 'result', 'reversal', 'schedule',
+    'session', 'sessionActivity', 'student', 'subject', 'tentor', 'testimonial', 'transfer', 'user',
+], '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'));
+
+/*
 |--------------------------------------------------------------------------
 | 1. PUBLIC ROUTES (Tanpa Autentikasi)
 |--------------------------------------------------------------------------
@@ -176,7 +188,8 @@ Route::prefix('admin')
             Route::post('{backup}/restore', 'restore');
             Route::delete('{backup}', 'destroy');
         });
-        Route::apiResource('parents', ParentController::class);
+        // Akun orang tua dibuat lewat menu Users / persetujuan pendaftaran, bukan POST di sini (BE-011)
+        Route::apiResource('parents', ParentController::class)->except(['store']);
 
         Route::patch('students/{student}/toggle', [StudentController::class, 'toggleStatus']);
         Route::get('students/{student}/overview', [StudentController::class, 'overview']);
@@ -261,7 +274,8 @@ Route::prefix('admin')
             Route::put('/{schedule}/pattern', [ScheduleController::class, 'updatePattern']);
             Route::put('/{schedule}/toggle-status', [ScheduleController::class, 'toggleStatus']);
         });
-        Route::apiResource('schedules', ScheduleController::class);
+        // Jadwal diubah lewat /{schedule}/pattern; tidak ada update umum (BE-011)
+        Route::apiResource('schedules', ScheduleController::class)->except(['update']);
 
         Route::prefix('session-activities')->group(function () {
             Route::get('/',[SessionActivityController::class, 'index']);

@@ -15,11 +15,11 @@ class CurriculumRequest extends FormRequest {
 
     public function rules(): array {
         return [
-            'subject_id'         => ['required', Rule::exists(Subject::class, 'id')],
+            'subject_id'         => ['bail', 'required', 'uuid', Rule::exists(Subject::class, 'id')],
             'title'              => ['required', 'string', 'max:200'],
             'description'        => ['nullable', 'string'],
             'education_level'    => ['nullable', 'string', 'max:20'],
-            'education_level_id' => ['nullable', Rule::exists(EducationLevel::class, 'id')],
+            'education_level_id' => ['bail', 'nullable', 'uuid', Rule::exists(EducationLevel::class, 'id')],
             'semester'           => ['nullable', 'integer', 'min:1', 'max:8'],
             'order_no'           => ['required', 'integer'],
             'is_active'          => ['boolean'],
