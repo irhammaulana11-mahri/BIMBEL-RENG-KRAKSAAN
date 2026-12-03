@@ -12,7 +12,7 @@ Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, 
 | BE-A02 | Routes dan API | IN PROGRESS | reports/02 | 341 route diinventarisasi; uji negatif NOT TESTED |
 | BE-A03 | Authentication | PASS (yang diuji) | reports/03 | Throttle ada di controller; catatan BE-005/006/007 |
 | BE-A04 | Authorization/IDOR | PASS (cakupan terbatas) | reports/03 | 322 route tanpa token, 1.034 permintaan lintas-peran, IDOR 3 portal; sisanya NOT TESTED |
-| BE-A05 | Validation/transactions/errors | NOT STARTED | | |
+| BE-A05 | Validation/transactions/errors | PASS dengan temuan LOW/INFO | reports/02 | BE-009 s.d. BE-015; mass assignment dan alur uang lulus |
 | DB-A01 | Schema dan tabel | PASS (inventaris) | reports/04 | 75 tabel, 7 schema |
 | DB-A02 | PK/FK/constraints | PASS (inventaris + tinjauan CASCADE) | reports/04, 05 | 42 CASCADE ditinjau (DB-003 CLOSED); celah unik DB-006 |
 | DB-A03 | Relasi dan integritas data | PASS (terbatas: data dev ±1 baris/tabel) | reports/05, 05-data-integrity-queries.sql | 75 pemeriksaan, 0 masalah; ulangi di salinan data nyata |
@@ -69,10 +69,15 @@ BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test
 - Retest: 184/184 lulus (dari 153); restore ujung ke ujung dan Nginx sungguhan, rincian di reports/08. DB-009 CLOSED; BE-008 RETEST (blok Nginx belum diterapkan di server nyata).
 - Koreksi catatan sebelumnya: Nginx ada di mesin ini.
 
+## Sesi 7 (2026-12-03): BE-A05
+- `audit/` di-commit (`ddb9d6a`).
+- Uji ketahanan input atas seluruh route dan uji mass assignment portal di `bimbel_test`. Test belum di-commit.
+- Uji sempat terhenti paksa karena memori mesin habis (bukan karena aplikasi); dijalankan ulang satu per satu dengan batas memori.
+- Hasil: tidak ada temuan CRITICAL/HIGH/MEDIUM baru; BE-009 s.d. BE-014 LOW, BE-015 INFO. Daftar 5xx yang diketahui dikunci di `known_input_errors.json`.
+
 ## Langkah berikutnya (menunggu persetujuan)
-1. Terapkan blok Nginx `/storage/` di server nyata, jalankan cek `403`, lalu tutup BE-008.
-2. BE-A05: validasi, mass assignment, transaksi, error handling.
+1. Commit test BE-A05; perbaiki BE-009 s.d. BE-013 (kecil dan berpola sama).
+2. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.
 3. Perluas BE-A04: IDOR rapor, koreksi absensi, kepemilikan lintas-kelas.
 4. BE-A06: `composer audit` / `npm audit` (butuh izin kirim daftar paket ke layanan luar).
 5. DB-A05: EXPLAIN pada data berukuran realistis.
-6. Temuan terbuka tingkat LOW/INFO: BE-002, BE-003, BE-005, BE-006, BE-007, DB-001, DB-002, DB-004–DB-008, DB-010.

@@ -39,3 +39,32 @@ Role yang ada di tabel `master.roles`: 5 (sama).
 
 Catatan: suite test yang ada (15 berkas) memuat banyak pengujian akses/IDOR; hasilnya baru dinilai sebagai bukti pada
 fase 2 setelah BE-001 diperbaiki, karena 25 test sedang gagal.
+
+## BE-A05 — Validasi, mass assignment, transaksi, penanganan error (2026-12-03)
+Jenis: **STATIC** (pemindaian kode, refleksi controller) dan **AUTOMATED** di `bimbel_test`
+(`tests/Feature/Audit/InputRobustnessTest.php`, `MassAssignmentTest.php`). Mode debug dimatikan untuk meniru produksi.
+Status: **PASS dengan temuan LOW/INFO** (tidak ada CRITICAL/HIGH/MEDIUM pada cakupan ini).
+
+### Yang lulus
+| Pemeriksaan | Bukti |
+|---|---|
+| Mass assignment | Semua 59 model memakai `fillable`/`guarded`; tidak ada `$guarded = []` atau `$request->all()`. Runtime: bidang akun, peran, status, kepemilikan yang diselipkan ke profil orang tua/tentor, pembayaran, pindah jadwal, pendaftaran anak diabaikan (5 test; kontrol mutasi terdeteksi) |
+| SQL injection | Semua SQL mentah memakai literal atau parameter terikat (static); ID path berisi teks SQL tidak dieksekusi (500, bukan injeksi) |
+| Kebocoran detail internal (debug mati) | Tidak ada SQLSTATE/stack/path pada respons; satu pengecualian kecil BE-015 |
+| Login dengan input rusak | 401/422/429, tidak pernah 500 |
+| Transaksi alur uang | Pembuatan tagihan, pembayaran, payroll (generate/hapus), koreksi absensi berada di dalam `DB::transaction` (static) |
+| Validasi rute tulis | 188 rute tulis; 59 tanpa validasi di method, hampir semuanya tanpa input (DELETE/toggle/cancel/approve) |
+
+### Hasil uji ketahanan input (daftar lengkap di `tests/Feature/Audit/known_input_errors.json`)
+| Kategori | Jumlah kombinasi 5xx |
+|---|---|
+| ID di path bukan UUID (atau rute tanpa method) | 39 |
+| Body kosong/salah tipe pada rute tulis | 7 |
+| Query string aneh pada rute baca | 56 (19 di antaranya satu akar masalah: BE-012) |
+| Endpoint daftar menerima `per_page` > 200 | 10 |
+
+### NOT TESTED
+- Validasi aturan bisnis per field (batas nilai, aturan antar-field) di luar input rusak; mass assignment pada endpoint admin.
+- Atomisitas diuji runtime (kegagalan di tengah operasi disimulasikan): tidak dilakukan.
+- Upload berkas dengan isi/mime yang menipu; ukuran sangat besar lewat HTTP nyata.
+- `admin/backups*` dan `ai-recommendation` dikecualikan dari uji ketahanan (efek di luar database).
