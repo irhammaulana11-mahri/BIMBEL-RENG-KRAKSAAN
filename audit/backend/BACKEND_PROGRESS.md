@@ -18,7 +18,7 @@ Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, 
 | DB-A03 | Relasi dan integritas data | PASS (terbatas: data dev ±1 baris/tabel) | reports/05, 05-data-integrity-queries.sql | 75 pemeriksaan, 0 masalah; ulangi di salinan data nyata |
 | DB-A04 | Migration/seeder | IN PROGRESS | reports/04 | Migrate pada DB kosong terbukti jalan; suite hijau setelah BE-001 (RETEST) |
 | DB-A05 | Index/query performance | NOT STARTED | | Data dev nyaris kosong; EXPLAIN belum bermakna (DB-001) |
-| BE-A06 | Security/dependencies | NOT STARTED | | `composer audit`/`npm audit` belum dijalankan (kirim daftar paket ke layanan luar, tunggu izin) |
+| BE-A06 | Security/dependencies | WARNING | reports/07 | BE-016 ditambal (RETEST), BE-017 (npm dev) terbuka; pub belum diaudit |
 | DB-A06 | Backup/restore | PASS; DB-009 CLOSED, BE-008 RETEST | reports/08 | Restore 16→18, bolak-balik dengan hash, uji negatif; perbaikan e835375, f05bfbe |
 
 ## Ringkasan sesi terakhir (2026-12-03, fase 1)
@@ -89,8 +89,13 @@ BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test
 ## Sesi 10 (2026-12-03): BE-014
 - Diperbaiki (`bf66acc`), 10 test regresi atomisitas; suite 240/240. BE-014 **CLOSED**.
 
+## Sesi 11 (2026-12-03): BE-A06
+- `composer audit` dan `npm audit` dijalankan atas izin pemilik; hanya baca, dependensi tidak diubah.
+- BE-016 (MEDIUM, tambalan sempit tersedia), BE-017 (LOW). Rahasia tidak ditemukan di repo maupun riwayat.
+
 ## Langkah berikutnya (menunggu persetujuan)
-1. DB-006 (jalankan query duplikat pada data nyata dulu).
-2. BE-A06: `composer audit` / `npm audit` (butuh izin kirim daftar paket ke layanan luar).
-3. Retest Android (AND-001..003); DB-A05; isi keputusan siap produksi di `integration/`.
-4. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.
+1. Terapkan tambalan Composer `f611efe` di server (`scripts/update-server.sh`), lalu tutup BE-016.
+2. `npm audit fix` (BE-017).
+3. DB-006 (jalankan query duplikat pada data nyata dulu).
+4. Retest Android; DB-A05; isi keputusan siap produksi di `integration/`.
+5. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.

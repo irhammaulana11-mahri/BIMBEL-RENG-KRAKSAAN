@@ -23,6 +23,8 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-013 | LOW | BACKEND | 10 endpoint daftar menerima `per_page` tanpa batas atas | CLOSED | 02 |
 | BE-014 | LOW | BACKEND | Beberapa penulisan ganda tidak atomik; berkas materi dihapus sebelum database diperbarui | CLOSED | 02 |
 | BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | OPEN | 02 |
+| BE-016 | MEDIUM | SECURITY | 14 advisori Composer (laravel/framework, 4 paket symfony); tambalan 5 paket tersedia tanpa naik versi mayor | RETEST (di-commit `f611efe`; belum diterapkan di server) | 07 |
+| BE-017 | LOW | SECURITY | Advisori npm pada alat build/lint (web 10, api 6); dependensi produksi 0 | OPEN | 07 |
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
 | DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | OPEN | 04 |
 | DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
@@ -254,6 +256,22 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Severity: INFO · Status: OPEN · Jenis: AUTOMATED + STATIC
 - 404 `PATCH notifications/{id}/read` memuat `No query results for model [Illuminate\Notifications\DatabaseNotification]`.
 - `GET admin/finance/payrolls/preview` memanggil `syncExceptions` yang menulis data (efek samping pada permintaan GET).
+
+### BE-016 — Advisori Composer belum ditambal
+- Severity: MEDIUM · Status: **RETEST** · Area: SECURITY · Jenis: AUTOMATED + STATIC
+- Lokasi: `bimbel-api/composer.lock`.
+- Bukti: `composer audit --locked` → 14 advisori. Yang mungkin relevan: laravel/framework CVE-2026-142611 (validation bypass; aplikasi memakai aturan array). Lainnya tampak tidak terjangkau (static).
+- Rekomendasi: jalankan perintah tambalan sempit di laporan 07, lalu suite test penuh dan `composer audit` ulang. Jangan `composer update` penuh (menaikkan Symfony/Guzzle ke 8.x). Perlu persetujuan karena mengubah dependensi.
+- Perbaikan (disetujui pemilik): perintah tambalan sempit diterapkan; hanya `composer.lock` berubah: laravel/framework 13.39.0 → 13.45.0, symfony/http-foundation dan http-kernel → 7.4.25,
+  mailer dan routing → 7.4.24.
+- Retest: `composer audit --locked` → "No security vulnerability advisories found"; suite 240/240; `config:cache` dan `route:cache` berjalan (339 route API).
+- Sisa: server nyata perlu `composer install` (dijalankan oleh `scripts/update-server.sh`); `NOT TESTED` di server.
+- Referensi commit: `f611efe` (`main`). Ditutup setelah server diperbarui dan `composer audit` di server bersih.
+
+### BE-017 — Advisori npm pada alat pengembangan
+- Severity: LOW · Status: OPEN · Area: SECURITY · Jenis: AUTOMATED
+- Bukti: `npm audit` web 10 dan api 6; `npm audit --omit=dev` = 0 di keduanya.
+- Rekomendasi: `npm audit fix` pada branch/commit tersendiri lalu `npm run build` dan `npm run lint`; pertimbangkan menghapus `package.json` bawaan di `bimbel-api` bila tidak dipakai (`composer setup` masih memanggilnya).
 
 ## Template temuan
 ### BE-001 / DB-001 — Judul temuan
