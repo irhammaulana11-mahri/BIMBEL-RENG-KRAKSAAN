@@ -51,8 +51,13 @@ class BimbelApp extends StatelessWidget {
 
   // Tema berwarna namun tenang: kartu membulat berbingkai tipis, tombol & isian membulat
   ThemeData _theme(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(seedColor: brandColor, brightness: brightness);
     final dark = brightness == Brightness.dark;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: brandColor,
+      brightness: brightness,
+      primary: dark ? const Color(0xFF7592FF) : brandColor,
+      onPrimary: Colors.white,
+    );
     final radius = BorderRadius.circular(16);
     return ThemeData(
       colorScheme: scheme,
