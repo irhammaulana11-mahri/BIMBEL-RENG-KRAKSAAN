@@ -1,12 +1,19 @@
 import { useMemo } from "react";
-import { Clock, MapPin, Video, User } from "lucide-react";
+import { Clock, MapPin, Video, User, Calendar } from "lucide-react";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // Pastikan path ini benar
 import { TablePagination } from "@/components/ui/table";
 
+const formatShortDate = (dateStr) => {
+  if (!dateStr || dateStr === "-") return "";
+  const d = new Date(dateStr);
+  if (isNaN(d)) return "";
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+};
 
 export default function SessionWeek({ data = [], onSelectSession, pagination, onPageChange }) {
   // Standar urutan hari dalam seminggu
   const WEEK_DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+  const todayName = DAY_MAP[new Date().getDay()];
 
   // 1. Grouping Data berdasarkan Nama Hari
   const groupedData = useMemo(() => {
@@ -78,65 +85,81 @@ export default function SessionWeek({ data = [], onSelectSession, pagination, on
   };
 
   return (
-    <div className="overflow-x-auto bg-white border border-gray-200 rounded-xl shadow-sm animate-in fade-in">
-      <div className="min-w-[1200px] grid grid-cols-7 divide-x divide-gray-100">
+    <div className="overflow-x-auto bg-white border border-slate-200/80 rounded-2xl shadow-xs animate-in fade-in">
+      <div className="min-w-[1120px] grid grid-cols-7 divide-x divide-slate-100">
         
-        {WEEK_DAYS.map((day) => (
-          <div key={day} className="flex flex-col h-full bg-slate-50/30">
+        {WEEK_DAYS.map((day) => {
+          const isToday = day === todayName;
+          return (
+          <div key={day} className={`flex flex-col h-full ${isToday ? "bg-brand-50/20" : "bg-slate-50/30"}`}>
             {/* Header Hari */}
-            <div className="p-3 text-center border-b border-gray-200 bg-slate-50 sticky top-0 z-10">
-              <h3 className="text-xs font-black text-gray-800 uppercase tracking-wider">{day}</h3>
-              <p className="text-[10px] font-bold text-gray-500 mt-0.5">
+            <div className={`p-3 text-center border-b sticky top-0 z-10 ${isToday ? "bg-brand-50/90 border-brand-200" : "bg-slate-50 border-slate-200"}`}>
+              <div className="flex items-center justify-center gap-1.5">
+                <h3 className={`text-xs font-bold uppercase tracking-wider ${isToday ? "text-brand-700" : "text-slate-800"}`}>{day}</h3>
+                {isToday && (
+                  <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-brand-500 text-white">Hari ini</span>
+                )}
+              </div>
+              <p className={`text-[10px] font-semibold mt-0.5 ${isToday ? "text-brand-600" : "text-slate-500"}`}>
                 {groupedData[day].length} Sesi
               </p>
             </div>
 
             {/* List Jadwal per Hari */}
-            <div className="p-2 space-y-2.5 h-[600px] overflow-y-auto custom-scrollbar">
+            <div className="p-2 space-y-2.5 min-h-[260px] max-h-[560px] overflow-y-auto custom-scrollbar">
               {groupedData[day].length === 0 ? (
-                <div className="h-full flex items-center justify-center">
-                  <p className="text-[10px] font-semibold text-gray-400 italic">Kosong</p>
+                <div className="h-[220px] flex items-center justify-center">
+                  <p className="text-[11px] font-medium text-slate-400 italic">Kosong</p>
                 </div>
               ) : (
-                groupedData[day].map((session) => (
+                groupedData[day].map((session) => {
+                  const shortDate = formatShortDate(session.session_date);
+                  return (
                   <div
                     key={session.id}
                     onClick={() => onSelectSession && onSelectSession(session)}
-                    className={`p-2.5 rounded-xl border flex flex-col gap-1.5 transition-all cursor-pointer shadow-sm hover:shadow-md relative overflow-hidden group ${getCardStyle(session.class_type, session.status)}`}
+                    className={`p-2.5 rounded-xl border flex flex-col gap-1.5 transition-all cursor-pointer shadow-2xs hover:shadow-md relative overflow-hidden group ${getCardStyle(session.class_type, session.status)}`}
                   >
                     {/* Status Ribbon (Indicator Warna di Kiri) */}
                     <div className={`absolute left-0 top-0 bottom-0 w-1 ${getBadgeStyle(session.status)}`}></div>
                     
                     {/* Waktu & Tipe */}
-                    <div className="flex items-center justify-between ml-1">
-                      <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-gray-700">
-                        <Clock size={11} className="text-gray-500" />
+                    <div className="flex items-center justify-between gap-1 ml-1">
+                      <div className="flex items-center gap-1 text-[10px] font-mono font-bold text-slate-700">
+                        <Clock size={11} className="text-slate-500 shrink-0" />
                         {session.start_time} - {session.end_time}
                       </div>
                       {session.meeting_no && (
-                        <span className="text-[9px] font-black bg-white/60 px-1.5 py-0.5 rounded border border-black/5">
+                        <span className="text-[9px] font-bold bg-white/75 px-1.5 py-0.5 rounded border border-black/5 shrink-0">
                           M-{session.meeting_no}
                         </span>
                       )}
                     </div>
 
+                    {shortDate && (
+                      <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-600 ml-1">
+                        <Calendar size={10} className="text-slate-400 shrink-0" />
+                        <span>{shortDate}</span>
+                      </div>
+                    )}
+
                     {/* Info Mapel & Kelas */}
                     <div className="ml-1">
-                      <h4 className="text-xs font-bold text-gray-900 leading-tight">
+                      <h4 className="text-xs font-bold text-slate-900 leading-tight">
                         {session.subject_name}
                       </h4>
-                      <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide mt-0.5 truncate">
+                      <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mt-0.5 truncate">
                         {session.class_name}
                       </p>
                     </div>
 
                     {/* Tentor & Ruang */}
                     <div className="ml-1 mt-1 pt-1.5 border-t border-black/5 space-y-1">
-                      <div className="flex items-center gap-1.5 text-[10px] font-medium text-gray-600 truncate">
-                        <User size={11} className="shrink-0 text-gray-400" />
+                      <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-600 truncate">
+                        <User size={11} className="shrink-0 text-slate-400" />
                         <span className="truncate">{session.tentor_name}</span>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[10px] font-medium text-gray-600 truncate">
+                      <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-600 truncate">
                         {session.class_type === "ONLINE" ? (
                           <Video size={11} className="shrink-0 text-purple-400" />
                         ) : (
@@ -146,11 +169,13 @@ export default function SessionWeek({ data = [], onSelectSession, pagination, on
                       </div>
                     </div>
                   </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
 
       </div>
       {/* 🟢 Render komponen pagination */}

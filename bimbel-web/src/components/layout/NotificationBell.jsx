@@ -22,8 +22,10 @@ export default function NotificationBell() {
     load();
     const timer = setInterval(load, 60000);
     const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
     document.addEventListener("mousedown", close);
-    return () => { clearInterval(timer); document.removeEventListener("mousedown", close); };
+    window.addEventListener("keydown", onKey);
+    return () => { clearInterval(timer); document.removeEventListener("mousedown", close); window.removeEventListener("keydown", onKey); };
   }, []);
 
   const read = async (n) => {
@@ -40,19 +42,30 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => { setOpen(!open); if (!open) load(); }} className="relative flex h-11 w-11 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:bg-gray-100 hover:text-gray-700" aria-label="Notifikasi">
+      <button
+        type="button"
+        onClick={() => { setOpen(!open); if (!open) load(); }}
+        className="relative flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 cursor-pointer transition-colors"
+        aria-label="Notifikasi"
+        aria-expanded={open}
+      >
         <Bell size={20} />
         {unread > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">{unread > 9 ? "9+" : unread}</span>}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[min(92vw,380px)] rounded-2xl border border-gray-200 bg-white shadow-2xl z-[999] overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-            <p className="text-sm font-black text-gray-900">Notifikasi</p>
-            {unread > 0 && <button onClick={readAll} className="text-xs font-bold text-blue-600 flex items-center gap-1"><CheckCheck size={14} /> Tandai semua dibaca</button>}
+        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-[min(92vw,380px)] rounded-2xl border border-slate-200 bg-white shadow-2xl z-[999] overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+            <p className="text-sm font-bold text-slate-900">Notifikasi</p>
+            {unread > 0 && <button type="button" onClick={readAll} className="text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center gap-1 cursor-pointer"><CheckCheck size={14} /> Tandai semua dibaca</button>}
           </div>
           <div className="max-h-[70vh] overflow-y-auto divide-y divide-gray-50">
-            {items.length === 0 && <p className="p-6 text-center text-sm text-gray-400">Belum ada notifikasi.</p>}
+            {items.length === 0 && (
+              <div className="p-8 text-center text-sm text-gray-400">
+                <Bell className="w-6 h-6 mx-auto mb-2 text-gray-300" />
+                Belum ada notifikasi.
+              </div>
+            )}
             {items.map((n) => {
               const k = KIND[n.kind] || { icon: Info, cls: "bg-blue-50 text-blue-600" };
               return (

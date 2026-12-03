@@ -30,13 +30,13 @@ import Panel from "../../components/ui/DashboardPanel";
 
 function SessionRow({ session, showDate }) {
   return (
-    <div className="p-4 rounded-xl border border-gray-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="space-y-1">
+    <div className="p-4 rounded-xl border border-slate-200/70 bg-slate-50/60 hover:bg-slate-50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="space-y-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-bold rounded-md uppercase">
+          <span className="px-2 py-0.5 bg-brand-50 text-brand-700 text-[10px] font-bold rounded-md uppercase">
             {session.class_name}
           </span>
-          <h4 className="font-bold text-gray-950">{session.subject_name}</h4>
+          <h4 className="font-bold text-slate-900">{session.subject_name}</h4>
           <span
             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
               SESSION_STATUS[session.status]?.className
@@ -45,10 +45,10 @@ function SessionRow({ session, showDate }) {
             {SESSION_STATUS[session.status]?.label}
           </span>
         </div>
-        <p className="text-xs font-semibold text-gray-600 flex flex-wrap items-center gap-1.5">
-          <User size={14} className="text-gray-400" />
+        <p className="text-xs font-semibold text-slate-600 flex flex-wrap items-center gap-1.5">
+          <User size={14} className="text-slate-400" />
           {session.children.map((c) => (
-            <span key={c.id} className="text-gray-900 font-bold">
+            <span key={c.id} className="text-slate-900 font-bold">
               {c.name}
               {c.attendance_status && (
                 <span
@@ -64,9 +64,9 @@ function SessionRow({ session, showDate }) {
           <span>• {session.tentor_name || "Tentor belum ditentukan"}</span>
         </p>
       </div>
-      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1">
+      <div className="flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0">
         {showDate && (
-          <span className="text-[11px] font-semibold text-gray-500">
+          <span className="text-[11px] font-semibold text-slate-500">
             {formatSessionDate(session.session_date, {
               weekday: "short",
               day: "numeric",
@@ -74,10 +74,10 @@ function SessionRow({ session, showDate }) {
             })}
           </span>
         )}
-        <span className="flex items-center gap-1.5 text-xs font-bold font-mono text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg">
+        <span className="flex items-center gap-1.5 text-xs font-bold font-mono text-brand-600 bg-brand-50 px-2.5 py-1 rounded-lg">
           <Clock size={14} /> {session.start_time} - {session.end_time}
         </span>
-        <span className="text-[11px] font-semibold text-gray-400">
+        <span className="text-[11px] font-semibold text-slate-500">
           {session.class_type === "ONLINE"
             ? "Online"
             : session.room_name || session.location_name || ""}
@@ -294,7 +294,7 @@ export default function ParentDashboardPage() {
                       {!inv.has_pending_payment && (
                         <Link
                           to="/parent/billing"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shrink-0"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-colors shrink-0"
                         >
                           Bayar
                         </Link>

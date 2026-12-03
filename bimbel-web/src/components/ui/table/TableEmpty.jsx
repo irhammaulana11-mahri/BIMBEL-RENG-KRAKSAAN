@@ -17,18 +17,18 @@ export default function TableEmpty({
                 >
                     <div className="flex flex-col items-center justify-center">
 
-                        <div className="rounded-full bg-gray-100 p-4">
+                        <div className="rounded-full bg-slate-100 p-4">
                             <Icon
-                                size={34}
-                                className="text-gray-400"
+                                size={32}
+                                className="text-slate-400"
                             />
                         </div>
 
-                        <h3 className="mt-4 text-lg font-semibold text-gray-700">
+                        <h3 className="mt-4 text-base font-semibold text-slate-800">
                             {title}
                         </h3>
 
-                        <p className="mt-2 max-w-md text-center text-sm text-gray-500">
+                        <p className="mt-1.5 max-w-md text-center text-sm text-slate-500">
                             {description}
                         </p>
 

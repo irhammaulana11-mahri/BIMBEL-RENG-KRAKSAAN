@@ -40,23 +40,23 @@ export default function UniversalSidebar({ role }) {
       `}
     >
       {/* Logo Branding */}
-      <div className="h-24 flex items-center justify-center px-4 shrink-0 border-b border-slate-50">
+      <div className="h-20 flex items-center justify-center px-4 shrink-0 border-b border-slate-100">
         {isExpanded ? (
           <div className="flex items-center gap-3 w-full px-2 animate-in fade-in duration-200">
             {company?.logo_url && (
-              <img src={assetUrl(company.logo_url)} alt="logo" className="h-12 w-12 object-contain rounded-xl" />
+              <img src={assetUrl(company.logo_url)} alt="logo" className="h-10 w-10 object-contain rounded-xl" />
             )}
             <div className="overflow-hidden">
               <h2 className="font-black text-sm text-gray-950 truncate tracking-tight">{company?.company_name}</h2>
-              <p className="text-[10px] text-blue-600 font-bold uppercase tracking-wider mt-0.5">{role} Panel</p>
+              <p className="text-[10px] text-brand-600 font-bold uppercase tracking-wider mt-0.5">{role} Panel</p>
             </div>
           </div>
         ) : (
           <div className="animate-in fade-in duration-200">
             {company?.logo_url ? (
-              <img src={assetUrl(company.logo_url)} alt="logo" className="h-11 w-11 object-contain rounded-xl" />
+              <img src={assetUrl(company.logo_url)} alt="logo" className="h-10 w-10 object-contain rounded-xl" />
             ) : (
-              <div className="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-brand-500 text-white flex items-center justify-center font-black text-sm shadow-sm">
                 {getInitials(company?.company_name)}
               </div>
             )}

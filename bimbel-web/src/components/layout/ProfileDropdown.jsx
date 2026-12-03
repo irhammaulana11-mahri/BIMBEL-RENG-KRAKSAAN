@@ -44,8 +44,15 @@ export default function ProfileDropdown() {
     <div className="relative">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
       <ChangePasswordModal open={passwordOpen} submit={updateAdminPassword} onClose={() => setPasswordOpen(false)} onDone={(m) => { setPasswordOpen(false); showSuccess(m); }} />
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-3 focus:outline-none group" aria-label="Menu akun">
-        <span className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-black border-2 border-white shadow-sm group-hover:ring-2 group-hover:ring-blue-300 transition-all">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        className="flex items-center gap-3 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 group cursor-pointer"
+        aria-label="Menu akun"
+        aria-expanded={open}
+        aria-haspopup="menu"
+      >
+        <span className="w-10 h-10 rounded-full bg-brand-500 text-white flex items-center justify-center text-sm font-black border-2 border-white shadow-sm group-hover:ring-2 group-hover:ring-brand-200 transition-all">
           {initials(user?.name)}
         </span>
       </button>
@@ -54,19 +61,26 @@ export default function ProfileDropdown() {
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
 
-          <div className="absolute right-0 mt-2 bg-white rounded-2xl shadow-xl border border-gray-100 w-60 z-50 overflow-hidden animate-in fade-in slide-in-from-top-3 duration-200">
-            <div className="p-4 border-b border-gray-100 bg-slate-50/50">
-              <h4 className="font-bold text-gray-950 text-base tracking-tight capitalize truncate">{user?.name || "Pengguna"}</h4>
-              <p className="text-xs font-semibold text-gray-400 font-mono truncate mt-0.5">{user?.email || user?.phone || "-"}</p>
+          <div role="menu" className="absolute right-0 mt-2 bg-white rounded-2xl shadow-xl border border-slate-200/80 w-64 max-w-[calc(100vw-2rem)] z-50 overflow-hidden animate-in fade-in slide-in-from-top-3 duration-200">
+            <div className="p-4 border-b border-slate-100 bg-slate-50/70">
+              <h4 className="font-bold text-slate-900 text-base tracking-tight capitalize truncate">{user?.name || "Pengguna"}</h4>
+              <p className="text-xs font-semibold text-slate-500 font-mono truncate mt-0.5">{user?.email || user?.phone || "-"}</p>
+              {user?.role?.role_name && (
+                <span className="inline-block mt-2 px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 text-[10px] font-bold uppercase tracking-wider">
+                  {user.role.role_name.replace(/_/g, " ")}
+                </span>
+              )}
             </div>
 
             <div className="p-1.5 space-y-0.5">
               {menu && (
                 <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => go(menu.to)}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-gray-600 hover:text-gray-950 hover:bg-slate-50 rounded-xl transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-colors text-left cursor-pointer"
                 >
-                  <menu.icon size={16} className="text-blue-500" />
+                  <menu.icon size={16} className="text-brand-500" />
                   {menu.label}
                 </button>
               )}

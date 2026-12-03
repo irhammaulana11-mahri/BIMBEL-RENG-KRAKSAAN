@@ -63,29 +63,29 @@ export default function TablePagination({
     }
 
     return (
-        <div className="flex flex-col gap-4 border-t border-gray-200 bg-white px-6 py-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 border-t border-slate-200/80 bg-white px-5 sm:px-6 py-4 md:flex-row md:items-center md:justify-between">
 
             <div className="flex flex-wrap items-center gap-3">
             {pagination.perPage && (
-                <label className="flex items-center gap-2 text-sm text-gray-600">
+                <label className="flex items-center gap-2 text-sm text-slate-600">
                     Tampilkan
                     <select
                         value={pagination.perPage}
                         onChange={(e) => onPageChange(1, Number(e.target.value))}
-                        className="rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-semibold text-gray-700"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-semibold text-slate-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
                     >
                         {[...new Set([...perPageOptions, pagination.perPage])].sort((x, y) => x - y).map((n) => <option key={n} value={n}>{n}</option>)}
                     </select>
                     baris
                 </label>
             )}
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-slate-600">
                 Menampilkan{" "}
-                <strong>{from}</strong>
+                <strong className="text-slate-900">{from}</strong>
                 {" - "}
-                <strong>{to}</strong>
+                <strong className="text-slate-900">{to}</strong>
                 {" dari "}
-                <strong>{total}</strong>
+                <strong className="text-slate-900">{total}</strong>
                 {" "}
                 {label}
             </p>
@@ -96,7 +96,8 @@ export default function TablePagination({
                 <button
                     onClick={() => changePage(1)}
                     disabled={page === 1}
-                    className="rounded-lg border p-2 hover:bg-gray-50 disabled:opacity-40"
+                    aria-label="Halaman pertama"
+                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40"
                 >
                     <ChevronsLeft size={18} />
                 </button>
@@ -104,7 +105,8 @@ export default function TablePagination({
                 <button
                     onClick={() => changePage(page - 1)}
                     disabled={page === 1}
-                    className="rounded-lg border p-2 hover:bg-gray-50 disabled:opacity-40"
+                    aria-label="Halaman sebelumnya"
+                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40"
                 >
                     <ChevronLeft size={18} />
                 </button>
@@ -113,7 +115,7 @@ export default function TablePagination({
                     item === "..." ? (
                         <span
                             key={index}
-                            className="px-2 text-gray-400"
+                            className="px-2 text-slate-400"
                         >
                             ...
                         </span>
@@ -121,10 +123,10 @@ export default function TablePagination({
                         <button
                             key={item}
                             onClick={() => changePage(item)}
-                            className={`h-10 min-w-[40px] rounded-lg text-sm font-semibold transition ${
+                            className={`h-9 min-w-[36px] px-2 rounded-lg text-sm font-semibold transition-colors ${
                                 page === item
-                                    ? "bg-blue-600 text-white shadow-sm"
-                                    : "border bg-white hover:bg-gray-50"
+                                    ? "bg-brand-500 text-white shadow-xs"
+                                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                             }`}
                         >
                             {item}
@@ -135,7 +137,8 @@ export default function TablePagination({
                 <button
                     onClick={() => changePage(page + 1)}
                     disabled={page === lastPage}
-                    className="rounded-lg border p-2 hover:bg-gray-50 disabled:opacity-40"
+                    aria-label="Halaman berikutnya"
+                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40"
                 >
                     <ChevronRight size={18} />
                 </button>
@@ -143,7 +146,8 @@ export default function TablePagination({
                 <button
                     onClick={() => changePage(lastPage)}
                     disabled={page === lastPage}
-                    className="rounded-lg border p-2 hover:bg-gray-50 disabled:opacity-40"
+                    aria-label="Halaman terakhir"
+                    className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-40"
                 >
                     <ChevronsRight size={18} />
                 </button>

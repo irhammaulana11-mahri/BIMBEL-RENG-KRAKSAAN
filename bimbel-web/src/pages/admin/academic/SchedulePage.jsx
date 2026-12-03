@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Plus, Search, CalendarDays, Table, LayoutList } from "lucide-react";
+import { Plus, Search, CalendarDays, Table, LayoutList, RotateCcw, RefreshCw } from "lucide-react";
 
 // 🟢 Reusable Views
 import SessionTable from "../../../components/admin/academic/schedule/views/SessionTable";
@@ -14,6 +14,8 @@ import EditPatternModal from "../../../components/admin/academic/schedule/EditPa
 import { getSchedules,getSessions,toggleScheduleStatus } from "@/services/academic/scheduleService";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 
 export default function SchedulePage() {
   const [dataSource, setDataSource] = useState("session"); 
@@ -121,63 +123,58 @@ export default function SchedulePage() {
   };
 
   return (
-    <div className="page-card animate-in fade-in duration-300">
-      <div className="p-6">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
         <Toast {...toast} onClose={hideToast} />
       {/* HEADER & TOGGLE DATA SOURCE */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Jadwal</h1>
-          <p className="text-sm text-gray-500 mt-1">Pusat kontrol operasional sesi kelas dan absensi KBM.</p>
-        </div>
-        
-        <div className="flex items-center gap-4">
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button
-              onClick={() => { setDataSource("session"); setFilters({ keyword: "", status: "" }); }}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                dataSource === "session" ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              Agenda Session
-            </button>
-            <button
-              onClick={() => { setDataSource("master"); setFilters({ keyword: "", status: "" }); }}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                dataSource === "master" ? "bg-white text-amber-600 shadow-sm" : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              Master Jadwal
-            </button>
-          </div>
+      <PageHeader
+        title="Manajemen Jadwal"
+        description="Pusat kontrol operasional sesi kelas dan absensi KBM."
+        action={
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button
+                onClick={() => { setDataSource("session"); setFilters({ keyword: "", status: "" }); }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  dataSource === "session" ? "bg-white text-brand-600 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Agenda Session
+              </button>
+              <button
+                onClick={() => { setDataSource("master"); setFilters({ keyword: "", status: "" }); }}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  dataSource === "master" ? "bg-white text-brand-600 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                Master Jadwal
+              </button>
+            </div>
 
-          <button 
-            onClick={() => setIsWizardOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-sm transition-all cursor-pointer"
-          >
-            <Plus size={16} /> Auto-Generate Jadwal
-          </button>
-        </div>
-      </div>
+            <Button onClick={() => setIsWizardOpen(true)}>
+              <Plus size={16} /> Auto-Generate Jadwal
+            </Button>
+          </div>
+        }
+      />
 
       {/* TOOLBAR: FILTERS & VIEWS */}
-      <div className="bg-slate-50 border border-slate-200 p-3 rounded-2xl flex flex-wrap items-center justify-between gap-4 mb-4">
-        <div className="flex items-center gap-2 flex-1">
+      <div className="bg-slate-50/80 border border-slate-200/80 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative w-full max-w-xs">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="Cari kelas, subject, tentor..."
               value={filters.keyword}
               onChange={(e) => setFilters({ ...filters, keyword: e.target.value })}
-              className="w-full border border-gray-200 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-blue-500 shadow-sm"
+              className="w-full border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-sm font-medium text-slate-800 bg-white placeholder:text-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs"
             />
           </div>
           {dataSource === "session" && (
             <select
               value={filters.status}
               onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-              className="border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-700 bg-white"
+              className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs cursor-pointer"
             >
               <option value="">Semua Status</option>
               <option value="SCHEDULED">Scheduled</option>
@@ -189,23 +186,38 @@ export default function SchedulePage() {
           )}
         </div>
 
-        {/* View Switcher */}
-        <div className="flex bg-gray-200/80 p-0.5 rounded-xl border border-gray-200">
-          {[
-            { id: "timeline", icon: LayoutList, label: "Timeline" },
-            { id: "table", icon: Table, label: "Table" },
-            { id: "week", icon: CalendarDays, label: "Week" },
-          ].map((v) => (
-            <button
-              key={v.id}
-              onClick={() => setViewMode(v.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                viewMode === v.id ? "bg-white text-blue-600 shadow-sm" : "text-gray-500 hover:text-gray-900"
-              }`}
-            >
-              <v.icon size={14} /> <span className="hidden sm:inline">{v.label}</span>
-            </button>
-          ))}
+        {/* View Switcher & Utility Buttons */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex bg-slate-200/70 p-0.5 rounded-xl border border-slate-200">
+            {[
+              { id: "timeline", icon: LayoutList, label: "Timeline" },
+              { id: "table", icon: Table, label: "Table" },
+              { id: "week", icon: CalendarDays, label: "Week" },
+            ].map((v) => (
+              <button
+                key={v.id}
+                onClick={() => setViewMode(v.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                  viewMode === v.id ? "bg-white text-brand-600 shadow-xs" : "text-slate-500 hover:text-slate-900"
+                }`}
+              >
+                <v.icon size={14} /> <span className="hidden sm:inline">{v.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setFilters({ keyword: "", status: "", page: 1, perPage: 15 })}
+            className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors shadow-2xs cursor-pointer"
+            title="Reset Filter"
+          >
+            <RotateCcw size={15} />
+          </button>
+
+          <Button type="button" size="sm" onClick={fetchData} disabled={loading}>
+            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
+          </Button>
         </div>
       </div>
 
@@ -213,8 +225,8 @@ export default function SchedulePage() {
 
       {/* RENDER VIEWS (Menggunakan Component yang sama dengan handler handleSelectRow) */}
       {loading ? (
-        <div className="p-12 flex flex-col items-center justify-center text-gray-400 font-bold text-sm">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+        <div className="p-12 flex flex-col items-center justify-center text-slate-500 font-semibold text-sm">
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-brand-500 border-t-transparent mb-3"></div>
           Memuat data operasional...
         </div>
       ) : (
@@ -275,7 +287,6 @@ export default function SchedulePage() {
         onClose={() => setIsEditPatternOpen(false)} 
         onSuccess={fetchData} 
       />
-    </div>
     </div>
   );
 }

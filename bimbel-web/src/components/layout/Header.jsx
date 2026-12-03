@@ -83,7 +83,8 @@ const handleToggle = () => {
       <div className="flex flex-col items-center justify-between grow lg:flex-row lg:px-6">
         <div className="flex items-center justify-between w-full gap-2 px-3 py-3 border-b border-gray-200 dark:border-gray-800 sm:gap-4 lg:justify-normal lg:border-b-0 lg:px-0 lg:py-4">
           <button
-            className="items-center justify-center w-10 h-10 text-gray-500 border-gray-200 rounded-lg z-99999 dark:border-gray-800 lg:flex dark:text-gray-400 lg:h-11 lg:w-11 lg:border"
+            type="button"
+            className="flex items-center justify-center w-10 h-10 text-slate-600 border border-slate-200 rounded-lg z-99999 dark:border-gray-800 dark:text-gray-400 lg:h-11 lg:w-11 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 cursor-pointer"
             onClick={handleToggle}
             aria-label="Toggle Sidebar"
           >
@@ -97,20 +98,23 @@ const handleToggle = () => {
           </button>
 
           {breadcrumb && (
-            <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
-              <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-bold uppercase tracking-wider text-[10px]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-gray-400 min-w-0">
+              <span className="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-bold uppercase tracking-wider text-[10px] shrink-0">
                 {breadcrumb.portal}
               </span>
-              <span className="text-gray-300 dark:text-gray-600">/</span>
-              <span className="text-gray-800 dark:text-gray-200 font-bold capitalize">
+              <span className="text-slate-300 dark:text-gray-600 shrink-0">/</span>
+              <span className="text-slate-800 dark:text-gray-200 font-bold capitalize truncate">
                 {breadcrumb.section}
               </span>
             </div>
           )}
 
           <button
+            type="button"
             onClick={toggleApplicationMenu}
-            className="flex items-center justify-center w-10 h-10 text-gray-700 rounded-lg z-99999 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 lg:hidden"
+            aria-label="Menu utilitas"
+            aria-expanded={isApplicationMenuOpen}
+            className="flex items-center justify-center w-10 h-10 text-slate-700 rounded-lg z-99999 hover:bg-slate-100 dark:text-gray-400 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 lg:hidden cursor-pointer shrink-0"
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path fillRule="evenodd" clipRule="evenodd"

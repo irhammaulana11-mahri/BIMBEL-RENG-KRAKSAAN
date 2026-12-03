@@ -12,8 +12,8 @@ export default function TableContainer({
     thead,
     children,
     colSpan = 1,
-    skeletonRows = 8,
-    skeletonColumns = 8,
+    skeletonRows: _skeletonRows = 8,
+    skeletonColumns: _skeletonColumns = 8,
     emptyTitle = "Belum ada data",
     emptyDescription = "Data akan muncul di sini.",
     emptyIcon,
@@ -22,12 +22,12 @@ export default function TableContainer({
 }) {
 
     return (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
                 <table className="ui-table min-w-full">
                     {thead}
                     {loading ? (
-                        <TableLoading rows={skeletonRows} columns={skeletonColumns}/>
+                        <TableLoading colSpan={colSpan} />
 
                     ) : data.length === 0 ? (
 

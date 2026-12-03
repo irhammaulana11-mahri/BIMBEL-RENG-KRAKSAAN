@@ -5,7 +5,9 @@ import { getParents, updateParent, deleteParent } from "../../../services/admin/
 import ParentModal from "../../../components/admin/master/parent/ParentModal";
 import ParentPreview from "../../../components/admin/master/parent/ParentPreview";
 import ParentTable from "../../../components/admin/master/parent/ParentTable";
-import PremiumStatCard from "../../../components/ui/StatCard"
+import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import useDebounce from "@/hooks/useDebounce";
@@ -163,48 +165,41 @@ export default function ParentPage() {
 
 
   return (
-    <div className="page-card animate-in fade-in duration-300">
-      
-
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast {...toast} onClose={hideToast} />
 
-      {/* Header Info */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Wali Murid</h1>
-          <p className="text-base text-gray-500 mt-1">
-            Basis data resmi orang tua / wali murid yang akunnya telah aktif dari hasil peninjauan Page Lead.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Manajemen Wali Murid"
+        description="Basis data resmi orang tua / wali murid yang akunnya telah aktif dari hasil peninjauan Page Lead."
+      />
 
       {/* Grid Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <PremiumStatCard title="Total Wali Murid" value={statistic.totalParents} desc="Telah Teraktivasi Sistem" icon={Users} colorClass="bg-slate-50 text-slate-600" />
         <PremiumStatCard title="Wali Murid Aktif" value={statistic.activeParents} desc="Hak Akses Aplikasi Mobile ON" icon={UserCheck} colorClass="bg-green-50 text-green-700" />
         <PremiumStatCard title="Belum Plot Anak" value={statistic.noStudent} desc="Perlu Input Data Murid" icon={ShieldAlert} colorClass="bg-amber-50 text-amber-700" />
       </div>
 
       {/* Toolbars */}
-      <div className="bg-slate-70/70 p-3.5 border border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {/* SISI KIRI */}
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
 
-          <div className="relative flex-1 min-w-[150px] max-w-md">
-            <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <div className="relative flex-1 min-w-[180px] max-w-md">
+            <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               value={filters.keyword || ""}
               onChange={(e) => updateFilter("keyword", e.target.value)}
               placeholder="Cari nama orang tua / wali..."
-              className="w-full border border-gray-200/80 rounded-xl pl-10 pr-4 py-2 text-sm font-medium text-gray-800 bg-white placeholder:text-gray-400 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition-all shadow-2xs"
+              className="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm font-medium text-slate-800 bg-white placeholder:text-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs"
             />
           </div>
 
-          <div className="hidden sm:block h-6 w-px bg-gray-200 my-auto" />
+          <div className="hidden sm:block h-6 w-px bg-slate-200 my-auto" />
             <select
               value={filters.status || ""}
               onChange={(e) => updateFilter("status", e.target.value)}
-              className="border border-gray-200/80 rounded-xl px-3.5 py-2 text-sm font-bold text-gray-700 bg-white focus:outline-none focus:border-blue-500 transition-all shadow-2xs cursor-pointer"
+              className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs cursor-pointer"
             >
               <option value="">Semua Status</option>
               <option value="true">Aktif</option>
@@ -213,7 +208,7 @@ export default function ParentPage() {
             <select
               value={filters.children || ""}
               onChange={(e) => updateFilter("children", e.target.value)}
-              className="border border-gray-200/80 rounded-xl px-3.5 py-2 text-sm font-bold text-gray-700 bg-white focus:outline-none focus:border-blue-500 transition-all shadow-2xs cursor-pointer"
+              className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all shadow-2xs cursor-pointer"
             >
               <option value="">Semua Status Anak</option>
               <option value="yes">Sudah Plot Anak</option>
@@ -222,27 +217,27 @@ export default function ParentPage() {
         </div>
 
           {/* SISI KANAN: UTILITY BUTTONS (Reset & Refresh) */}
-        <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-gray-200/60 justify-end">
+        <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-200/70 justify-end">
           {/* Tombol Reset */}
           <button
             type="button"
             onClick={handleResetFilter}
-            className="p-2 text-gray-500 hover:text-gray-900 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl transition-all shadow-2xs"
+            className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all shadow-2xs cursor-pointer"
             title="Reset Seluruh Filter"
           >
             <RotateCcw size={16} />
           </button>
 
           {/* Tombol Refresh */}
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={handleRefresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition-all shadow-2xs disabled:bg-blue-300 cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
             <span>Refresh</span>
-          </button>
+          </Button>
         </div>
       </div>
 

@@ -41,26 +41,26 @@ export default function StudentDashboardPage() {
           tone="purple"
         >
           {data.available.length > 0 && (
-            <button onClick={() => navigate("/student/exams")} className="px-5 py-3 bg-white text-indigo-700 rounded-xl text-sm font-black flex items-center gap-2 shadow w-full md:w-auto justify-center hover:bg-indigo-50 transition-colors">
+            <button onClick={() => navigate("/student/exams")} className="px-5 py-2.5 bg-white text-brand-700 rounded-xl text-sm font-bold flex items-center gap-2 shadow-xs w-full md:w-auto justify-center hover:bg-brand-50 transition-colors">
               <PlayCircle size={16}/> Kerjakan Ujian ({data.available.length})
             </button>
           )}
         </DashboardHero>
 
         {learning && learning.classes.length === 0 && (
-          <p className="text-sm bg-amber-50 text-amber-800 border border-amber-100 rounded-xl px-4 py-3">Anda belum ditempatkan di kelas. Hubungi Admin bimbel.</p>
+          <p className="text-sm bg-amber-50 text-amber-800 border border-amber-200/70 rounded-xl px-4 py-3">Anda belum ditempatkan di kelas. Hubungi Admin bimbel.</p>
         )}
         {data.available.length > 0 && (
           <button
             type="button"
             onClick={() => navigate("/student/exams")}
-            className="w-full text-left text-sm bg-indigo-50 hover:bg-indigo-100/70 text-indigo-800 border border-indigo-200/70 rounded-xl px-4 py-3 flex items-center justify-between gap-2 transition-colors"
+            className="w-full text-left text-sm bg-brand-50 hover:bg-brand-100/70 text-brand-800 border border-brand-200/70 rounded-xl px-4 py-3 flex items-center justify-between gap-2 transition-colors"
           >
             <span className="flex items-center gap-2">
               <PlayCircle size={16} className="shrink-0" />
               <span>Ujian sedang dibuka: <b>{data.available[0].title}</b>{data.available.length > 1 ? ` (+${data.available.length - 1} lainnya)` : ""}</span>
             </span>
-            <span className="text-xs font-bold text-indigo-700 shrink-0">Mulai →</span>
+            <span className="text-xs font-bold text-brand-700 shrink-0">Mulai →</span>
           </button>
         )}
 
@@ -95,14 +95,14 @@ export default function StudentDashboardPage() {
 
         {graded.length > 0 && (
           <Panel title="Hasil Terbaru" link={{ to: "/student/exams", label: "Lihat semua" }} tone="purple">
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-slate-100">
               {graded.slice(0, 5).map(r => (
                 <button key={r.id} onClick={() => navigate(`/student/exams/${r.id}`)} className="w-full text-left py-3 px-2 rounded-lg flex items-center justify-between hover:bg-slate-50 transition-colors">
                   <div>
-                    <p className="text-sm font-bold text-gray-900">{r.exam_title}</p>
-                    <p className="text-[11px] text-gray-400 font-bold uppercase">{r.subject_name}</p>
+                    <p className="text-sm font-bold text-slate-900">{r.exam_title}</p>
+                    <p className="text-[11px] text-slate-500 font-bold uppercase">{r.subject_name}</p>
                   </div>
-                  <span className="text-lg font-black text-indigo-700">{r.score}</span>
+                  <span className="text-lg font-extrabold text-brand-600">{r.score}</span>
                 </button>
               ))}
             </div>

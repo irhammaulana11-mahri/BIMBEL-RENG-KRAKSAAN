@@ -77,7 +77,7 @@ export default function TentorDashboard() {
             : "Tidak ada sesi mengajar lagi hari ini."}
         >
           {next && (
-            <button onClick={() => openSession(next)} className="px-6 py-3 bg-white text-slate-900 hover:bg-slate-200 font-black text-sm rounded-xl shadow flex items-center gap-2 w-full md:w-auto justify-center">
+            <button onClick={() => openSession(next)} className="px-5 py-2.5 bg-white text-brand-700 hover:bg-brand-50 transition-colors font-bold text-sm rounded-xl shadow-xs flex items-center gap-2 w-full md:w-auto justify-center">
               {next.status === "IN_PROGRESS" ? <>Lanjutkan Sesi <ChevronRight size={18} /></> : <>Buka Jadwal <PlayCircle size={18} /></>}
             </button>
           )}
@@ -94,15 +94,15 @@ export default function TentorDashboard() {
           <div className="lg:col-span-2">
             <Panel title="Jadwal Mengajar Hari Ini" link={{ to: "/tentor/schedules", label: "Jadwal" }} tone="blue">
               {data.today_schedules.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">Tidak ada jadwal hari ini.</p>
+                <p className="text-sm text-slate-500 text-center py-6">Tidak ada jadwal hari ini.</p>
               ) : (
-                <div className="divide-y divide-gray-50">
+                <div className="divide-y divide-slate-100">
                   {data.today_schedules.map((s) => (
-                    <button key={s.id} onClick={() => openSession(s)} className="w-full text-left py-3 flex flex-wrap items-center gap-3 border-l-4 pl-3 rounded-sm hover:bg-slate-50" style={{ borderColor: s.status === "COMPLETED" ? "#10b981" : s.status === "IN_PROGRESS" ? "#6366f1" : "#f59e0b" }}>
-                      <span className="text-xs font-bold font-mono text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg flex items-center gap-1"><Clock size={13} /> {s.time}-{s.end_time}</span>
+                    <button key={s.id} onClick={() => openSession(s)} className={`w-full text-left py-3 px-3 flex flex-wrap items-center gap-3 border-l-4 rounded-r-xl hover:bg-slate-50/80 transition-colors ${s.status === "COMPLETED" ? "border-l-emerald-500" : s.status === "IN_PROGRESS" ? "border-l-brand-500" : "border-l-amber-500"}`}>
+                      <span className="text-xs font-bold font-mono text-brand-600 bg-brand-50 px-2.5 py-1 rounded-lg flex items-center gap-1"><Clock size={13} /> {s.time}-{s.end_time}</span>
                       <div className="flex-1 min-w-[160px]">
-                        <p className="text-sm font-bold text-gray-900">{s.subject_name} • {s.class_name}</p>
-                        <p className="text-xs text-gray-500">Absensi {s.attendance_filled}/{s.students_count} • {s.activities_count} aktivitas</p>
+                        <p className="text-sm font-bold text-slate-900">{s.subject_name} • {s.class_name}</p>
+                        <p className="text-xs text-slate-500">Absensi {s.attendance_filled}/{s.students_count} • {s.activities_count} aktivitas</p>
                       </div>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${SESSION_STATUS[s.status]?.className}`}>{SESSION_STATUS[s.status]?.label || s.status}</span>
                     </button>
@@ -115,13 +115,13 @@ export default function TentorDashboard() {
           <Panel title={`Perlu Perhatian (${data.needs_attention.length})`} tone="amber">
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {data.needs_attention.length === 0 ? (
-                <p className="text-sm text-gray-400 text-center py-4">Semua aman terkendali.</p>
+                <p className="text-sm text-slate-500 text-center py-6">Semua aman terkendali.</p>
               ) : data.needs_attention.map((alert, idx) => (
-                <button key={idx} onClick={() => alert.link && navigate(alert.link)} className="w-full text-left flex items-start gap-2 p-2.5 rounded-xl text-sm bg-amber-50 hover:bg-amber-100 text-amber-900">
+                <button key={idx} onClick={() => alert.link && navigate(alert.link)} className="w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl text-sm border border-amber-200/70 bg-amber-50/80 hover:bg-amber-100/80 text-amber-900 transition-colors">
                   <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                   <span>
-                    <span className="block text-[10px] font-black uppercase">{alert.type}</span>
-                    <span className="block text-xs font-semibold text-gray-800 mt-0.5">{alert.message}</span>
+                    <span className="block text-[10px] font-bold uppercase">{alert.type}</span>
+                    <span className="block text-xs font-semibold text-slate-800 mt-0.5">{alert.message}</span>
                   </span>
                 </button>
               ))}

@@ -7,6 +7,7 @@ import FeeRuleTab from "../../../components/admin/finance/FeeRuleTab";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import { currentPeriod } from "@/utils/format";
+import PageHeader from "../../../components/ui/PageHeader";
 
 const TABS = [
   { id: "invoice", label: "Tagihan Siswa", icon: Users },
@@ -27,23 +28,22 @@ export default function FinancePage() {
     <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
 
-        {/* Header Title */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Keuangan</h1>
-          <p className="text-gray-500">Kelola tagihan bulanan siswa, verifikasi pembayaran orang tua, dan honor mengajar tentor</p>
-        </div>
+        <PageHeader
+          title="Manajemen Keuangan"
+          description="Kelola tagihan bulanan siswa, verifikasi pembayaran orang tua, dan honor mengajar tentor."
+        />
 
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-6 border-b border-gray-100 bg-gray-50/30">
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-5 sm:p-6 border-b border-slate-100 bg-slate-50/50">
 
             {/* Switcher Tab Keuangan */}
-            <div className="flex flex-wrap bg-gray-200 p-1 rounded-xl shrink-0">
+            <div className="flex flex-wrap bg-slate-100 border border-slate-200 p-1 rounded-xl shrink-0">
               {TABS.map(tab => (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`relative flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
-                    activeTab === tab.id ? "bg-white text-blue-600 shadow-xs" : "text-gray-500 hover:text-gray-900"
+                  className={`relative flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTab === tab.id ? "bg-white text-brand-600 shadow-xs" : "text-slate-500 hover:text-slate-900"
                   }`}
                 >
                   <tab.icon className="w-4 h-4" />
@@ -57,12 +57,12 @@ export default function FinancePage() {
 
             {/* Filter Periode Bulan */}
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-gray-400 uppercase">Periode</span>
+              <span className="text-xs font-bold text-slate-500 uppercase">Periode</span>
               <input
                 type="month"
                 value={period}
                 onChange={(e) => e.target.value && setPeriod(e.target.value)}
-                className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500 font-medium text-gray-700"
+                className="rounded-xl border border-slate-200 px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 font-medium text-slate-700"
               />
             </div>
           </div>

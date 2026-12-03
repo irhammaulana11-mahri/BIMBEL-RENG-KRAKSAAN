@@ -15,7 +15,7 @@ function StudentContent() {
       <div className={`flex flex-col min-h-screen transition-all duration-300 ${isExpanded ? "lg:ml-72" : "lg:ml-20"}`}>
         <Header />
         {/* Konten siswa menggunakan latar belakang bersih slate-50 */}
-        <main className="app-main flex-1 p-6 overflow-y-auto bg-slate-50">
+        <main className="app-main flex-1 p-4 sm:p-6 overflow-y-auto bg-slate-50">
           <Outlet />
         </main>
       </div>

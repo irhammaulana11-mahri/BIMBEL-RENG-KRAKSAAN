@@ -2,16 +2,23 @@ import { NavLink } from "react-router-dom";
 import { useSidebar } from "../../context/SidebarContext";
 
 export default function SidebarMenu({ to, label, icon }) {
-  const { isExpanded } = useSidebar();
+  const { isExpanded, isMobileOpen, toggleMobileSidebar } = useSidebar();
 
   return (
     <NavLink
       to={to}
+      title={!isExpanded ? label : undefined}
+      onClick={() => {
+        if (isMobileOpen) toggleMobileSidebar();
+      }}
       className={({ isActive }) => `
         flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200
-        ${isActive 
-          ? "bg-blue-50 text-blue-600 font-bold shadow-xs" 
-          : "text-gray-500 hover:bg-gray-50 hover:text-gray-950"}
+        ${!isExpanded ? "justify-center" : ""}
+        ${
+          isActive
+            ? "bg-brand-50 text-brand-600 font-bold border border-brand-100 shadow-2xs"
+            : "text-slate-600 hover:bg-slate-50 hover:text-slate-950 border border-transparent"
+        }
       `}
     >
       {/* Icon Wrapper */}
