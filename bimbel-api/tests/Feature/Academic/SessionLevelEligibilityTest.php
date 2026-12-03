@@ -7,10 +7,11 @@ use Tests\Concerns\BuildsAuditFixtures;
 use Tests\TestCase;
 
 /**
- * Ujian hanya boleh dipasang pada sesi bila sejenjang dengan kelas sesi: kelas itu sasaran ujian, atau jenjangnya sama
- * dengan jenjang kelas sasaran. Ujian tanpa kelas sasaran (atau tanpa data jenjang) tetap boleh dipasang.
+ * Ujian dan materi hanya boleh dipasang pada sesi bila sejenjang dengan kelas sesi. Ujian: kelas itu sasaran ujian, atau
+ * jenjangnya sama dengan jenjang kelas sasaran (tanpa sasaran tetap boleh). Materi: jenjang kurikulumnya sama dengan
+ * jenjang kelas sesi. Bila data jenjang tidak ada, tidak diblokir.
  */
-class ExamLevelEligibilityTest extends TestCase
+class SessionLevelEligibilityTest extends TestCase
 {
     use BuildsAuditFixtures;
 
@@ -83,4 +84,55 @@ class ExamLevelEligibilityTest extends TestCase
         $this->api('PUT', "/admin/session-activities/$activity", $admin, ['activityable_id' => $this->exam('Ganti SMP', ['otherLevel'])])
             ->assertStatus(422)->assertJsonValidationErrors('activityable_id');
     }
+
+    // ----- materi (jenjang ada di kurikulum)
+
+    private function material(string $levelKey): string {
+        $curriculum = $this->insert('academic.curriculums', ['subject_id' => $this->f['subject'], 'title' => "Kurikulum $levelKey " . uniqid(), 'education_level_id' => $this->f[$levelKey], 'is_active' => true]);
+        return $this->insert('academic.materials', ['curriculum_id' => $curriculum, 'title' => "Materi $levelKey", 'is_active' => true]);
+    }
+
+    private function attachMaterial(string $materialId, string $type = 'MATERIAL') {
+        return $this->api('POST', "/tentor/sessions/{$this->f['ssA']}/activities", $this->tokenFor($this->f['tuA']),
+            ['type' => $type, 'title' => 'Materi', 'activityable_id' => $materialId, 'start_time' => '15:00', 'end_time' => '15:30']);
+    }
+
+    public function test_materi_sejenjang_boleh_dan_jenjang_lain_ditolak_termasuk_review(): void {
+        $this->assertContains($this->attachMaterial($this->material('sd1'))->getStatusCode(), [200, 201]);
+        $this->assertContains($this->attachMaterial($this->material('sd1'), 'REVIEW')->getStatusCode(), [200, 201]);
+
+        $before = DB::table('academic.session_activities')->count();
+        $smp = $this->material('smp1');
+        foreach (['MATERIAL', 'REVIEW'] as $type) {
+            $res = $this->attachMaterial($smp, $type)->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+            $this->assertStringContainsString('jenjang lain', $res->getContent(), $type);
+        }
+        $this->assertSame($before, DB::table('academic.session_activities')->count());
+    }
+
+    public function test_daftar_materi_tentor_hanya_kurikulum_sejenjang(): void {
+        $ok = $this->material('sd1');
+        $no = $this->material('smp1');
+
+        $json = json_encode($this->api('GET', "/tentor/sessions/{$this->f['ssA']}/reference-data", $this->tokenFor($this->f['tuA']))->assertOk()->json('data.curriculums'));
+        $this->assertStringContainsString($ok, $json);
+        $this->assertStringNotContainsString($no, $json);
+    }
+
+    public function test_materi_pada_kelas_tanpa_jenjang_tidak_diblokir(): void {
+        DB::table('academic.classes')->where('id', $this->f['cA'])->update(['education_level_id' => null]);
+        $this->assertContains($this->attachMaterial($this->material('smp1'))->getStatusCode(), [200, 201]);
+    }
+
+    public function test_aktivitas_materi_lama_tetap_bisa_diubah_judulnya(): void {
+        $old = $this->material('smp1');
+        $activity = $this->insert('academic.session_activities', ['schedule_session_id' => $this->f['ssA'], 'activity_type' => 'MATERIAL', 'title' => 'Lama',
+            'activityable_type' => 'material', 'activityable_id' => $old, 'display_order' => 1, 'status' => 'DRAFT']);
+        $admin = $this->tokenFor($this->f['admin']);
+
+        $this->api('PUT', "/admin/session-activities/$activity", $admin, ['title' => 'Judul baru'])->assertSuccessful();
+        $this->api('PUT', "/admin/session-activities/$activity", $admin, ['activityable_id' => $this->material('smp1')])
+            ->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+    }
 }
+

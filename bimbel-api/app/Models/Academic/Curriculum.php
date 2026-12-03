@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Models\Admin\Subject;
 use App\Models\Admin\EducationLevel;
+use App\Models\Academic\ClassRoom;
 
 class Curriculum extends Model {
     use HasUuids;
@@ -39,5 +40,17 @@ class Curriculum extends Model {
 
     public function materials() {
         return $this->hasMany(Material::class, 'curriculum_id');
+    }
+
+    /**
+     * Kurikulum yang materinya boleh dipasang pada sesi kelas tertentu: jenjangnya sama dengan jenjang kelas sesi,
+     * atau kurikulum tidak berjenjang. Bila kelas sesi tidak punya data jenjang, tidak ada yang diblokir.
+     */
+    public function scopeEligibleForClass($query, ?ClassRoom $class) {
+        if (!$class?->education_level_id) return $query;
+
+        return $query->where(fn($q) => $q
+            ->whereNull('education_level_id')
+            ->orWhere('education_level_id', $class->education_level_id));
     }
 }

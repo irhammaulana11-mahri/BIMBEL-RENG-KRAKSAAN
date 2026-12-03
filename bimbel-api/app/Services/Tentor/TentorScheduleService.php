@@ -236,6 +236,8 @@ class TentorScheduleService {
         }])
         ->where('subject_id', $subjectId)
         ->where('is_active', true)
+        // Hanya kurikulum sejenjang dengan kelas sesi (sama dengan aturan saat materi dipasang)
+        ->eligibleForClass($session->schedule?->classroom)
         ->orderBy('order_no', 'asc')
         ->get();
 

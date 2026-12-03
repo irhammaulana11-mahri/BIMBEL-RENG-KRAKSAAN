@@ -186,7 +186,7 @@ class SessionActivityService {
 
     /**
      * Validasi referensi aktivitas dan kembalikan pasangan [type alias, id].
-     * Materi harus berasal dari kurikulum mapel sesi; exam harus untuk mapel sesi dan sejenjang dengan kelas sesi.
+     * Materi dan exam harus untuk mapel sesi dan sejenjang dengan kelas sesi (diperiksa saat dipasang atau diganti).
      */
     private function resolveReference(ScheduleSession $session, string $type, ?string $referenceId, bool $checkLevel = true): array {
         if (!in_array($type, SessionActivity::TYPES)) {
@@ -226,6 +226,13 @@ class SessionActivityService {
 
         if (!$exists) {
             throw ValidationException::withMessages(['activityable_id' => ['Materi tidak ditemukan pada kurikulum mata pelajaran sesi ini.']]);
+        }
+
+        $eligible = !$checkLevel || Material::whereKey($referenceId)
+            ->whereIn('curriculum_id', Curriculum::eligibleForClass($session->schedule?->classroom)->select('id'))
+            ->exists();
+        if (!$eligible) {
+            throw ValidationException::withMessages(['activityable_id' => ['Materi ini untuk jenjang lain, bukan untuk jenjang kelas sesi ini.']]);
         }
 
         return ['type' => 'material', 'id' => $referenceId];

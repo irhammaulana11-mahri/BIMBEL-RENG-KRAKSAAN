@@ -72,8 +72,10 @@ Keputusan desain (dikonfirmasi pemilik 2026-12-03):
 - Tentor boleh memasang ujian bermapel sama yang dibuat untuk kelas lain, **dengan syarat sejenjang**. Diterapkan: ujian ber-kelas-sasaran hanya bisa
   dipasang bila kelas sesi termasuk sasaran atau jenjangnya (`education_level_id`) sama dengan salah satu kelas sasaran; tanpa sasaran atau tanpa data
   jenjang tidak diblokir; aktivitas lama tetap bisa diubah judul/jamnya. Berlaku untuk tentor dan admin, dan daftar pilihan tentor disaring sama.
-  Test: `tests/Feature/Academic/ExamLevelEligibilityTest.php` (5 test, dua uji kontrol terdeteksi); suite 216/216.
-  Materi belajar (bukan ujian) belum dibatasi jenjang kurikulumnya.
+  Test: `tests/Feature/Academic/SessionLevelEligibilityTest.php`.
+- Materi belajar mengikuti aturan yang sama (diminta pemilik 2026-12-03): jenjang kurikulum harus sama dengan jenjang kelas sesi (termasuk aktivitas
+  `REVIEW` yang merujuk materi); kelas tanpa jenjang tidak diblokir; aktivitas lama tetap bisa diubah; daftar pilihan tentor disaring.
+  Data dev saat diterapkan: 8 kurikulum semuanya berjenjang, 0 aktivitas bermateri yang tidak cocok. Test: 9/9 (ujian dan materi), empat uji kontrol terdeteksi.
 
 ## NOT TESTED (belum dicakup)
 - Pembagian `admin` vs `super_admin` di luar backup (endpoint lain memang berperan sama).
