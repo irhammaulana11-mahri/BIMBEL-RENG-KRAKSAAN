@@ -81,8 +81,8 @@ sudo systemctl restart ssh
 
 ```bash
 sudo apt install -y nginx git unzip curl ufw \
-  php8.3-fpm php8.3-cli php8.3-pgsql php8.3-mbstring php8.3-xml php8.3-curl \
-  php8.3-zip php8.3-gd php8.3-bcmath php8.3-intl \
+  php8.5-fpm php8.5-cli php8.5-pgsql php8.5-mbstring php8.5-xml php8.5-curl \
+  php8.5-zip php8.5-gd php8.5-bcmath php8.5-intl \
   postgresql-16 postgresql-client-16
 
 # Composer
@@ -216,7 +216,7 @@ npm ci && npm run build
 sudo sed -i 's/^upload_max_filesize.*/upload_max_filesize = 100M/; s/^post_max_size.*/post_max_size = 100M/; s/^memory_limit.*/memory_limit = 512M/' /etc/php/8.3/fpm/php.ini
 # Backup & pemulihan berjalan setelah respons dikirim: jangan diputus terlalu cepat
 echo "request_terminate_timeout = 1800" | sudo tee -a /etc/php/8.3/fpm/pool.d/www.conf
-sudo systemctl restart php8.3-fpm
+sudo systemctl restart php8.5-fpm
 ```
 
 > Batas 100 MB mengikuti batas unggah Cloudflare paket gratis. Backup lebih besar dipulihkan langsung di server:
@@ -266,7 +266,7 @@ server {
     }
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
         fastcgi_read_timeout 300;
         # Pengunjung terhubung lewat HTTPS ke Cloudflare; beri tahu Laravel walau tunnel → Nginx memakai HTTP lokal
         fastcgi_param HTTPS on;
@@ -414,7 +414,7 @@ php artisan backup:run                      # backup dulu sebelum migration
 php artisan migrate --force
 php artisan config:cache && php artisan route:cache
 cd ../bimbel-web && npm ci && npm run build
-sudo systemctl reload php8.3-fpm
+sudo systemctl reload php8.5-fpm
 ```
 
 **Rutin bulanan:** `sudo apt update && sudo apt upgrade` (termasuk `postgresql-client-16` dan `cloudflared`),

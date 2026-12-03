@@ -16,14 +16,15 @@
 #
 # Variabel lingkungan (opsional):
 #   APP_DIR      folder repository di server (bawaan: folder induk skrip ini)
-#   PHP_FPM_SVC  nama layanan PHP-FPM (bawaan: php8.3-fpm)
+#   PHP_FPM_SVC  nama layanan PHP-FPM (bawaan: terdeteksi dari versi PHP, mis. php8.5-fpm)
 #   PHP_BIN      perintah PHP (bawaan: php)
 
 set -Eeuo pipefail
 
 APP_DIR="${APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-PHP_FPM_SVC="${PHP_FPM_SVC:-php8.3-fpm}"
 PHP_BIN="${PHP_BIN:-php}"
+# Nama layanan mengikuti versi PHP CLI yang aktif (8.5 → php8.5-fpm)
+PHP_FPM_SVC="${PHP_FPM_SVC:-php$("$PHP_BIN" -r 'echo PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;' 2>/dev/null || echo 8.5)-fpm}"
 
 SKIP_BACKUP=0
 SKIP_WEB=0

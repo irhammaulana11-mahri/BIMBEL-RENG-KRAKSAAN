@@ -127,6 +127,16 @@ php artisan backup:restore <nama-berkas.zip>   # pulihkan (minta ketik PULIHKAN)
 
 **Pindah server:** pasang aplikasi seperti langkah 1–3 (`migrate` + `db:seed`), salin berkas
 `.zip` dari server lama lalu jalankan `php artisan backup:restore /path/berkas.zip`, atau unggah lewat menu Backup lalu pulihkan.
+Langkah ini diotomatiskan oleh `scripts/migrate-data.sh`:
+
+```bash
+# Di server lama: backup + checksum, opsional langsung disalin ke server baru
+./scripts/migrate-data.sh export --to admin@IP-SERVER-BARU:/home/admin
+# Di server baru (setelah langkah 1–3): verifikasi checksum, migrate, pulihkan, cache, cek /up
+./scripts/migrate-data.sh import /home/admin/backup-....zip
+```
+
+File `.env` dan token login tidak ikut pindah; salin nilai `.env` secara manual dan pengguna perlu login ulang.
 
 ## 5. Domain & Cloudflare
 
