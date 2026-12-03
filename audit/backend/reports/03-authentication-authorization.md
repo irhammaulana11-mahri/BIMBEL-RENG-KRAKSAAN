@@ -77,8 +77,10 @@ Keputusan desain (dikonfirmasi pemilik 2026-12-03):
   Data dev saat diterapkan: 8 kurikulum semuanya berjenjang, 0 aktivitas bermateri yang tidak cocok. Test: `SessionLevelEligibilityTest` 13/13.
 - Pengecualian (diminta pemilik): aktivitas `REVIEW` boleh memakai materi jenjang lain (tetap harus mapel sama); mengubah `REVIEW` menjadi `MATERIAL` tetap
   diperiksa. API menambah `review_curriculums`; web dan Android memakainya untuk pilihan review (APK lama tetap berjalan dengan daftar sejenjang). Suite 224/224.
-- **Terbuka:** akses berkas materi oleh siswa masih dibatasi jenjang (`MaterialFileService::canAccess`), sehingga siswa bisa melihat aktivitas review lintas
-  jenjang tetapi tidak bisa membuka berkasnya. Menunggu keputusan pemilik.
+- Akses berkas siswa (disetujui pemilik, perluasan sempit): siswa boleh membuka berkas materi jenjang lain **hanya** bila materi itu dipakai aktivitas `REVIEW` berstatus
+  terlihat (`READY`/`IN_PROGRESS`/`COMPLETED`) pada sesi tidak batal milik kelasnya; materi/kurikulum harus aktif dan mapelnya mapel kelas. Daftar materi siswa tidak berubah.
+  Catatan: akses ini bertahan selama aktivitas itu ada (tidak kedaluwarsa). Test `ReviewMaterialAccessTest` 6/6; lima syarat pembatas terbukti terdeteksi bila dibuang; suite 230/230.
+  Tautan video/eksternal materi sudah tampil di detail sesi sebelum perubahan ini (tidak dijaga per jenjang).
 
 ## NOT TESTED (belum dicakup)
 - Pembagian `admin` vs `super_admin` di luar backup (endpoint lain memang berperan sama).

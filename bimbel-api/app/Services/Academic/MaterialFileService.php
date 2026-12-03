@@ -4,6 +4,8 @@ namespace App\Services\Academic;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ClassStudent;
 use App\Models\Academic\Material;
+use App\Models\Academic\SessionActivity;
+use App\Services\StudentPortal\StudentLearningService;
 use App\Models\Admin\Student;
 use App\Models\Admin\Tentor;
 use App\Models\Admin\User;
@@ -49,7 +51,7 @@ class MaterialFileService {
     }
 
     /**
-     * Admin: semua. Tentor: mapel yang dikuasai/diajar. Siswa: materi aktif mapel kelasnya.
+     * Admin: semua. Tentor: mapel yang dikuasai/diajar. Siswa: materi aktif mapel kelasnya yang sejenjang, atau yang dipakai REVIEW di kelasnya.
      */
     public function canAccess(User $user, Material $material): bool {
         $role = $user->role?->role_name;
@@ -75,12 +77,29 @@ class MaterialFileService {
             $classes = ClassRoom::whereIn('id', $classIds)->with('classSubjects')->get();
             if (!$classes->flatMap(fn($c) => $c->classSubjects->pluck('subject_id'))->contains($subjectId)) return false;
 
-            // Kurikulum khusus jenjang hanya untuk jenjang kelas/siswa yang sesuai
+            // Kurikulum khusus jenjang hanya untuk jenjang kelas/siswa yang sesuai...
             $levelId = $material->curriculum->education_level_id;
-            return !$levelId || $classes->pluck('education_level_id')->push($student->education_level_id)->contains($levelId);
+            if (!$levelId || $classes->pluck('education_level_id')->push($student->education_level_id)->contains($levelId)) return true;
+
+            // ...kecuali materi itu dipakai tentor untuk REVIEW di kelas siswa
+            return $this->usedForReview($material, $classIds->all());
         }
 
         return false;
+    }
+
+    /**
+     * Materi dipakai pada aktivitas REVIEW yang terlihat siswa (bukan draf/batal) di sesi tidak batal milik salah satu kelas itu.
+     */
+    private function usedForReview(Material $material, array $classIds): bool {
+        return SessionActivity::query()
+            ->where('activity_type', 'REVIEW')
+            ->where('activityable_type', 'material')
+            ->where('activityable_id', $material->id)
+            ->whereIn('status', StudentLearningService::VISIBLE_ACTIVITY_STATUSES)
+            ->whereHas('session', fn($q) => $q->where('status', '!=', 'CANCELLED')
+                ->whereHas('schedule', fn($s) => $s->whereIn('class_id', $classIds)))
+            ->exists();
     }
 
     public function stream(Material $material) {
