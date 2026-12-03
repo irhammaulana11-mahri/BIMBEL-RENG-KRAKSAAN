@@ -15,8 +15,9 @@ class SafeDelete {
         try {
             DB::transaction($delete);
         } catch (QueryException $e) {
-            // 23503 = foreign_key_violation
-            if (($e->errorInfo[0] ?? null) === '23503') {
+            // 23503 = foreign_key_violation, 23001 = restrict_violation. Versi PostgreSQL berbeda
+            // melaporkan pelanggaran FK RESTRICT dengan salah satu kode ini; keduanya berarti "masih dipakai".
+            if (in_array($e->errorInfo[0] ?? null, ['23503', '23001'], true)) {
                 throw ValidationException::withMessages(['delete' => $inUseMessage]);
             }
             throw $e;

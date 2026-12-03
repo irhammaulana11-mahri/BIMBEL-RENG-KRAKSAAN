@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\Artisan;
@@ -23,7 +24,24 @@ abstract class TestCase extends BaseTestCase
 
     private const APP_SCHEMAS = ['master', 'academic', 'exam', 'finance', 'website', 'logs'];
 
+    /**
+     * Jam sistem dibekukan agar test tidak bergantung pada hari ia dijalankan. Fixture memakai tanggal tetap
+     * Oktober 2026 (mis. jatuh tempo 2026-10-30), sedangkan tanggal tagihan bawaan mengikuti jam sistem.
+     * 10:00 WIB (UTC+7) pada 29 Okt 2026.
+     */
+    public const FROZEN_NOW = '2026-10-29 03:00:00';
+
     private static bool $databasePrepared = false;
+
+    protected function setUp(): void {
+        parent::setUp();
+        Carbon::setTestNow(Carbon::parse(self::FROZEN_NOW, 'UTC'));
+    }
+
+    protected function tearDown(): void {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     protected function setUpTraits()
     {

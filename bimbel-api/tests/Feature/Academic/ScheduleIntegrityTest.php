@@ -37,7 +37,8 @@ class ScheduleIntegrityTest extends TestCase
                 DB::transaction(fn() => DB::table($table)->where('id', $id)->delete());
                 $this->fail("Hapus $table seharusnya ditolak");
             } catch (QueryException $e) {
-                $this->assertSame('23503', $e->errorInfo[0], $table);
+                // 23503 (foreign_key_violation) atau 23001 (restrict_violation): tergantung versi PostgreSQL
+                $this->assertContains($e->errorInfo[0], ['23503', '23001'], $table);
             }
         }
         $this->assertDatabaseHas('academic.schedules', ['id' => $this->f['schA'], 'learning_location_id' => $location]);
