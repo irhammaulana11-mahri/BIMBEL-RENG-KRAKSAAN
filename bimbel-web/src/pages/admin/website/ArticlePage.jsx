@@ -8,6 +8,8 @@ import { getArticles, deleteArticle } from "@/services/admin/website/articleServ
 import ArticleTable from "../../../components/admin/website/article/ArticleTable";
 import ArticleModal from "../../../components/admin/website/article/ArticleModal";
 import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 
 
 export default function ArticlePage() {
@@ -57,35 +59,28 @@ export default function ArticlePage() {
   const publishedCount = articles.filter((item) => item.is_published).length;
 
   return (
-    <div className="page-card animate-in fade-in duration-300">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      
-      
-      {/* Header Halaman (text-3xl) + Tombol Sejajar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Artikel</h1>
-          <p className="text-base text-gray-500 mt-1">
-            Kelola publikasi materi edukasi, info seputar UTBK/SNBT, dan rilis berita resmi bimbel.
-          </p>
-        </div>
-        <button 
-          onClick={handleCreate} 
-          className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs self-start md:self-auto shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Tambah Artikel
-        </button>
-      </div>
+
+      <PageHeader
+        title="Manajemen Artikel"
+        description="Kelola publikasi materi edukasi, info seputar UTBK/SNBT, dan rilis berita resmi bimbel."
+        actions={
+          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
+            <Plus className="w-4 h-4" /> Tambah Artikel
+          </Button>
+        }
+      />
 
       {/* Row Kumpulan Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <PremiumStatCard title="Total Artikel" value={articles.length} desc="Tercatat di server" icon={Layers} colorClass="bg-slate-50 text-slate-600" />
         <PremiumStatCard title="Published" value={publishedCount} desc="Tayang & dapat dibaca" icon={CheckCircle} colorClass="bg-green-50 text-green-700" />
         <PremiumStatCard title="Draft" value={articles.length - publishedCount} desc="Dalam tahap penulisan" icon={XCircle} colorClass="bg-red-50 text-red-700" />
       </div>
 
       {/* Wadah Utama Tunggal Pembungkus Konten Tabel */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         
         {/* Render Komponen Tabel Baru */}
         <ArticleTable 

@@ -30,16 +30,24 @@ class _AdminRequestsTabState extends State<AdminRequestsTab> {
   Widget build(BuildContext context) {
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'reschedule', label: Text('Jadwal'), icon: Icon(Icons.event_repeat)),
-            ButtonSegment(value: 'location', label: Text('Lokasi'), icon: Icon(Icons.edit_location_alt_outlined)),
-            ButtonSegment(value: 'registration', label: Text('Daftar'), icon: Icon(Icons.person_add_alt)),
-            ButtonSegment(value: 'correction', label: Text('Absensi'), icon: Icon(Icons.fact_check_outlined)),
-          ],
-          selected: {_type},
-          onSelectionChanged: (v) => setState(() => _type = v.first),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<String>(
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            ),
+            segments: const [
+              ButtonSegment(value: 'reschedule', label: Text('Jadwal', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: 'location', label: Text('Lokasi', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: 'registration', label: Text('Daftar', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: 'correction', label: Text('Absensi', maxLines: 1, softWrap: false)),
+            ],
+            selected: {_type},
+            onSelectionChanged: (v) => setState(() => _type = v.first),
+          ),
         ),
       ),
       Padding(

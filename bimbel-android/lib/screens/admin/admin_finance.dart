@@ -109,13 +109,15 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
         ? tanggal(ymd(_date))
         : DateFormat('MMMM yyyy', 'id_ID').format(_date);
     return Column(children: [
-      Padding(
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
         child: SegmentedButton<String>(
+          showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: 'PENDING', label: Text('Menunggu')),
-            ButtonSegment(value: 'CONFIRMED', label: Text('Diterima')),
-            ButtonSegment(value: 'REJECTED', label: Text('Ditolak')),
+            ButtonSegment(value: 'PENDING', label: Text('Menunggu', maxLines: 1, softWrap: false)),
+            ButtonSegment(value: 'CONFIRMED', label: Text('Diterima', maxLines: 1, softWrap: false)),
+            ButtonSegment(value: 'REJECTED', label: Text('Ditolak', maxLines: 1, softWrap: false)),
           ],
           selected: {_status},
           onSelectionChanged: (v) => setState(() { _status = v.first; _page = 1; }),
@@ -368,14 +370,23 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
         ),
       ),
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(children: [
-          FilterChip(
-            label: const Text('Lewat jatuh tempo'),
-            selected: _overdueOnly,
-            onSelected: (v) => setState(() => _overdueOnly = v),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+            segments: const [
+              ButtonSegment(value: false, label: Text('Semua', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: true, label: Text('Lewat Jatuh Tempo', maxLines: 1, softWrap: false)),
+            ],
+            selected: {_overdueOnly},
+            onSelectionChanged: (v) => setState(() => _overdueOnly = v.first),
           ),
-        ]),
+        ),
       ),
       Expanded(
         child: AsyncView<Map>(
@@ -391,7 +402,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
             final summary = res['summary'] ?? {};
             return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
               StatGrid([
-                StatCard(label: 'Tagihan belum lunas', value: '${summary['count'] ?? 0}', icon: Icons.receipt_long_outlined),
+                StatCard(label: 'Tagihan terbuka', value: '${summary['count'] ?? 0}', icon: Icons.receipt_long_outlined),
                 StatCard(
                     label: 'Total sisa',
                     value: rupiah(summary['remaining_amount']),

@@ -1,93 +1,56 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { assetUrl } from "@/config/env";
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Pagination, Autoplay } from "swiper/modules";
 import {
   ArrowRight,
-  Award,
-  Building2,
-  ClipboardCheck,
+  BookOpen,
+  CheckCircle2,
   GraduationCap,
-  Home,
-  ShieldCheck,
-  Sparkles,
+  Trophy,
 } from "lucide-react";
-import "swiper/css";
-import "swiper/css/pagination";
-import { getBanners } from "@/services/public/websiteService";
+import heroStudentsImg from "@/assets/hero-students.jpg";
 
-export default function HeroBannerSection() {
-  const [banners, setBanners] = useState([]);
-
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const res = await getBanners();
-        setBanners(res.data?.data || []);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    loadData();
-  }, []);
-
-  const stats = [
-    { icon: GraduationCap, value: "SD – SMA", label: "Semua Jenjang" },
-    { icon: Home, value: "Home Visit", label: "& Kelas Gedung" },
-    { icon: ClipboardCheck, value: "Try Out", label: "Evaluasi Berkala" },
-    { icon: ShieldCheck, value: "Realtime", label: "Monitoring Ortu" },
+export default function HeroSection() {
+  const highlights = [
+    "Tentor Berpengalaman",
+    "Materi Terstruktur",
+    "Lingkungan Belajar Nyaman",
   ];
 
   return (
     <section
       id="hero"
-      className="relative overflow-hidden bg-slate-950 text-white pt-14 pb-24 lg:pt-20 lg:pb-28"
+      className="relative overflow-hidden bg-gradient-to-b from-sky-50 via-blue-50/45 to-white text-slate-900 pt-10 pb-20 lg:pt-14 lg:pb-24"
     >
-      {/* Decorative Background */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.28),transparent_45%),radial-gradient(circle_at_bottom_left,rgba(99,102,241,0.22),transparent_45%)] pointer-events-none" />
-      <div className="absolute inset-0 opacity-20 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none" />
+      {/* Decorative soft sky glow */}
+      <div className="absolute -top-24 right-0 w-[460px] h-[460px] rounded-full bg-sky-200/35 blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 left-0 w-[340px] h-[340px] rounded-full bg-brand-100/40 blur-3xl pointer-events-none" />
 
       <div className="relative z-10 container mx-auto px-6">
-        <div
-          className={`grid gap-12 items-center ${
-            banners.length > 0 ? "lg:grid-cols-12" : "max-w-4xl mx-auto text-center"
-          }`}
-        >
+        <div className="grid gap-10 lg:gap-8 items-center lg:grid-cols-12">
           {/* MAIN COPY */}
-          <div
-            className={
-              banners.length > 0
-                ? "lg:col-span-6 flex flex-col items-start"
-                : "flex flex-col items-center"
-            }
-          >
-            <span className="inline-flex items-center gap-2 bg-blue-500/15 border border-blue-400/30 text-blue-300 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold tracking-wide mb-6">
-              <Sparkles size={15} className="text-blue-400" />
-              Bimbel Terpercaya di Kraksaan &amp; Probolinggo
+          <div className="lg:col-span-6 flex flex-col items-start">
+            <span className="inline-flex items-center gap-2 bg-white border border-sky-200/80 text-brand-700 px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold shadow-2xs mb-5">
+              <GraduationCap size={16} className="text-brand-600" />
+              Bimbingan Belajar Terpercaya di Kraksaan
             </span>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] mb-6">
-              Raih Prestasi Terbaik Bersama{" "}
-              <span className="bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
-                Bimbel Reng Kraksaan
+            <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-black tracking-tight leading-[1.14] text-slate-950 mb-4">
+              Bimbel Reng Kraksaan
+              <span className="block mt-1">
+                Bimbingan Belajar untuk{" "}
+                <span className="text-brand-600">Prestasi</span> yang Lebih Baik
               </span>
             </h1>
 
-            <p
-              className={`text-base sm:text-lg text-slate-300 leading-relaxed mb-8 ${
-                banners.length > 0 ? "max-w-xl" : "max-w-2xl"
-              }`}
-            >
-              Pendampingan belajar terstruktur bersama tentor berpengalaman,
-              pilihan kelas gedung maupun home visit, ujian online, serta
-              laporan perkembangan siswa langsung untuk orang tua.
+            <p className="text-base sm:text-lg text-slate-600 leading-relaxed mb-7 max-w-xl">
+              Pendampingan belajar yang terarah, menyenangkan, dan sesuai
+              kebutuhan siswa. Siap membantu meraih prestasi akademik dan
+              cita-cita.
             </p>
 
-            <div className="flex flex-wrap justify-center gap-4 mb-10">
+            <div className="flex flex-wrap gap-3.5 mb-7">
               <Link
                 to="/register"
-                className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-7 py-3.5 rounded-xl font-bold shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 bg-brand-500 hover:bg-brand-600 text-white px-7 py-3.5 rounded-xl font-bold shadow-lg shadow-brand-500/25 transition-all hover:-translate-y-0.5"
               >
                 Daftar Sekarang
                 <ArrowRight size={18} />
@@ -95,77 +58,49 @@ export default function HeroBannerSection() {
 
               <a
                 href="#packages"
-                className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 border border-white/20 text-white px-7 py-3.5 rounded-xl font-semibold backdrop-blur-xs transition-colors"
+                className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 px-6 py-3.5 rounded-xl font-semibold shadow-2xs transition-colors"
               >
-                <Building2 size={18} className="text-blue-300" />
+                <BookOpen size={18} className="text-brand-500" />
                 Lihat Paket Belajar
               </a>
             </div>
 
-            {/* Trust Stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
-              {stats.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.value}
-                    className="bg-white/5 border border-white/10 rounded-2xl p-3.5 text-left backdrop-blur-xs"
-                  >
-                    <Icon size={18} className="text-blue-400 mb-2" />
-                    <div className="text-sm font-extrabold text-white">
-                      {item.value}
-                    </div>
-                    <div className="text-xs text-slate-400">{item.label}</div>
-                  </div>
-                );
-              })}
+            {/* Inline Checkmarks */}
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-semibold text-slate-700">
+              {highlights.map((label) => (
+                <span key={label} className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                  {label}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* RIGHT BANNER CAROUSEL (ONLY WHEN ACTIVE BANNERS EXIST) */}
-          {banners.length > 0 && (
-            <div className="lg:col-span-6">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900">
-                <Swiper
-                  modules={[Pagination, Autoplay]}
-                  autoplay={{ delay: 5000, disableOnInteraction: false }}
-                  pagination={{ clickable: true }}
-                  loop={banners.length > 1}
-                  className="w-full"
-                >
-                  {banners.map((banner) => (
-                    <SwiperSlide key={banner.id}>
-                      <div className="relative h-[320px] sm:h-[400px] lg:h-[450px]">
-                        <img
-                          src={assetUrl(banner.image_url)}
-                          alt={banner.title || "Banner Bimbel Reng Kraksaan"}
-                          className="w-full h-full object-cover"
-                        />
-                        {(banner.title || banner.subtitle) && (
-                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent p-6 pt-16 text-white">
-                            {banner.title && (
-                              <p className="font-bold text-lg sm:text-xl line-clamp-1">
-                                {banner.title}
-                              </p>
-                            )}
-                            {banner.subtitle && (
-                              <p className="text-xs sm:text-sm text-slate-200 mt-1 line-clamp-2">
-                                {banner.subtitle}
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </SwiperSlide>
-                  ))}
-                </Swiper>
-                <div className="absolute top-4 left-4 z-10 inline-flex items-center gap-1.5 bg-slate-950/70 backdrop-blur-xs border border-white/15 px-3 py-1.5 rounded-full text-xs font-semibold text-white">
-                  <Award size={14} className="text-amber-400" />
-                  Program Unggulan
+          {/* RIGHT BLENDED VISUAL (NO BANNER CARD) */}
+          <div className="lg:col-span-6 relative flex items-center justify-center">
+            <div className="relative w-full max-w-lg">
+              <img
+                src={heroStudentsImg}
+                alt="Siswa Berprestasi Bimbel Reng Kraksaan"
+                className="w-full h-[300px] sm:h-[370px] lg:h-[400px] object-cover object-top [mask-image:radial-gradient(ellipse_at_center,black_62%,transparent_98%)]"
+              />
+
+              {/* Floating Achievement Badge */}
+              <div className="hidden sm:flex items-center gap-3 absolute bottom-6 right-2 lg:right-0 bg-white/95 backdrop-blur-xs border border-slate-200/80 rounded-2xl shadow-lg px-4 py-3">
+                <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+                  <Trophy size={19} />
+                </span>
+                <div>
+                  <p className="text-sm font-extrabold text-slate-900 leading-tight">
+                    Raih Prestasi
+                  </p>
+                  <p className="text-xs font-medium text-slate-500">
+                    Bersama Kami
+                  </p>
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
     </section>

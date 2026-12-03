@@ -3,6 +3,7 @@ import { assetUrl } from "@/config/env";
 import { CalendarDays, Eye, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getArticles } from "@/services/public/websiteService";
+import { formatDateId } from "@/utils/format";
 
 export default function ArticleSection() {
   const [articles, setArticles] = useState([]);
@@ -72,14 +73,18 @@ export default function ArticleSection() {
                 <p className="text-sm text-slate-600 line-clamp-3 mb-5 flex-1 leading-relaxed">
                   {item.summary}
                 </p>
-                <div className="flex justify-between text-xs font-medium text-slate-500 border-t border-slate-100 pt-4 mt-auto">
-                  <div className="flex items-center gap-1.5">
-                    <CalendarDays size={15} className="text-slate-400" />
-                    {item.publish_date}
-                  </div>
+                <div className="flex items-center justify-between text-xs font-medium text-slate-500 border-t border-slate-100 pt-4 mt-auto">
+                  {formatDateId(item.publish_date) ? (
+                    <div className="flex items-center gap-1.5">
+                      <CalendarDays size={15} className="text-slate-400" />
+                      <span>{formatDateId(item.publish_date)}</span>
+                    </div>
+                  ) : (
+                    <span className="text-slate-400">Artikel Edukasi</span>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <Eye size={15} className="text-slate-400" />
-                    {item.view_count || 0}
+                    <span>{item.view_count || 0}</span>
                   </div>
                 </div>
               </div>

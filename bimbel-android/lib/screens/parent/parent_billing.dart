@@ -20,13 +20,15 @@ class _ParentBillingTabState extends State<ParentBillingTab> {
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      Padding(
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
         child: SegmentedButton<String>(
+          showSelectedIcon: false,
           segments: const [
-            ButtonSegment(value: 'OPEN', label: Text('Belum lunas')),
-            ButtonSegment(value: 'PAID', label: Text('Lunas')),
-            ButtonSegment(value: '', label: Text('Semua')),
+            ButtonSegment(value: 'OPEN', label: Text('Belum lunas', maxLines: 1, softWrap: false)),
+            ButtonSegment(value: 'PAID', label: Text('Lunas', maxLines: 1, softWrap: false)),
+            ButtonSegment(value: '', label: Text('Semua', maxLines: 1, softWrap: false)),
           ],
           selected: {_status},
           onSelectionChanged: (v) => setState(() => _status = v.first),

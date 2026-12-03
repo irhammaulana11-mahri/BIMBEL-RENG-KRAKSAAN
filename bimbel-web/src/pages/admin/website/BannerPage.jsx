@@ -8,6 +8,8 @@ import { getBanners, deleteBanner } from "@/services/admin/website/bannerService
 import BannerTable from "../../../components/admin/website/banner/BannerTable";
 import BannerModal from "../../../components/admin/website/banner/BannerModal";
 import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 
 
 export default function BannerPage() {
@@ -59,35 +61,28 @@ export default function BannerPage() {
   const activeCount = banners.filter((x) => x.is_active).length;
 
   return (
-    <div className="page-card animate-in fade-in duration-300">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      
-      
-      {/* Header Halaman */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Banner</h1>
-          <p className="text-base text-gray-500 mt-1">
-            Kelola banner promosi, info pendaftaran, dan pengumuman visual untuk halaman utama website.
-          </p>
-        </div>
-        <button  
-          onClick={handleCreate} 
-          className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs self-start md:self-auto shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Tambah Banner
-        </button>
-      </div>
+
+      <PageHeader
+        title="Manajemen Banner"
+        description="Kelola banner promosi, info pendaftaran, dan pengumuman visual untuk halaman utama website."
+        actions={
+          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
+            <Plus className="w-4 h-4" /> Tambah Banner
+          </Button>
+        }
+      />
 
       {/* Baris Statistik */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <PremiumStatCard title="Total Koleksi Banner" value={banners.length} desc="Tercatat di basis data" icon={Layers} colorClass="bg-slate-50 text-slate-600" />
         <PremiumStatCard title="Banner Tayang (Aktif)" value={activeCount} desc="Muncul di slide utama" icon={CheckCircle} colorClass="bg-green-50 text-green-700" />
         <PremiumStatCard title="Banner Ditangguhkan" value={banners.length - activeCount} desc="Disimpan sebagai arsip" icon={XCircle} colorClass="bg-red-50 text-red-700" />
       </div>
 
       {/* Wadah Utama Tunggal Pembungkus Konten Tabel Pecahan */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         
         {/* Render Komponen Tabel Terpisah */}
         <BannerTable 

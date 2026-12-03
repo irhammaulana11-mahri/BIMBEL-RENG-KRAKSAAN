@@ -8,6 +8,8 @@ import { getActivities, deleteActivities } from "@/services/admin/website/activi
 import ActivityTable from "../../../components/admin/website/activity/ActivityTable";
 import ActivityModal from "../../../components/admin/website/activity/ActivityModal";
 import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 
 
 export default function BannersPage() {
@@ -59,36 +61,28 @@ export default function BannersPage() {
   const activeCount = activities.filter((x) => x.is_active).length;
 
   return (
-    // PERBAIKAN: Menggunakan pembungkus standar terpadu yang membuang padding ganda kaku
-    <div className="page-card animate-in fade-in duration-300">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      
-      
-      {/* Header Halaman (text-3xl) + Tombol Sejajar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Kegiatan</h1>
-          <p className="text-base text-gray-500 mt-1">
-            Kelola dokumentasi agenda bimbel, rilis berita kegiatan, serta galeri foto interaktif publik.
-          </p>
-        </div>
-        <button  
-          onClick={handleCreate} 
-          className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs self-start md:self-auto shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Tambah Kegiatan
-        </button>
-      </div>
+
+      <PageHeader
+        title="Manajemen Kegiatan"
+        description="Kelola dokumentasi agenda bimbel, rilis berita kegiatan, serta galeri foto interaktif publik."
+        actions={
+          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
+            <Plus className="w-4 h-4" /> Tambah Kegiatan
+          </Button>
+        }
+      />
 
       {/* Row Kumpulan Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <PremiumStatCard title="Total Kegiatan" value={activities.length} desc="Dokumentasi terdaftar" icon={Layers} colorClass="bg-slate-50 text-slate-600" />
         <PremiumStatCard title="Kegiatan Aktif" value={activeCount} desc="Tayang di galeri website" icon={CheckCircle} colorClass="bg-green-50 text-green-700" />
         <PremiumStatCard title="Kegiatan Diarsipkan" value={activities.length - activeCount} desc="Disembunyikan dari publik" icon={XCircle} colorClass="bg-red-50 text-red-700" />
       </div>
 
       {/* Wadah Utama Tunggal Pembungkus Konten Tabel */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         
         {/* Render Komponen Tabel Baru */}
         <ActivityTable 

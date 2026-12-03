@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, AlertCircle } from "lucide-react";
+import { ArrowLeft, AlertCircle, CalendarDays, Eye, User } from "lucide-react";
 import { getArticleBySlug } from "@/services/public/websiteService";
+import { formatDateId } from "@/utils/format";
 
 export default function ArticleDetailPage() {
   const { slug } = useParams();
@@ -69,85 +70,81 @@ export default function ArticleDetailPage() {
     );
   }
 
+  const pubDate = formatDateId(article.publish_date);
+  const paragraphs = (article.content || "")
+    .split(/\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
   return (
-    <section className="py-20">
-
+    <section className="py-12 sm:py-16 bg-slate-50/70">
       <div className="max-w-4xl mx-auto px-6">
+        <Link
+          to="/articles"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-brand-600 transition-colors mb-6"
+        >
+          <ArrowLeft size={16} />
+          Kembali ke Semua Artikel
+        </Link>
 
-        <img
-          src={assetUrl(article.featured_image)}
-          className="
-          w-full
-          h-[500px]
-          object-cover
-          rounded-3xl
-          "
-        />
+        {article.featured_image && (
+          <img
+            src={assetUrl(article.featured_image)}
+            alt={article.title}
+            className="w-full h-[260px] sm:h-[420px] object-cover rounded-3xl shadow-sm bg-slate-100"
+          />
+        )}
 
-        <div className="mt-10">
+        <article className="mt-8 bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-10">
+          {article.categories?.length > 0 && (
+            <div className="flex gap-2 mb-4 flex-wrap">
+              {article.categories.map((cat) => (
+                <span
+                  key={cat.id}
+                  className="px-3 py-1 bg-brand-50 text-brand-700 border border-brand-100 rounded-full text-xs font-semibold"
+                >
+                  {cat.category_name}
+                </span>
+              ))}
+            </div>
+          )}
 
-          <div className="
-          flex
-          gap-3
-          mb-4
-          flex-wrap
-          ">
-            {article.categories?.map((cat) => (
-              <span
-                key={cat.id}
-                className="
-                px-3
-                py-1
-                bg-blue-100
-                text-blue-600
-                rounded-full
-                text-sm
-                "
-              >
-                {cat.category_name}
-              </span>
-            ))}
-          </div>
-
-          <h1 className="
-          text-5xl
-          font-bold
-          leading-tight
-          ">
+          <h1 className="text-2xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 leading-tight tracking-tight">
             {article.title}
           </h1>
 
-          <div className="
-          flex
-          gap-6
-          mt-4
-          text-gray-500
-          ">
-            <span>
-              👤 {article.author?.name}
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 pb-6 border-b border-slate-100 text-sm font-medium text-slate-500">
+            <span className="inline-flex items-center gap-1.5">
+              <User size={15} className="text-slate-400" />
+              {article.author?.name || "Tim Bimbel Reng Kraksaan"}
             </span>
-
-            <span>
-              👁 {article.view_count}
+            {pubDate && (
+              <span className="inline-flex items-center gap-1.5">
+                <CalendarDays size={15} className="text-slate-400" />
+                {pubDate}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5">
+              <Eye size={15} className="text-slate-400" />
+              {article.view_count || 0} kali dibaca
             </span>
           </div>
 
-          <div className="
-          prose
-          max-w-none
-          mt-10
-          ">
+          {article.summary && (
+            <p className="mt-6 text-base sm:text-lg font-medium text-slate-600 leading-relaxed bg-slate-50 border-l-4 border-brand-500 px-4 py-3 rounded-r-xl">
+              {article.summary}
+            </p>
+          )}
+
+          <div className="mt-8 space-y-5 text-base sm:text-[17px] text-slate-700 leading-8">
             {/* Isi artikel ditulis sebagai teks biasa: ditampilkan sebagai teks (bukan HTML) agar
                 skrip yang disisipkan tidak pernah dijalankan di browser pengunjung (SEC-05) */}
-            {(article.content || "").split(/\n\s*\n/).map((paragraph, i) => (
+            {paragraphs.map((paragraph, i) => (
               <p key={i} className="whitespace-pre-line">{paragraph}</p>
             ))}
           </div>
-
-        </div>
-
+        </article>
       </div>
-
     </section>
   );
 }

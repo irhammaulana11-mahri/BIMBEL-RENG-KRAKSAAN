@@ -8,6 +8,8 @@ import { getPackages, deletePackage } from "@/services/admin/website/packageServ
 import PackageTable from "../../../components/admin/website/package/PackageTable";
 import PackageModal from "../../../components/admin/website/package/PackageModal";
 import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 
 
 export default function PackagePage() {
@@ -57,35 +59,28 @@ export default function PackagePage() {
   const activeCount = packages.filter((x) => x.is_active).length;
 
   return (
-    <div className="page-card animate-in fade-in duration-300">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      
-      
-      {/* Header Standar (text-3xl) + Tombol Kanan Atas */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Paket</h1>
-          <p className="text-base text-gray-500 mt-1">
-            Kelola paket bimbingan belajar, standarisasi limit pertemuan, jenis absensi, dan skema harga wali murid.
-          </p>
-        </div>
-        <button 
-          onClick={handleCreate} 
-          className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs self-start md:self-auto shrink-0"
-        >
-          <Plus className="w-4 h-4" /> Tambah Paket Baru
-        </button>
-      </div>
+
+      <PageHeader
+        title="Manajemen Paket"
+        description="Kelola paket bimbingan belajar, standarisasi limit pertemuan, jenis absensi, dan skema harga wali murid."
+        actions={
+          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
+            <Plus className="w-4 h-4" /> Tambah Paket Baru
+          </Button>
+        }
+      />
 
       {/* Row Kartu Statistik */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <PremiumStatCard title="Total Paket" value={packages.length} desc="Katalog program terdaftar" icon={Layers} colorClass="bg-slate-50 text-slate-600" />
         <PremiumStatCard title="Paket Aktif" value={activeCount} desc="Tersedia untuk pendaftaran" icon={CheckCircle} colorClass="bg-green-50 text-green-700" />
         <PremiumStatCard title="Paket Nonaktif" value={packages.length - activeCount} desc="Arsip program lama" icon={XCircle} colorClass="bg-red-50 text-red-700" />
       </div>
 
-      {/* Wadah Utama Tunggal Pembungkus Tabel (Persis Model ClassPage) */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      {/* Wadah Utama Tunggal Pembungkus Tabel */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
         
         {/* Render Komponen Tabel Baru */}
         <PackageTable 

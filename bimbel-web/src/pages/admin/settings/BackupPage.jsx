@@ -7,6 +7,8 @@ import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import { useConfirm } from "@/components/ui/confirmation";
 import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
 import RestoreBackupModal from "../../../components/admin/settings/RestoreBackupModal";
@@ -162,22 +164,22 @@ export default function BackupPage() {
     <div className="page-card space-y-6 animate-in fade-in">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
 
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Backup & Pemulihan</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Cadangan database dan berkas (materi, bukti bayar, gambar website). Atur backup otomatis berkala dan pulihkan data bila terjadi masalah.</p>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <input ref={fileInput} type="file" accept=".zip" className="hidden" onChange={(e) => handleUpload(e.target.files?.[0])} />
-          <button disabled={!!upload || !!busy} onClick={() => fileInput.current?.click()} className="flex items-center gap-2 px-4 py-3 border border-gray-300 bg-white hover:bg-gray-50 rounded-xl text-sm font-bold text-gray-700 disabled:opacity-50">
-            {upload ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {upload ? `Mengunggah ${upload.progress}%` : "Unggah Backup"}
-          </button>
-          <button disabled={!!busy} onClick={() => setManual({ include_files: true, note: "" })} className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold disabled:opacity-50">
-            <DatabaseBackup className="w-4 h-4" /> Backup Sekarang
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Backup & Pemulihan"
+        description="Cadangan database dan berkas (materi, bukti bayar, gambar website). Atur backup otomatis berkala dan pulihkan data bila terjadi masalah."
+        actions={
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <input ref={fileInput} type="file" accept=".zip" className="hidden" onChange={(e) => handleUpload(e.target.files?.[0])} />
+            <Button variant="secondary" disabled={!!upload || !!busy} onClick={() => fileInput.current?.click()}>
+              {upload ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {upload ? `Mengunggah ${upload.progress}%` : "Unggah Backup"}
+            </Button>
+            <Button disabled={!!busy} onClick={() => setManual({ include_files: true, note: "" })}>
+              <DatabaseBackup className="w-4 h-4" /> Backup Sekarang
+            </Button>
+          </div>
+        }
+      />
 
       {/* STATUS PROSES */}
       {running && (

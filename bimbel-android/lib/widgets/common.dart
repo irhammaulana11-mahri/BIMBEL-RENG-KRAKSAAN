@@ -91,9 +91,13 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = _statusInfo[status] ?? (text(status), Colors.grey);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: info.$2.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(info.$1, style: TextStyle(color: info.$2, fontSize: 12, fontWeight: FontWeight.w600)),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: info.$2.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: info.$2.withValues(alpha: .25)),
+      ),
+      child: Text(info.$1, style: TextStyle(color: info.$2, fontSize: 11.5, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -145,16 +149,38 @@ class AsyncViewState<T> extends State<AsyncView<T>> {
           return const Center(child: CircularProgressIndicator());
         }
         if (snap.hasError) {
+          final scheme = Theme.of(context).colorScheme;
           return RefreshIndicator(
             onRefresh: reload,
-            child: ListView(children: [
-              const SizedBox(height: 120),
-              const Icon(Icons.cloud_off, size: 56, color: Colors.grey),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text('${snap.error}', textAlign: TextAlign.center),
+            child: ListView(padding: const EdgeInsets.symmetric(horizontal: 24), children: [
+              const SizedBox(height: 110),
+              Center(
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(color: scheme.errorContainer, shape: BoxShape.circle),
+                  child: Icon(Icons.cloud_off_rounded, size: 40, color: scheme.onErrorContainer),
+                ),
               ),
-              Center(child: FilledButton.tonal(onPressed: reload, child: const Text('Coba lagi'))),
+              const SizedBox(height: 16),
+              Text(
+                'Gagal Memuat Data',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${snap.error}',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 18),
+              Center(
+                child: FilledButton.tonalIcon(
+                  onPressed: reload,
+                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Coba lagi'),
+                ),
+              ),
             ]),
           );
         }
@@ -221,7 +247,7 @@ class HeroBanner extends StatelessWidget {
   final String title;
   final String? subtitle;
   final List<Color> colors;
-  const HeroBanner({super.key, required this.title, this.subtitle, this.colors = const [Color(0xFF4338CA), Color(0xFF2563EB)]});
+  const HeroBanner({super.key, required this.title, this.subtitle, this.colors = const [Color(0xFF3641F5), Color(0xFF465FFF)]});
 
   @override
   Widget build(BuildContext context) {
@@ -255,37 +281,50 @@ class StatCard extends StatelessWidget {
   final String value;
   final IconData icon;
   final Color color;
-  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color = Colors.blue});
+  const StatCard({super.key, required this.label, required this.value, required this.icon, this.color = const Color(0xFF465FFF)});
 
   // Kartu berwarna lembut: latar gradasi tipis, ikon berlatar warna solid, angka berwarna
   @override
-  Widget build(BuildContext context) => Card(
-        clipBehavior: Clip.antiAlias,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [color.withValues(alpha: .14), color.withValues(alpha: .04)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [color.withValues(alpha: .14), color.withValues(alpha: .04)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          padding: const EdgeInsets.all(12),
-          child: Row(children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: Colors.white, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
-                Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey), overflow: TextOverflow.ellipsis),
-              ]),
-            ),
-          ]),
         ),
-      );
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: Colors.white, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Dua kartu statistik per baris.

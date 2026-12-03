@@ -47,12 +47,16 @@ class _PortalShellState extends State<PortalShell> {
         foregroundColor: Colors.white,
         flexibleSpace: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Color(0xFF4338CA), Color(0xFF2563EB)], begin: Alignment.centerLeft, end: Alignment.centerRight),
+            gradient: LinearGradient(colors: [Color(0xFF3641F5), Color(0xFF465FFF)], begin: Alignment.centerLeft, end: Alignment.centerRight),
           ),
         ),
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tab.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text('${widget.portalName} • ${auth.name}', style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .8))),
+          Text(tab.label, style: const TextStyle(fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+          Text(
+            '${widget.portalName} • ${auth.name}',
+            style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .85)),
+            overflow: TextOverflow.ellipsis,
+          ),
         ]),
         actions: [
           const NotificationBellButton(),
@@ -71,6 +75,7 @@ class _PortalShellState extends State<PortalShell> {
         ),
         child: NavigationBar(
           selectedIndex: _index,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           onDestinationSelected: (i) => setState(() {
             _index = i;
             _visited.add(i);

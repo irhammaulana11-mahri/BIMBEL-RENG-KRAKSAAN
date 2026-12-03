@@ -130,13 +130,15 @@ class _ScheduleTabState extends State<_ScheduleTab> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: SegmentedButton<String>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: 'hari_ini', label: Text('Hari ini')),
-              ButtonSegment(value: 'minggu_ini', label: Text('Minggu ini')),
-              ButtonSegment(value: 'bulanan', label: Text('Bulanan')),
+              ButtonSegment(value: 'hari_ini', label: Text('Hari ini', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: 'minggu_ini', label: Text('Minggu ini', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: 'bulanan', label: Text('Bulanan', maxLines: 1, softWrap: false)),
             ],
             selected: {_mode},
             onSelectionChanged: (v) => setState(() => _mode = v.first),

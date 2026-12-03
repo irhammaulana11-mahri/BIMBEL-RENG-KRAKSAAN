@@ -8,6 +8,8 @@ import PremiumStatCard from "../../../components/ui/StatCard";
 import { createSubject, deleteSubject, getSubject, getSubjects, updateSubject, getSubjectStatistics,getEducationLevels,toggleSubjectStatus, } from "../../../services/admin/subjectService";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
+import PageHeader from "../../../components/ui/PageHeader";
+import Button from "../../../components/ui/Button";
 import useDebounce from "@/hooks/useDebounce";
 import { useConfirm } from "@/components/ui/confirmation";
 
@@ -152,40 +154,36 @@ export default function SubjectPage() {
   };
 
   return (
-    <div className="page-card animate-in fade-in duration-300">
-      
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
         <Toast {...toast} onClose={hideToast} />
 
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Mata Pelajaran</h1>
-            <p className="text-base text-gray-500 mt-1">Kelola master mapel dan jadikan Entry Point menuju Kurikulum dan Materi.</p>
-          </div>
-          <button
-            onClick={() => { setSelectedSubject(null); setModalOpen(true); }}
-            className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-xs transition-colors"
-          >
-            <Plus className="w-4 h-4" /> Daftarkan Mata Pelajaran
-          </button>
-        </div>
+        <PageHeader
+          title="Mata Pelajaran"
+          description="Kelola master mapel dan jadikan Entry Point menuju Kurikulum dan Materi."
+          actions={
+            <Button onClick={() => { setSelectedSubject(null); setModalOpen(true); }} className="self-start md:self-auto shrink-0">
+              <Plus className="w-4 h-4" /> Daftarkan Mata Pelajaran
+            </Button>
+          }
+        />
 
         {/* Dashboard Card Diperbarui */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <PremiumStatCard title="Mata Pelajaran" value={globalStats.total_subjects} desc="Mata Pelajaran" icon={BookOpen} colorClass="bg-indigo-50 text-indigo-700" />
           <PremiumStatCard title="Kurikulum" value={globalStats.total_curriculums} desc="Silabus Terstruktur" icon={Layers} colorClass="bg-purple-50 text-purple-700" />
           <PremiumStatCard title="Materi" value={globalStats.total_materials} desc="Total Unggahan Modul" icon={FileText} colorClass="bg-blue-50 text-blue-700" />
           <PremiumStatCard title="Ujian" value={globalStats.total_exams} desc="Bank Soal Aktif" icon={ClipboardCheck} colorClass="bg-green-50 text-green-700" />
         </div>
 
-        <div className="bg-slate-50/70 p-3.5 border border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="bg-slate-50/80 p-3.5 rounded-2xl border border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 flex-1">
-            <div className="relative flex-1 min-w-[150px] max-w-md">
-              <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <div className="relative flex-1 min-w-[180px] max-w-md">
+              <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 value={filters.keyword}
                 onChange={(e) => setFilters(f => ({ ...f, keyword: e.target.value }))}
                 placeholder="Cari Kode / Nama Mapel..."
-                className="w-full border border-gray-200/80 rounded-xl pl-10 pr-4 py-2 text-sm font-medium bg-white focus:outline-none focus:border-blue-500"
+                className="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm font-medium text-slate-800 bg-white placeholder:text-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs"
               />
             </div>
             
@@ -193,7 +191,7 @@ export default function SubjectPage() {
             <select
               value={filters.education_level_id}
               onChange={(e) => setFilters(f => ({ ...f, education_level_id: e.target.value }))}
-              className="border border-gray-200/80 rounded-xl px-3.5 py-2 text-sm font-bold bg-white focus:outline-none focus:border-blue-500"
+              className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs cursor-pointer"
             >
               <option value="">Semua Jenjang</option>
               {educationLevels.map(lvl => (
@@ -204,7 +202,7 @@ export default function SubjectPage() {
             <select
               value={filters.status}
               onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
-              className="border border-gray-200/80 rounded-xl px-3.5 py-2 text-sm font-bold bg-white focus:outline-none focus:border-blue-500"
+              className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs cursor-pointer"
             >
               <option value="">Semua Status</option>
               <option value="1">Aktif</option>
@@ -212,9 +210,9 @@ export default function SubjectPage() {
             </select>
           </div>
           
-          <div className="flex items-center gap-2">
-            <button onClick={() => setFilters({keyword:"", status:"", education_level_id:""})} className="p-2 text-gray-500 bg-white border border-gray-200 rounded-xl"><RotateCcw size={16}/></button>
-            <button onClick={() => loadData()} className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl"><RefreshCw size={14}/> Refresh</button>
+          <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-200/70 justify-end">
+            <button onClick={() => setFilters({keyword:"", status:"", education_level_id:""})} className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors shadow-2xs cursor-pointer" title="Reset Filter"><RotateCcw size={16}/></button>
+            <Button type="button" size="sm" onClick={() => loadData()} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh</Button>
           </div>
         </div>
 

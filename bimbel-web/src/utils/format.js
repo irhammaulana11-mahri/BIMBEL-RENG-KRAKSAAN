@@ -20,3 +20,11 @@ export const todayDate = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
+
+// Format tanggal ISO / YYYY-MM-DD ke format Indonesia singkat, contoh: "19 Jun 2026"
+export const formatDateId = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+};
