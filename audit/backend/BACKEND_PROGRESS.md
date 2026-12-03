@@ -1,0 +1,78 @@
+# Backend & Database Audit Progress
+
+Tanggal mulai: 2026-12-03
+Agent: Claude
+Status keseluruhan: **IN PROGRESS** — fase 1 (inventaris, read-only) selesai
+Branch/commit yang diaudit: `main` @ `fadf27d`
+Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, data dummy). Tidak ada akses production.
+
+| ID | Area | Status | Bukti/laporan | Catatan |
+|---|---|---|---|---|
+| BE-A01 | Inventarisasi Laravel | PASS (inventaris) | reports/01 | Mutu per modul belum dinilai |
+| BE-A02 | Routes dan API | IN PROGRESS | reports/02 | 341 route diinventarisasi; uji negatif NOT TESTED |
+| BE-A03 | Authentication | PASS (yang diuji) | reports/03 | Throttle ada di controller; catatan BE-005/006/007 |
+| BE-A04 | Authorization/IDOR | PASS (cakupan terbatas) | reports/03 | 322 route tanpa token, 1.034 permintaan lintas-peran, IDOR 3 portal; sisanya NOT TESTED |
+| BE-A05 | Validation/transactions/errors | NOT STARTED | | |
+| DB-A01 | Schema dan tabel | PASS (inventaris) | reports/04 | 75 tabel, 7 schema |
+| DB-A02 | PK/FK/constraints | PASS (inventaris + tinjauan CASCADE) | reports/04, 05 | 42 CASCADE ditinjau (DB-003 CLOSED); celah unik DB-006 |
+| DB-A03 | Relasi dan integritas data | PASS (terbatas: data dev ±1 baris/tabel) | reports/05, 05-data-integrity-queries.sql | 75 pemeriksaan, 0 masalah; ulangi di salinan data nyata |
+| DB-A04 | Migration/seeder | IN PROGRESS | reports/04 | Migrate pada DB kosong terbukti jalan; suite hijau setelah BE-001 (RETEST) |
+| DB-A05 | Index/query performance | NOT STARTED | | Data dev nyaris kosong; EXPLAIN belum bermakna (DB-001) |
+| BE-A06 | Security/dependencies | NOT STARTED | | `composer audit`/`npm audit` belum dijalankan (kirim daftar paket ke layanan luar, tunggu izin) |
+| DB-A06 | Backup/restore | PASS; DB-009 CLOSED, BE-008 RETEST | reports/08 | Restore 16→18, bolak-balik dengan hash, uji negatif; perbaikan e835375, f05bfbe |
+
+## Ringkasan sesi terakhir (2026-12-03, fase 1)
+Dilakukan read-only: `artisan about`, `route:list --json`, query katalog PostgreSQL (`SELECT` saja), hitung berkas, hitung baris tabel inti.
+Tidak membuka `.env`, tidak mencetak credential atau isi data. Satu-satunya perintah yang menulis ke database: `php artisan test`,
+yang hanya bekerja di `bimbel_test` (dikosongkan oleh setup test, sesuai persetujuan).
+Hasil: 8 temuan awal (1 MEDIUM, 2 LOW, 5 INFO), belum ada CRITICAL/HIGH. Ini bukan pernyataan aman: area otorisasi, integritas data,
+performa, dan keamanan belum diuji.
+
+Batasan: data dev hanya ±1 baris per tabel; audit lama (REMEDIATION-REPORT) tidak dipakai sebagai bukti PASS di sini.
+
+## Sesi 2 (2026-12-03): perbaikan BE-001
+Branch `fix/be-001-test-suite` (dari `main` @ `fadf27d`), perubahan belum di-commit.
+- Test bergantung tanggal → waktu dibekukan di `tests/TestCase.php` (25 → 2 kegagalan).
+- Temuan baru BE-004: `SafeDelete` memberi 500 pada PostgreSQL 18 (SQLSTATE 23001); diperbaiki di `app/Support/SafeDelete.php`.
+- Retest: `php artisan test` → 139/139 lulus. BE-001 dan BE-004 berstatus RETEST saat itu.
+- Tidak ada perubahan schema, migration, atau data. Hanya `bimbel_test` yang disentuh test.
+
+## Sesi 3 (2026-12-03): BE-A03 dan BE-A04
+- BE-001/BE-004 di-commit di branch `fix/be-001-test-suite` (`64824d4`).
+- Ditambah `bimbel-api/tests/Feature/Audit/AuthorizationMatrixTest.php` (14 test; belum di-commit). Suite penuh: **153/153 lulus**.
+- Hanya `bimbel_test` disentuh. Dua uji kontrol (melemahkan `RoleMiddleware` dan filter kepemilikan hasil ujian) membuktikan test mendeteksi
+  pelanggaran; kedua perubahan sementara itu sudah dikembalikan (`git status` bersih untuk `app/`).
+- Hasil: tidak ada celah akses pada cakupan yang diuji. Temuan baru hanya LOW/INFO: BE-005, BE-006, BE-007 (dari tinjauan statis).
+- Batas: lihat bagian NOT TESTED di reports/03 (rapor, koreksi absensi, kepemilikan lintas-kelas, mass assignment, server sungguhan).
+
+## Penutupan (2026-12-03)
+BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test audit `59a6d78`, keduanya di branch `fix/be-001-test-suite`. Retest: 153/153 lulus. Branch belum di-merge ke `main`.
+
+## Sesi 4 (2026-12-03): DB-A02 dan DB-A03
+- Murni read-only pada `bimbel_kraksaan_db` (`SELECT`). Uji kontrol query di `bimbel_test` dalam transaksi yang di-rollback.
+- Hasil: 42 CASCADE ditinjau (tidak ada jalur kehilangan data tanpa penjaga); 75 pemeriksaan orphan/logis/duplikat → 0 masalah pada data dev.
+- Temuan baru: DB-006 (LOW), DB-007 (LOW), DB-008 (INFO). DB-003 ditutup.
+- Batas utama: data dev hampir kosong, jadi hasil 0 tidak representatif. Query siap dijalankan di salinan data nyata.
+
+## Sesi 5 (2026-12-03): DB-A06 uji restore
+- Restore hanya ke `bimbel_test` (`current_database()` dicek sebelum tiap penulisan), folder backup/upload di scratchpad. Dev tidak disentuh (diverifikasi).
+- Hasil: restore backup PostgreSQL 16 → 18 berhasil dan isinya cocok dengan dump; bolak-balik (rusak → restore) memulihkan semua tabel dan berkas;
+  5 dari 6 arsip bermasalah ditolak dengan benar sebelum perubahan.
+- Temuan baru: **DB-009 (MEDIUM)** backup dev tidak bisa dipulihkan di instalasi baru; **BE-008 (MEDIUM)** restore menerima berkas apa pun + Nginx mengeksekusi PHP di
+  `/storage`; DB-010 (INFO).
+- Batas: tanpa uji via web/HTTP, data berukuran realistis, restore ke instalasi kosong, atau produksi.
+
+## Sesi 6 (2026-12-03): perbaikan DB-009 dan BE-008
+- Dikerjakan langsung di `main` atas permintaan pemilik (dua commit terpisah agar bisa di-revert sendiri): `e835375` (DB-009), `f05bfbe` (BE-008).
+- Hampir terlewat dan tertangkap saat uji: aturan "tolak berkas tersembunyi" akan menolak `.gitignore` yang ada di setiap backup nyata (semua backup jadi tak bisa dipulihkan); dikecualikan.
+  Juga: test pertama saya sempat lulus kosong karena `array + array` tidak menimpa kunci; tertangkap oleh kontrol.
+- Retest: 184/184 lulus (dari 153); restore ujung ke ujung dan Nginx sungguhan, rincian di reports/08. DB-009 CLOSED; BE-008 RETEST (blok Nginx belum diterapkan di server nyata).
+- Koreksi catatan sebelumnya: Nginx ada di mesin ini.
+
+## Langkah berikutnya (menunggu persetujuan)
+1. Terapkan blok Nginx `/storage/` di server nyata, jalankan cek `403`, lalu tutup BE-008.
+2. BE-A05: validasi, mass assignment, transaksi, error handling.
+3. Perluas BE-A04: IDOR rapor, koreksi absensi, kepemilikan lintas-kelas.
+4. BE-A06: `composer audit` / `npm audit` (butuh izin kirim daftar paket ke layanan luar).
+5. DB-A05: EXPLAIN pada data berukuran realistis.
+6. Temuan terbuka tingkat LOW/INFO: BE-002, BE-003, BE-005, BE-006, BE-007, DB-001, DB-002, DB-004–DB-008, DB-010.

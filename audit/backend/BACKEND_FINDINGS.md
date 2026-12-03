@@ -1,0 +1,199 @@
+# Backend & Database Findings
+
+Diperbarui: 2026-12-03 (akhir fase 1: inventaris). Daftar ini **belum** menyatakan backend/database lulus audit;
+sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris, bukan dari uji penetrasi/otorisasi.
+
+## Daftar temuan
+| ID | Severity | Area | Ringkasan | Status | Laporan |
+|---|---|---|---|---|---|
+| BE-001 | MEDIUM | BACKEND | Suite test tidak hijau: 25 dari 139 gagal (bukti regresi tidak andal) | CLOSED | 01 |
+| BE-004 | MEDIUM | BACKEND | `SafeDelete` hanya menangani SQLSTATE 23503; PostgreSQL 18.6 melaporkan FK RESTRICT sebagai 23001 → HTTP 500 alih-alih 422 | CLOSED | 01 |
+| BE-002 | LOW | BACKEND | 18 berkas migration berekstensi ganda `.php.php` | OPEN | 01, 04 |
+| BE-003 | INFO | SECURITY | Tidak ada Policy/Gate; kepemilikan data dicek di Service, perlu diverifikasi per endpoint | OPEN (verifikasi fase 2) | 01, 02 |
+| BE-005 | LOW | SECURITY | Batas login hanya per email+IP: satu IP bisa mencoba 5 kata sandi per email untuk email sebanyak apa pun (password spraying) | OPEN | 03 |
+| BE-006 | LOW | SECURITY | Setelah kata sandi benar, akun dengan profil nonaktif mendapat pesan berbeda → membuktikan kredensial benar; hitungan gagal sudah di-reset | OPEN | 03 |
+| BE-007 | INFO | SECURITY | Setiap login membuat token baru tanpa mencabut yang lama; token kedaluwarsa menumpuk sampai dibersihkan penjadwal | OPEN | 03 |
+| BE-008 | MEDIUM | SECURITY | Restore menerima berkas apa pun di folder upload (manifest tanpa checksum berkas), dan Nginx di panduan mengeksekusi `*.php` di bawah `public/storage` → jalur eksekusi kode lewat backup berbahaya | RETEST (kode & panduan selesai; blok Nginx belum diterapkan di server) | 08 |
+| DB-009 | MEDIUM | DATABASE | Backup dari database dev (memuat 4 catatan migration lama) ditolak pada instalasi baru: "Backup berasal dari versi aplikasi yang lebih baru" → rute pindah server terblokir | CLOSED | 08 |
+| DB-010 | INFO | DATABASE | Di dev backup otomatis nonaktif dan backup terakhir ±35 hari; retensi tidak memangkas backup MANUAL/UPLOADED | OPEN | 08 |
+| DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
+| DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | OPEN | 04 |
+| DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
+| DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | OPEN | 05 |
+| DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | OPEN | 05 |
+| DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | OPEN | 05 |
+| DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | OPEN | 04 |
+| DB-005 | INFO | DATABASE | Akun database aplikasi punya CREATEDB dan memiliki semua schema (kelanjutan DB-01 audit lama) | OPEN (diterima sementara sebelumnya) | 04 |
+
+## Detail
+
+### BE-001 — Suite test tidak hijau
+- Severity: MEDIUM · Status: **CLOSED** · Area: BACKEND · Jenis: AUTOMATED
+- Lokasi: `tests/Feature/Finance/AttendanceCorrectionTest.php` (±23 test), `DatabaseConstraintTest.php`, `PayrollControlTest.php`, `tests/Feature/Academic/ScheduleIntegrityTest.php`.
+- Bukti awal: `php artisan test` → 139 test, 114 lulus, 25 gagal; identik dengan dan tanpa perubahan kode terbaru (`git stash`), jadi bukan regresi baru.
+- Akar masalah (terkonfirmasi lewat retest):
+  - 23 error + 1 kegagalan laporan payroll: **test bergantung pada tanggal**. Fixture memakai tanggal tetap Okt 2026 (mis. `due_date` `2026-10-30`),
+    sedangkan tanggal tagihan bawaan mengikuti jam sistem (`InvoiceService::createInvoice`). Setelah 30 Okt 2026 validasi menolak. Pembekuan waktu
+    menghilangkan ke-24 kegagalan ini sekaligus (25 → 2), termasuk laporan payroll yang bergantung pada tanggal yang sama.
+  - 2 sisanya: kode SQLSTATE `23001` (lihat BE-004).
+- Perbaikan (branch `fix/be-001-test-suite`, belum di-commit):
+  - `tests/TestCase.php`: `Carbon::setTestNow('2026-10-29 10:00 WIB')` di `setUp`, direset di `tearDown`.
+  - `tests/Feature/Academic/ScheduleIntegrityTest.php`: asersi menerima `23503` atau `23001`.
+- Retest: `php artisan config:clear && php artisan test` → **139 test, 139 lulus** (hanya menyentuh `bimbel_test`). Pembekuan waktu bersifat deterministik.
+- Catatan batas: pembekuan waktu menjaga test lama tetap bermakna, tetapi tidak menguji perilaku pada tanggal lain (mis. tagihan jatuh tempo lewat). Itu tetap `NOT TESTED`.
+- Referensi commit: `64824d4` (branch `fix/be-001-test-suite`). Retest akhir setelah commit: suite penuh 153/153 lulus (termasuk 14 test audit baru, `59a6d78`).
+
+### BE-004 — SafeDelete 500 pada PostgreSQL 18
+- Severity: MEDIUM · Status: **CLOSED** · Area: BACKEND · Jenis: AUTOMATED
+- Lokasi: `app/Support/SafeDelete.php`; test pembuka: `DatabaseConstraintTest::test_aturan_tarif_yang_sudah_dipakai_tidak_bisa_dihapus_tetapi_yang_belum_bisa`.
+- Bukti: pada PostgreSQL 18.6, menghapus aturan tarif yang sudah dipakai mengembalikan HTTP **500** (`PDOException SQLSTATE[23001] Restrict violation`),
+  seharusnya 422 "masih dipakai". `SafeDelete` hanya menangkap `23503`.
+- Dampak: bila server produksi memakai PostgreSQL versi yang melaporkan `23001`, semua penghapusan data master yang masih dipakai (kelas, mapel,
+  tentor, lokasi, aturan tarif, dst.) berakhir 500 dan menampilkan error mentah ke pengguna; data tidak rusak (transaksi dibatalkan).
+- Perbaikan: `SafeDelete` menerima `23503` dan `23001`. Test yang sudah ada kini lulus dan berfungsi sebagai regresi.
+- Retest: suite penuh 139/139 lulus.
+- Catatan: kode mana yang dilaporkan tiap versi PostgreSQL belum diverifikasi; menangani keduanya benar untuk semua versi. Terkait DB-004.
+- Referensi commit: `64824d4` (branch `fix/be-001-test-suite`). Retest akhir: 153/153 lulus.
+
+### BE-002 — Migration berekstensi ganda
+- Severity: LOW · Status: OPEN · Area: BACKEND · Jenis: STATIC
+- Lokasi: 18 berkas di `database/migrations/` berakhiran `.php.php` (contoh: `..._create_schedule_sessions_table.php.php`).
+- Bukti: `ls database/migrations | grep -c '\.php\.php$'` → 18. `migrate:status --pending` menyatakan tidak ada migration tertunda,
+  karena Laravel menghapus semua kemunculan `.php` saat menormalkan nama.
+- Dampak: bekerja saat ini, tetapi rapuh dan membingungkan (alat lain mungkin tidak mengenali berkas); mengganti nama berkas
+  tanpa menjaga nama yang tercatat di tabel `migrations` akan membuat migration terbaca baru.
+- Rekomendasi: pertahankan nama tercatat; bila diganti nama, lakukan di semua instalasi bersamaan dan uji pada database kosong.
+
+### BE-003 — Otorisasi kepemilikan tanpa Policy/Gate
+- Severity: INFO · Status: OPEN · Area: SECURITY · Jenis: STATIC
+- Lokasi: 6 route hanya `auth:sanctum` tanpa role (`logout`, `profile`, `notifications` ×3, `materials/{material}/file`);
+  route portal tentor/parent/student memakai `{id}`/`{session}` dengan pengecekan di Service.
+- Bukti: `app/Policies` kosong; pencarian `Gate::`/`authorize` hanya di 3 Service.
+- Dampak: belum ada bukti kebocoran. Risiko IDOR bergantung pada ketelitian pengecekan di tiap Service.
+- Rekomendasi: uji IDOR horizontal per endpoint portal pada fase 2 (data dummy di `bimbel_test`); bila banyak pola berulang, pertimbangkan Policy.
+
+### DB-001 — FK tanpa indeks pada kolom awal
+- Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: RUNTIME (read-only)
+- Lokasi: 55 FK, contoh `academic.attendances` (fk_att_schedule, fk_att_student), `academic.class_students` (fk_class_student_*),
+  `finance.payments` (fk_payments_received_by), `master.parent_students` (fk_ps_*).
+- Bukti: query katalog: FK yang kolom pertamanya bukan kolom awal indeks mana pun. **Heuristik**: indeks komposit yang memuat kolom FK
+  di posisi ke-2 tidak dihitung, jadi sebagian mungkin sudah tertutup oleh unique composite.
+- Dampak: pada data besar, `DELETE`/`UPDATE` induk dan join dapat lambat. Dengan data dev saat ini tidak terukur.
+- Rekomendasi: verifikasi per FK, ukur dengan `EXPLAIN` pada data uji berukuran realistis sebelum menambah indeks.
+
+### DB-002 — Catatan migration tanpa berkas
+- Severity: INFO · Status: OPEN · Area: DATABASE
+- Bukti: 4 catatan `2026_07_30_1042xx_2026_xx_xx_00000N_refactor_*` ada di tabel `migrations`, tidak ada berkasnya.
+- Dampak: tidak ada pada instalasi baru (migration berjalan dari baseline). Hanya kebisingan pada audit.
+
+### DB-003 — Aksi hapus berantai (ditinjau)
+- Severity: INFO · Status: **CLOSED** · Jenis: RUNTIME read-only + STATIC · Laporan: 05
+- Bukti: 42 CASCADE, 17 SET NULL, 41 RESTRICT, 8 NO ACTION. Penutupan hapus-berantai dihitung per induk dari katalog. Induk yang menyentuh data
+  keuangan/absensi/nilai (`students`, `tentors`, `schedules`, `schedule_sessions`, `classes`, `invoices`, `payments`, `users`) semuanya ditahan FK
+  `RESTRICT` dari tabel riwayat. Tiga induk tidak ditahan di database dan hanya dijaga aplikasi: `exams`, `payrolls`, `curriculums` (penjaga ada dan
+  diverifikasi dengan membaca kode; tidak diuji runtime).
+- Penutupan: tidak ada jalur hapus yang menghilangkan data tanpa penjaga. Catatan sisa dipindah ke DB-008.
+
+### DB-004 — Versi PostgreSQL lokal vs server
+- Severity: INFO · Status: OPEN · Bukti: lokal 18.6; dokumen deploy mengasumsikan 14–17 (client `pg_dump` ≥16.10 diuji).
+- Rekomendasi: catat versi server produksi; ulangi test kritis pada versi yang sama. Terkait dugaan pada BE-001.
+
+### DB-005 — Akun database tunggal dengan CREATEDB
+- Severity: INFO · Status: OPEN · Bukti: peran koneksi bukan superuser, `rolcreatedb = true`, pemilik 75 tabel.
+- Catatan: kelanjutan DB-01 audit lama (diterima sementara karena restore butuh pemilik schema). `CREATEDB` kemungkinan tidak
+  diperlukan aplikasi; verifikasi sebelum dicabut.
+
+### BE-005 — Batas login tidak membatasi password spraying
+- Severity: LOW · Status: OPEN · Area: SECURITY · Jenis: STATIC
+- Lokasi: `AuthController::login` — kunci `login:sha1(email|ip)`, 5 percobaan/60 detik.
+- Bukti: kode membaca kunci per kombinasi email+IP saja; tidak ada batas per IP maupun global. Sesuai keputusan D-07 audit lama (test `at01–at03`).
+- Dampak: penyerang dari satu IP dapat mencoba satu-dua kata sandi umum terhadap banyak email tanpa terkunci. Risiko rendah karena jumlah akun kecil
+  dan tidak ada pendaftaran terbuka, tetapi lebih relevan bila daftar email orang tua bocor. Di belakang Cloudflare Tunnel, IP asli bergantung pada
+  `CF-Connecting-IP` (lihat catatan deploy).
+- Rekomendasi: tambah batas per IP (mis. 20 gagal/menit) di samping per email+IP. Tidak diubah pada audit awal.
+
+### BE-006 — Pesan berbeda untuk profil nonaktif
+- Severity: LOW · Status: OPEN · Area: SECURITY · Jenis: STATIC
+- Lokasi: `AuthController::login` — `RateLimiter::clear` dipanggil sebelum cek `canAccessApp()`; pesan "Akun Anda sedang tidak aktif".
+- Bukti: urutan kode. Tidak diuji sebagai skenario penyerang.
+- Dampak: penyerang yang menebak kata sandi benar untuk akun siswa/tentor yang dinonaktifkan mendapat konfirmasi lewat pesan berbeda, dan hitungan gagal direset.
+- Rekomendasi: gunakan pesan umum yang sama atau reset hitungan hanya setelah semua cek lolos. Dampak nyata kecil.
+
+### BE-007 — Token lama tidak dicabut saat login baru
+- Severity: INFO · Status: OPEN · Area: SECURITY · Jenis: STATIC + RUNTIME read-only
+- Bukti: `createToken` tiap login; dev DB memuat 235 baris `personal_access_tokens`. Token kedaluwarsa dibersihkan penjadwal harian (perlu cron `schedule:run`).
+- Dampak: tabel membesar bila penjadwal tidak berjalan; tidak ada kebocoran. Perilaku sebagian disengaja (login multi-perangkat).
+
+### DB-006 — Keunikan pasangan dan user_id tidak dijaga database
+- Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: RUNTIME read-only
+- Lokasi: `academic.class_students`, `master.parent_students`, `academic.schedule_students`, `master.tentor_subjects` (hanya PK `id`);
+  `master.students.user_id`, `master.tentors.user_id`, `master.parents.user_id` (tanpa UNIQUE).
+- Bukti: `pg_index` hanya memuat PK `id` untuk tabel pasangan; tidak ada indeks unik pada `user_id`. Dev: 0 duplikat (data sangat kecil).
+- Dampak: duplikasi bergantung pada kode. Pasangan ganda menggandakan hitungan/daftar kelas; satu akun dengan dua profil membuat `Tentor::where('user_id')->first()`
+  memilih profil sembarang (ambigu untuk honor dan kepemilikan). Tagihan tetap terlindungi (unik per siswa+kelas+periode), absensi juga unik.
+- Rekomendasi: jalankan query duplikat di salinan data nyata dulu; bila bersih, tambahkan UNIQUE (migration baru, diuji naik/turun).
+
+### DB-007 — `package_subject_id` tanpa FK dan bermakna ganda
+- Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: STATIC + RUNTIME read-only
+- Lokasi: `academic.class_subjects.package_subject_id` (uuid NOT NULL); `ClassController` (baris ±240, 285, 319).
+- Bukti: migration awal memberi komentar "aktifkan jika package_subjects sudah dibuat"; tabel `package_subjects` tidak ada. Kode mengisi kolom dengan
+  `$sub['package_subject_id'] ?? $class->package_id`, jadi bernilai `package_id` bila tidak dikirim.
+- Dampak: nama kolom menyesatkan dan tidak ada jaminan referensial. Tidak ada orphan terukur (1 baris di dev).
+- Rekomendasi: putuskan maknanya (pakai `package_id` dengan FK ke `website.packages`, atau hapus kolom). Perlu keputusan produk.
+
+### DB-008 — Efek samping hapus yang tidak terlihat
+- Severity: INFO · Status: OPEN · Area: DATABASE · Jenis: STATIC
+- Bukti: `ParentController::destroy` menghapus profil dan akun orang tua; FK CASCADE menghapus `parent_students` dan `student_registration_requests`
+  tanpa pesan. Pengaman hapus `exams`/`payrolls`/`curriculums` hanya di aplikasi (tidak ada FK penahan).
+- Dampak: siswa bisa tersisa tanpa orang tua (query "siswa tanpa orang tua" mendeteksinya); jalur DB langsung (SQL manual/restore parsial) melewati pengaman.
+- Rekomendasi: tampilkan jumlah data terkait sebelum hapus; pertahankan penjaga aplikasi dan dokumentasikan.
+
+### DB-009 — Backup dari database dev tidak bisa dipulihkan di instalasi baru
+- Severity: MEDIUM · Status: **CLOSED** · Area: DATABASE · Jenis: RUNTIME (database uji)
+- Lokasi: `BackupService::verify` (pemeriksaan "migration tidak dikenal"), `public.migrations`.
+- Bukti: restore backup dev (`backup-20261029-…`) ke `bimbel_test` ditolak: "Backup berasal dari versi aplikasi yang lebih baru (4 migration tidak dikenal)".
+  Empat nama: `2026_07_30_1042xx_2026_xx_xx_00000N_refactor_{packages,learning_locations,classes,schedules}_table`. Berkasnya sudah dilebur ke baseline.
+  Pemeriksaan hanya mengabaikan nama yang sudah tercatat di `migrations` **database tujuan**; instalasi baru (dibuat dari kode sekarang) tidak punya catatan itu.
+  Setelah 4 nama itu didaftarkan manual di database tujuan, restore berhasil penuh (skenario A).
+- Dampak: penolakan aman (tidak ada data berubah) tetapi **memblokir pemindahan data** dari database yang pernah menjalankan migration lama (termasuk database dev dan
+  server mana pun yang dibuat sebelum peleburan) ke server baru, tepat jalur yang dibuat `scripts/migrate-data.sh`. Database yang dibuat dari kode sekarang tidak terkena.
+- Solusi sementara (di server baru, sebelum `backup:restore`): `INSERT INTO public.migrations (migration, batch)` untuk 4 nama di atas.
+- Rekomendasi: daftar-putih nama migration lama yang dilebur (konfigurasi), atau abaikan nama yang tidak ada di kode tetapi ada di `migrations` backup; tambah test.
+- Perbaikan (`e835375`, langsung di `main` atas persetujuan pemilik): `config/backup.php` → `legacy_migrations` (4 nama), dipakai `BackupService::verify`.
+  Migration yang benar-benar tidak dikenal tetap ditolak.
+- Retest: (1) test baru `BackupMigrationCompatTest` (3 test); kontrol dengan kode lama gagal dengan pesan yang sama seperti temuan. (2) CLI ujung ke ujung: backup dev lama
+  (49 migration, 4 nama lama) dipulihkan ke `bimbel_test` hasil `migrate` bersih (0 catatan lama) **tanpa solusi manual**; 1 migration sisa dijalankan otomatis; 4 berkas privat + 26 publik.
+  Suite penuh 184/184.
+
+### BE-008 — Restore menerima berkas apa pun; Nginx mengeksekusi PHP di folder upload
+- Severity: MEDIUM · Status: **RETEST** · Area: SECURITY · Jenis: RUNTIME (penerimaan) + STATIC (eksekusi)
+- Lokasi: `BackupService::safeFileEntries`/`swapDirectories`; `docs/SERVER-SETUP.md` blok Nginx API (`location ~ \.php$` + `snippets/fastcgi-php.conf`);
+  `public/storage` → folder upload publik.
+- Bukti: (1) entri `files/public//tmp/ZIPSLIP-ABS.txt` yang tidak ada di manifest diterima dan dipasang di folder upload (skenario C6); manifest hanya memuat checksum
+  dump, bukan checksum berkas. (2) Konfigurasi Nginx yang didokumentasikan meneruskan setiap `*.php` di bawah root publik ke PHP-FPM; `try_files $fastcgi_script_name =404`
+  hanya memastikan berkas ada, jadi `public/storage/x.php` akan dijalankan. Eksekusi dibuktikan pada retest dengan Nginx sungguhan (lihat Retest). Catatan koreksi: pernyataan awal "tidak ada Nginx di mesin ini" keliru; binary Nginx ada di `/usr/sbin/nginx`.
+- Dampak: jika super admin memulihkan arsip buatan penyerang (mis. dikirim lewat pesan), berkas `.php` di `files/public/` tertanam dan dapat diakses lewat
+  `/storage/…` → eksekusi kode sebagai `www-data`. Syarat: tindakan super admin dengan arsip berbahaya (skenario yang sama dengan SEC-06 audit lama).
+  Path traversal (`..`) sudah ditolak dengan benar.
+- Rekomendasi: (a) Nginx: `location ^~ /storage/ { location ~ \.php$ { return 403; } }` atau layani `/storage/` statis saja; (b) saat restore, tolak/lewati entri
+  dengan ekstensi eksekusi (`.php`, `.phtml`, `.phar`) dan entri yang tidak ada di manifest; (c) tambahkan checksum per berkas ke manifest.
+
+### DB-010 — Kebiasaan backup di dev dan cakupan retensi
+- Severity: INFO · Status: OPEN · Area: DATABASE · Jenis: RUNTIME read-only + STATIC
+- Bukti: `backup_settings.enabled=false`, backup terakhir 29 Okt (±35 hari); `prune()` hanya memangkas `SCHEDULED` dan `PRE_RESTORE`.
+- Dampak: tidak ada di dev. Di produksi: backup otomatis harus diaktifkan dan retensi ≥7 (sudah ada di `docs/SERVER-SETUP.md` bagian E); backup MANUAL/UPLOADED menumpuk
+  tanpa batas dan memakan disk.
+
+## Template temuan
+### BE-001 / DB-001 — Judul temuan
+- Severity: CRITICAL / HIGH / MEDIUM / LOW / INFO
+- Status: OPEN / RETEST / CLOSED
+- Area: BACKEND / DATABASE / SECURITY
+- Lokasi file, route, schema, tabel, atau kolom:
+- Jenis pemeriksaan: STATIC / AUTOMATED / RUNTIME
+- Bukti non-sensitif:
+- Langkah reproduksi aman:
+- Dampak:
+- Rekomendasi:
+- Hasil retest:
+- Referensi commit:
