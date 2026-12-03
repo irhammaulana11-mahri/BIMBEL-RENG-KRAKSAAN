@@ -1,7 +1,7 @@
 # Deploy Bimbel Reng Kraksaan
 
 Panduan memasang aplikasi di server baru atau memperbarui server yang sudah berjalan.
-Untuk urutan lengkap memasang server lokal sampai subdomain Cloudflare aktif (lewat Cloudflare Tunnel, tanpa membuka port router), ikuti [docs/SERVER-SETUP.md](docs/SERVER-SETUP.md).
+Untuk urutan lengkap memasang server lokal sampai subdomain Cloudflare aktif (lewat Cloudflare Tunnel, tanpa membuka port router), ikuti [SERVER-SETUP.md](SERVER-SETUP.md).
 
 | Bagian | Folder | Teknologi |
 |---|---|---|
@@ -138,7 +138,7 @@ Subdomain yang dipakai lembaga ini:
 | `api-bimbel.bolinggo.org` | API Laravel | `APP_URL=https://api-bimbel.bolinggo.org`, `CORS_ALLOWED_ORIGINS=https://bimbel.bolinggo.org` |
 
 **Server lokal tanpa membuka port router (dipakai lembaga ini): Cloudflare Tunnel.** Langkah lengkap di
-[docs/SERVER-SETUP.md](docs/SERVER-SETUP.md). Intinya:
+[SERVER-SETUP.md](SERVER-SETUP.md). Intinya:
 
 1. Nginx hanya mendengar `127.0.0.1:80`; `cloudflared` meneruskan kedua subdomain ke sana. Record DNS lain
    milik `bolinggo.org` tidak diubah.
@@ -202,6 +202,15 @@ APK yang dulu ditandatangani kunci debug tidak bisa diperbarui dengan APK rilis:
 lama satu kali sebelum memasang versi rilis.
 
 ## Memperbarui server yang sudah berjalan
+
+Cara otomatis (menarik kode, backup, migrasi, cache, build web, muat ulang PHP-FPM, cek `/up`):
+
+```bash
+./scripts/update-server.sh --dry-run   # lihat dulu migration yang tertunda
+./scripts/update-server.sh             # jalankan penuh (minta konfirmasi sebelum migrasi)
+```
+
+Opsi: `--skip-backup`, `--skip-web`, `-y`. Cara manual setara:
 
 ```bash
 git pull

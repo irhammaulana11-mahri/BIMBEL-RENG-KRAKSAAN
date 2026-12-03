@@ -11,7 +11,7 @@ Sistem manajemen Bimbel Reng Kraksaan (bimbingan belajar). Satu repo, tiga aplik
 | `bimbel-android` | Aplikasi mobile semua portal (admin versi ringan) | Flutter, paket `http` |
 
 Bahasa kode domain, komentar, pesan commit, dan dokumen adalah **Bahasa Indonesia**; ikuti itu.
-Catatan: `DEPLOY.md` menyebut "Laravel 11", tetapi versi yang terpasang mengikuti `composer.json`.
+Catatan: `docs/DEPLOY.md` menyebut "Laravel 11", tetapi versi yang terpasang mengikuti `composer.json`.
 
 ## Perintah
 
@@ -32,7 +32,7 @@ php artisan test tests/Feature/Finance   # satu folder
 
 **Android** (`cd bimbel-android`): `flutter pub get`, `flutter analyze`, `flutter test`,
 `flutter run --dart-define=API_URL=http://10.0.2.2:8001` (emulator). Build rilis wajib kunci rilis + API HTTPS;
-rincian di `DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK 17 (`android/gradle.properties`).
+rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK 17 (`android/gradle.properties`).
 
 ## Test API: aturan penting
 
@@ -96,7 +96,7 @@ Absensi tentor memakai GPS (geolocator) dan web punya padanannya; ubah keduanya 
 
 ## Dokumen rujukan
 
-- `DEPLOY.md`: pemasangan/pembaruan server, `.env`, penjadwal, backup, build APK.
+- `docs/DEPLOY.md`: pemasangan/pembaruan server, `.env`, penjadwal, backup, build APK.
 - `docs/SERVER-SETUP.md`: server lokal + Cloudflare Tunnel (`bimbel.bolinggo.org`, `api-bimbel.bolinggo.org`).
 - `docs/REMEDIATION-SPEC.md` (keputusan D-01…D-12, bersifat mengikat) dan `docs/REMEDIATION-REPORT.md`:
   baca sebelum mengubah absensi, pembayaran, payroll, backup, atau token.

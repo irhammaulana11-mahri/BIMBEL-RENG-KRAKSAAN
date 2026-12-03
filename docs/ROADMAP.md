@@ -1,7 +1,7 @@
 # Roadmap — Bimbel Reng Kraksaan
 
 Disusun 3 Desember 2026 dari riwayat git (43 commit, 17 Juni 2026 – 30 Oktober 2026), `docs/REMEDIATION-*.md`,
-`DEPLOY.md`, `docs/SERVER-SETUP.md`, dan README Android.
+`docs/DEPLOY.md`, `docs/SERVER-SETUP.md`, dan README Android.
 
 **Cara membaca:** bagian 1–2 adalah fakta dari riwayat dan dokumen. Bagian 3–4 adalah **usulan** yang perlu
 dikonfirmasi pemilik. Status "terpasang di server" tidak bisa disimpulkan dari repo; lihat bagian 3.
@@ -53,9 +53,9 @@ di repo**, jadi tiap butir perlu dicek oleh pemilik.
 | Prioritas | Pekerjaan | Rujukan |
 |---|---|---|
 | 1 | Klik-uji manual di browser dan HP: reversal, payroll (persetujuan, transfer, pengecualian, konfirmasi tentor), koreksi absensi, ganti password admin, dashboard, branding. **Seluruh UI belum pernah diuji manual**, hanya teruji lewat API dan build. | Laporan §6, §7.1 |
-| 2 | Pasang server lokal + Cloudflare Tunnel: IP asli di Nginx, `APP_URL` https, `CORS_ALLOWED_ORIGINS`, `APP_DEBUG=false`, cron `schedule:run`, PostgreSQL client ≥ 16.10. | `SERVER-SETUP.md`, `DEPLOY.md` |
+| 2 | Pasang server lokal + Cloudflare Tunnel: IP asli di Nginx, `APP_URL` https, `CORS_ALLOWED_ORIGINS`, `APP_DEBUG=false`, cron `schedule:run`, PostgreSQL client ≥ 16.10. | `SERVER-SETUP.md`, `docs/DEPLOY.md` |
 | 3 | Salin backup ke penyimpanan di luar laptop pengembangan (saat ini satu-satunya disk). Naikkan retensi backup dari 1 menjadi minimal 7. | Laporan §7.5, §8 |
-| 4 | Simpan cadangan keystore Android (`.jks` + password). Bila hilang, pengguna harus uninstall untuk memperbarui. Bagikan APK `arm64-v8a`. | `DEPLOY.md` §6 |
+| 4 | Simpan cadangan keystore Android (`.jks` + password). Bila hilang, pengguna harus uninstall untuk memperbarui. Bagikan APK `arm64-v8a`. | `docs/DEPLOY.md` §6 |
 | 5 | Uji APK di HP sungguhan (GPS absensi, unggah bukti, buka berkas). | Laporan §6 |
 | 6 | Uji fitur rapor AI dengan `ANTHROPIC_API_KEY` sungguhan (test sengaja tidak memanggil layanan luar). | Laporan §6 |
 | 7 | Audit independen sebelum data sensitif dipakai (kode ditulis dan diaudit oleh asisten AI yang sama). | Laporan §8 |
@@ -70,8 +70,8 @@ Bukan komitmen. Setiap butir berasal dari celah yang terlihat di dokumen atau ko
 3. Setel pemantauan dasar: log error, pengecekan backup sukses, peringatan disk.
 
 **B. Dokumentasi**
-1. Perbarui `DEPLOY.md` (menyebut Laravel 11, `composer.json` meminta `^13.30`).
-2. Ganti README bawaan template di `bimbel-api` dan `bimbel-web` dengan rujukan singkat ke `CLAUDE.md` dan `DEPLOY.md`.
+1. Perbarui `docs/DEPLOY.md` (menyebut Laravel 11, `composer.json` meminta `^13.30`).
+2. Ganti README bawaan template di `bimbel-api` dan `bimbel-web` dengan rujukan singkat ke `CLAUDE.md` dan `docs/DEPLOY.md`.
 3. Catat status lingkungan nyata (sudah di server atau belum, versi APK yang beredar) di satu tempat.
 
 **C. Pengurangan risiko**

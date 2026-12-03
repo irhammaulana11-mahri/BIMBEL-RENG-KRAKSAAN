@@ -1,7 +1,7 @@
 # Laporan Akhir Remediasi Keamanan & Database — Bimbel Reng Kraksaan
 
 Tanggal: 29 Oktober 2026 · Basis awal: commit `965cd9d` · Hasil akhir: commit `6f582ba` (`main`)
-Dokumen terkait: [REMEDIATION-SPEC.md](REMEDIATION-SPEC.md) (keputusan bisnis & rancangan), [DEPLOY.md](../DEPLOY.md) (konfigurasi), [SERVER-SETUP.md](SERVER-SETUP.md) (langkah penyiapan server & Cloudflare).
+Dokumen terkait: [REMEDIATION-SPEC.md](REMEDIATION-SPEC.md) (keputusan bisnis & rancangan), [DEPLOY.md](DEPLOY.md) (konfigurasi), [SERVER-SETUP.md](SERVER-SETUP.md) (langkah penyiapan server & Cloudflare).
 
 ## 1. Ringkasan
 

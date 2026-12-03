@@ -2,7 +2,7 @@
 
 Panduan langkah demi langkah memasang aplikasi di **komputer/server lokal** (di kantor/rumah) dan membukanya ke
 internet lewat **Cloudflare Tunnel**, **tanpa membuka port di router** dan tanpa IP publik statis.
-Ringkasan konfigurasi aplikasi ada di [DEPLOY.md](../DEPLOY.md); panduan ini adalah urutan pengerjaannya.
+Ringkasan konfigurasi aplikasi ada di [DEPLOY.md](DEPLOY.md); panduan ini adalah urutan pengerjaannya.
 
 ## Cara kerjanya
 
@@ -389,7 +389,7 @@ halaman "Application up".
 | 8 | Unduh PDF invoice dari web | Nama berkas `Invoice-INV-....pdf` (bukan "dokumen.pdf") |
 | 9 | Matikan lalu nyalakan server | Web kembali bisa dibuka tanpa tindakan apa pun (nginx, php-fpm, postgresql, cloudflared menyala otomatis) |
 
-Setelah semua lulus, lanjutkan ke **APK rilis Android** (DEPLOY.md bagian 6) dengan
+Setelah semua lulus, lanjutkan ke **APK rilis Android** ([DEPLOY.md](DEPLOY.md) bagian 6) dengan
 `--dart-define=API_URL=https://api-bimbel.bolinggo.org`.
 
 ---
