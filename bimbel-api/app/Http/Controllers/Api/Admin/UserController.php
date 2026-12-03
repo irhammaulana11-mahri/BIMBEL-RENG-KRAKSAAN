@@ -183,9 +183,11 @@ class UserController extends Controller
             throw ValidationException::withMessages(['user' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.']);
         }
 
-        $user->update(['is_active' => !$user->is_active]);
-        // Akun nonaktif langsung keluar dari semua perangkat
-        if (!$user->is_active) $user->tokens()->delete();
+        DB::transaction(function () use ($user) {
+            $user->update(['is_active' => !$user->is_active]);
+            // Akun nonaktif langsung keluar dari semua perangkat
+            if (!$user->is_active) $user->tokens()->delete();
+        });
 
         return response()->json(['success' => true, 'message' => $user->is_active ? 'Akun diaktifkan.' : 'Akun dinonaktifkan dan dikeluarkan dari semua perangkat.', 'is_active' => $user->is_active]);
     }
@@ -199,8 +201,11 @@ class UserController extends Controller
         }
 
         $password = Str::password(10, symbols: false);
-        $user->update(['password' => Hash::make($password)]);
-        $user->tokens()->delete();
+        // Bila sesi lama gagal dicabut, password tidak boleh sudah berubah (password sementara tidak sampai ke admin)
+        DB::transaction(function () use ($user, $password) {
+            $user->update(['password' => Hash::make($password)]);
+            $user->tokens()->delete();
+        });
 
         return response()->json(['success' => true, 'message' => 'Password direset. Sampaikan password sementara ke pemilik akun.', 'temporary_password' => $password]);
     }

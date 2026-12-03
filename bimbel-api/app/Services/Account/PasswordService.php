@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Account;
 
+use Illuminate\Support\Facades\DB;
 use App\Models\Admin\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -12,11 +13,13 @@ class PasswordService {
 
     // Simpan password baru lalu keluarkan sesi login di perangkat lain
     public function change(User $user, string $password): void {
-        $user->update(['password' => Hash::make($password)]);
-
         $current = $user->currentAccessToken();
-        $user->tokens()
-            ->when($current instanceof PersonalAccessToken, fn($q) => $q->where('id', '!=', $current->id))
-            ->delete();
+
+        DB::transaction(function () use ($user, $password, $current) {
+            $user->update(['password' => Hash::make($password)]);
+            $user->tokens()
+                ->when($current instanceof PersonalAccessToken, fn($q) => $q->where('id', '!=', $current->id))
+                ->delete();
+        });
     }
 }

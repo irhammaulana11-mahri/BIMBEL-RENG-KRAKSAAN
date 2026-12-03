@@ -73,12 +73,14 @@ class MaterialController extends Controller {
     public function update(MaterialRequest $request, Material $material) {
         // $material->update($request->validated());
         $validated = $request->validated();
-        // Hapus berkas lama bila diganti berkas baru
-        if (!empty($validated['file_path']) && $material->file_path !== $validated['file_path']) {
-            MaterialFileService::delete($material->file_path);
-        }
+        $oldPath = $material->file_path;
 
         $material->update($validated);
+
+        // Berkas lama dihapus SETELAH database tersimpan: bila penulisan gagal, baris tidak menunjuk berkas yang hilang
+        if (!empty($validated['file_path']) && $oldPath !== $validated['file_path']) {
+            MaterialFileService::delete($oldPath);
+        }
         return new MaterialResource($material->fresh(['curriculum', 'tentor.user']));
     }
 
@@ -96,8 +98,10 @@ class MaterialController extends Controller {
             ], 422);
         }
 
-        MaterialFileService::delete($material->file_path);
+        $path = $material->file_path;
         $material->delete();
+        // Setelah baris terhapus; berkas yang tertinggal tidak berbahaya, berkas yang hilang berbahaya
+        MaterialFileService::delete($path);
         return response()->json(['message' => 'Materi berhasil dihapus.']);
     }
 }

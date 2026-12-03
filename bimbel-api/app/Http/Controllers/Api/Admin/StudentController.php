@@ -90,8 +90,11 @@ class StudentController extends Controller
 
 
     public function update(StudentRequest $request, Student $student, FamilyAddressService $family) {
-        $student->update($request->validated());
-        if ($student->wasChanged(['home_address', 'home_latitude', 'home_longitude'])) $family->syncFromStudent($student);
+        // Alamat siswa dan alamat keluarganya harus berubah bersama
+        DB::transaction(function () use ($request, $student, $family) {
+            $student->update($request->validated());
+            if ($student->wasChanged(['home_address', 'home_latitude', 'home_longitude'])) $family->syncFromStudent($student);
+        });
         return new StudentResource(
             $student->fresh()->load(['user','parents.user',])
         );
@@ -136,11 +139,11 @@ class StudentController extends Controller
     }
 
     public function toggleStatus(Student $student) {
-        $student->update([
-            'is_active' => !$student->is_active
-        ]);
-        // Siswa nonaktif langsung keluar dari portal siswa di semua perangkat
-        if (!$student->is_active) $student->user?->tokens()->delete();
+        DB::transaction(function () use ($student) {
+            $student->update(['is_active' => !$student->is_active]);
+            // Siswa nonaktif langsung keluar dari portal siswa di semua perangkat
+            if (!$student->is_active) $student->user?->tokens()->delete();
+        });
 
         return response()->json([
             'success'   => true,

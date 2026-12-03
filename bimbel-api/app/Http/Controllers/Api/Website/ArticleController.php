@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Website;
 
+use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Api\Website\Concerns\PublicVisibility;
 
 use Str;
@@ -31,20 +32,21 @@ class ArticleController extends Controller {
     public function store(ArticleRequest $request) {
         $data = $request->validated();
 
-        $article = Article::create([
-            ...$data,
-            'author_id' => auth()->id(),
+        // Artikel dan kategorinya tersimpan bersama atau tidak sama sekali
+        $article = DB::transaction(function () use ($data) {
+            $article = Article::create([
+                ...$data,
+                'author_id' => auth()->id(),
+                'slug' => Str::slug($data['title']),
+                'view_count' => 0
+            ]);
 
-            'slug' => Str::slug(
-                $data['title']
-            ),
+            if (isset($data['categories'])) {
+                $article->categories()->sync($data['categories']);
+            }
 
-            'view_count' => 0
-        ]);
-
-        if(isset($data['categories'])) {
-            $article->categories()->sync($data['categories']);
-        }
+            return $article;
+        });
 
         return new ArticleResource($article->load(['author','categories']));
     }
@@ -59,18 +61,16 @@ class ArticleController extends Controller {
     public function update(ArticleRequest $request,Article $article) {
         $data = $request->validated();
 
-        $article->update([
-            ...$data,
+        DB::transaction(function () use ($article, $data) {
+            $article->update([
+                ...$data,
+                'slug' => Str::slug($data['title']),
+            ]);
 
-            'slug' => Str::slug(
-                $data['title']
-            ),
-            // 'author_id' => $article->author_id
-        ]);
-
-        if(isset($data['categories'])) {
-            $article->categories()->sync($data['categories']);
-        }
+            if (isset($data['categories'])) {
+                $article->categories()->sync($data['categories']);
+            }
+        });
 
         return new ArticleResource($article->load(['author','categories']));
     }

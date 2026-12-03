@@ -143,14 +143,16 @@ class TentorController extends Controller {
     public function update(TentorRequest $request, Tentor $tentor) {
         $data = $request->validated();
 
-        $tentor->update($data);
-        if ($tentor->user) {
-            $tentor->user->update([
-                'name'      => $data['name'] ?? $tentor->user->name,
-                'phone'     => $data['phone'] ?? $tentor->user->phone,
-                'is_active' => $data['is_active'] ?? $tentor->user->is_active,
-            ]);
-        }
+        DB::transaction(function () use ($tentor, $data) {
+            $tentor->update($data);
+            if ($tentor->user) {
+                $tentor->user->update([
+                    'name'      => $data['name'] ?? $tentor->user->name,
+                    'phone'     => $data['phone'] ?? $tentor->user->phone,
+                    'is_active' => $data['is_active'] ?? $tentor->user->is_active,
+                ]);
+            }
+        });
 
         return new TentorResource($tentor->fresh()->load(['user', 'subjects']));
     }
