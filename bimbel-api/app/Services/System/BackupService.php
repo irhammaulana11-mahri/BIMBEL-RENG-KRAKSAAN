@@ -209,11 +209,13 @@ class BackupService {
         }
 
         // Backup dari versi aplikasi yang lebih baru tidak boleh dipulihkan ke kode lama
-        // (migration yang tidak ada di kode maupun di database sekarang; sisa migration lama yang berkasnya sudah dihapus diabaikan)
+        // (migration yang tidak ada di kode, di database sekarang, maupun di daftar migration lama yang sudah dilebur)
         $migrator = app('migrator');
         $codeMigrations = collect($migrator->getMigrationFiles(array_merge([database_path('migrations')], $migrator->paths())))->keys();
         $backupMigrations = collect($manifest['migrations'] ?? []);
-        $unknown = $backupMigrations->diff($codeMigrations)->diff(DB::table('public.migrations')->pluck('migration'));
+        $unknown = $backupMigrations->diff($codeMigrations)
+            ->diff(DB::table('public.migrations')->pluck('migration'))
+            ->diff(config('backup.legacy_migrations', []));
         if ($unknown->isNotEmpty()) {
             throw new RuntimeException('Backup berasal dari versi aplikasi yang lebih baru (' . $unknown->count() . ' migration tidak dikenal). Perbarui aplikasi terlebih dahulu.');
         }

@@ -44,6 +44,22 @@ return [
         'public'  => env('UPLOAD_PUBLIC_PATH', storage_path('app/public')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Migration Lama yang Sudah Dilebur
+    |--------------------------------------------------------------------------
+    | Berkas migration ini sudah dihapus dan isinya dilebur ke migration dasar, tetapi database yang dibuat
+    | sebelum peleburan masih mencatat namanya (dan ikut tercatat di backup). Tanpa daftar ini, backup dari
+    | database lama ditolak di instalasi baru sebagai "versi aplikasi yang lebih baru".
+    */
+
+    'legacy_migrations' => [
+        '2026_07_30_104205_2026_xx_xx_000001_refactor_packages_table',
+        '2026_07_30_104250_2026_xx_xx_000002_refactor_learning_locations_table',
+        '2026_07_30_104334_2026_xx_xx_000003_refactor_classes_table',
+        '2026_07_30_104356_2026_xx_xx_000004_refactor_schedules_table',
+    ],
+
     // Backup otomatis yang disimpan sebelum pemulihan (yang lebih lama dihapus)
     'keep_pre_restore' => 5,
 
