@@ -266,6 +266,16 @@ php artisan config:cache && php artisan route:cache
 cd ../bimbel-web && npm ci && npm run build
 ```
 
+**Perubahan hanya di web** (`bimbel-web`): tidak perlu backup, migrasi, atau PHP.
+
+```bash
+./scripts/update-web.sh --dry-run   # lihat commit yang akan ditarik
+./scripts/update-web.sh
+```
+
+Skrip berhenti bila pembaruan ternyata mengubah `bimbel-api`; saat itu pakai `update-server.sh`. Jangan `git pull`
+lebih dulu, karena pemeriksaan itu membandingkan dengan kode yang belum ditarik.
+
 Migration aman dijalankan pada database yang sudah berisi data. Migration baseline dan penyelaras
 skema tidak mengubah apa pun pada database yang tabelnya sudah ada.
 
