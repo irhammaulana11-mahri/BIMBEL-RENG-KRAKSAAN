@@ -16,11 +16,11 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-008 | MEDIUM | SECURITY | Restore menerima berkas apa pun di folder upload (manifest tanpa checksum berkas), dan Nginx di panduan mengeksekusi `*.php` di bawah `public/storage` → jalur eksekusi kode lewat backup berbahaya | RETEST (kode & panduan selesai; blok Nginx belum diterapkan di server) | 08 |
 | DB-009 | MEDIUM | DATABASE | Backup dari database dev (memuat 4 catatan migration lama) ditolak pada instalasi baru: "Backup berasal dari versi aplikasi yang lebih baru" → rute pindah server terblokir | CLOSED | 08 |
 | DB-010 | INFO | DATABASE | Di dev backup otomatis nonaktif dan backup terakhir ±35 hari; retensi tidak memangkas backup MANUAL/UPLOADED | OPEN | 08 |
-| BE-009 | LOW | BACKEND | ID di path yang bukan UUID menghasilkan HTTP 500 (±18 route), seharusnya 404 | OPEN | 02 |
-| BE-010 | LOW | BACKEND | Input salah tipe/tanggal tidak divalidasi → 500 (`keyword[]`, `status[]`, `month`, `date`, beberapa body) | OPEN | 02 |
-| BE-011 | LOW | BACKEND | `POST admin/parents` dan `PUT admin/schedules/{schedule}` menunjuk method yang tidak ada (500) | OPEN | 02 |
-| BE-012 | LOW | BACKEND | `GET /api/website/company-profiles` (publik, dipakai landing page) 500 bila belum ada profil | OPEN | 02 |
-| BE-013 | LOW | BACKEND | 10 endpoint daftar menerima `per_page` tanpa batas atas | OPEN | 02 |
+| BE-009 | LOW | BACKEND | ID di path yang bukan UUID menghasilkan HTTP 500 (±18 route), seharusnya 404 | CLOSED | 02 |
+| BE-010 | LOW | BACKEND | Input salah tipe/tanggal tidak divalidasi → 500 (`keyword[]`, `status[]`, `month`, `date`, beberapa body) | CLOSED | 02 |
+| BE-011 | LOW | BACKEND | `POST admin/parents` dan `PUT admin/schedules/{schedule}` menunjuk method yang tidak ada (500) | CLOSED | 02 |
+| BE-012 | LOW | BACKEND | `GET /api/website/company-profiles` (publik, dipakai landing page) 500 bila belum ada profil | CLOSED | 02 |
+| BE-013 | LOW | BACKEND | 10 endpoint daftar menerima `per_page` tanpa batas atas | CLOSED | 02 |
 | BE-014 | LOW | BACKEND | Beberapa penulisan ganda tidak atomik; berkas materi dihapus sebelum database diperbarui | OPEN | 02 |
 | BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | OPEN | 02 |
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
@@ -192,36 +192,51 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
   tanpa batas dan memakan disk.
 
 ### BE-009 — ID path bukan UUID menghasilkan 500
-- Severity: LOW · Status: OPEN · Area: BACKEND · Jenis: AUTOMATED
+- Severity: LOW · Status: **CLOSED** · Area: BACKEND · Jenis: AUTOMATED
 - Lokasi: route dengan `{id}`/`{session}`/`{activity}`/`{tentor}` yang meneruskan teks mentah ke query: portal tentor (sesi, aktivitas, hasil ujian), siswa (hasil ujian),
   orang tua (tagihan, PDF, bukti), notifikasi, `admin/tentors/{tentor}`. Daftar lengkap: `known_input_errors.json` kunci `path`.
 - Bukti: `GET /parent/invoices/bukan-uuid` → 500, `QueryException SQLSTATE[22P02]` (hanya di log; respons "Server Error").
 - Reproduksi aman: `php artisan test tests/Feature/Audit/InputRobustnessTest.php` (hanya `bimbel_test`).
 - Dampak: bukan kebocoran dan bukan injeksi; error palsu di log dan pesan membingungkan bagi pengguna.
 - Rekomendasi: `Route::pattern()`/`whereUuid()` global untuk parameter ID, atau cek `Str::isUuid` seperti yang sudah dilakukan di sebagian controller.
+- Perbaikan: `Route::patterns` UUID untuk 41 nama parameter di `routes/api.php`: ID bukan UUID → 404.
+- Retest: `InputRobustnessTest` (daftar 5xx jalur/body/query/per_page kini kosong) + `InputHandlingTest` (7 test, termasuk permintaan sah tetap bekerja); suite penuh 202/202.
+- Referensi commit: `1db5969` (`main`). Ditutup atas persetujuan pemilik; bukti retest di atas.
 
 ### BE-010 — Input salah tipe tidak divalidasi
-- Severity: LOW · Status: OPEN · Jenis: AUTOMATED · Daftar: kunci `body` dan `query`.
+- Severity: LOW · Status: **CLOSED** · Jenis: AUTOMATED · Daftar: kunci `body` dan `query`.
 - Bukti: `?keyword[]=x` → `TypeError trim(): array given` (±20 endpoint daftar); `?month=zzzz` → 22P02; `POST admin/classes`, `admin/curriculums`, `admin/session-activities` dengan body salah tipe → 500.
 - Rekomendasi: validasi query string (`keyword => string`, `status => in:...`, `month => date_format:Y-m`) lewat FormRequest; UUID `subject_id`/`class_id` divalidasi.
+- Perbaikan: Middleware `SanitizeQueryString` menolak array pada parameter teks/`*_id` (422); `QueryException` format (22P02, 22007, 22008, 22003) → 422 tanpa detail (`bootstrap/app.php`); `CurriculumRequest`, `ClassRequest`, `SessionActivityRequest` tidak lagi error pada tipe salah.
+- Retest: `InputRobustnessTest` (daftar 5xx jalur/body/query/per_page kini kosong) + `InputHandlingTest` (7 test, termasuk permintaan sah tetap bekerja); suite penuh 202/202.
+- Referensi commit: `1db5969` (`main`). Ditutup atas persetujuan pemilik; bukti retest di atas.
 
 ### BE-011 — Rute menunjuk method yang tidak ada
-- Severity: LOW · Status: OPEN · Jenis: STATIC + AUTOMATED
+- Severity: LOW · Status: **CLOSED** · Jenis: STATIC + AUTOMATED
 - Bukti: `ParentController::store()` dan `ScheduleController::update()` tidak ada. Web tidak memanggil `POST admin/parents`; `updateSchedule` didefinisikan di `scheduleService.js` tetapi tidak dipakai.
 - Rekomendasi: batasi `apiResource` dengan `->except([...])`, atau implementasikan bila memang dibutuhkan; hapus fungsi web yang tidak terpakai.
+- Perbaikan: `apiResource` parents `except(['store'])`, schedules `except(['update'])` (341 → 339 route). `updateSchedule` di web masih ada tetapi tidak dipakai (tidak diubah: file web sedang dikerjakan agent lain).
+- Retest: `InputRobustnessTest` (daftar 5xx jalur/body/query/per_page kini kosong) + `InputHandlingTest` (7 test, termasuk permintaan sah tetap bekerja); suite penuh 202/202.
+- Referensi commit: `1db5969` (`main`). Ditutup atas persetujuan pemilik; bukti retest di atas.
 
 ### BE-012 — Profil lembaga publik 500 bila kosong
-- Severity: LOW · Status: OPEN · Jenis: AUTOMATED
+- Severity: LOW · Status: **CLOSED** · Jenis: AUTOMATED
 - Lokasi: `CompanyProfileController::index` → `new CompanyProfileResource(CompanyProfile::first())`.
 - Bukti: tabel kosong → `ErrorException: Attempt to read property "id" on null`; dengan satu baris → 200.
 - Dampak: landing page gagal memuat profil pada instalasi tanpa seeder atau bila profil dihapus. Seeder membuat satu profil, jadi jarang.
 - Rekomendasi: kembalikan `data: null` (200) bila kosong.
+- Perbaikan: `CompanyProfileController::index` → `data: null` bila kosong; web memakai `company?.` sehingga aman (diperiksa statis).
+- Retest: `InputRobustnessTest` (daftar 5xx jalur/body/query/per_page kini kosong) + `InputHandlingTest` (7 test, termasuk permintaan sah tetap bekerja); suite penuh 202/202.
+- Referensi commit: `1db5969` (`main`). Ditutup atas persetujuan pemilik; bukti retest di atas.
 
 ### BE-013 — `per_page` tanpa batas
-- Severity: LOW · Status: OPEN · Jenis: AUTOMATED
+- Severity: LOW · Status: **CLOSED** · Jenis: AUTOMATED
 - Lokasi: leads, parents, students, education-levels, tentors, subjects, curriculums, locations, schedules, schedules/sessions (semuanya khusus admin).
 - Dampak: satu permintaan dapat memuat seluruh tabel; risiko memori hanya dari akun admin.
 - Rekomendasi: `min(max($perPage, 1), 100)` seperti sudah dilakukan di sebagian endpoint.
+- Perbaikan: `SanitizeQueryString` membatasi `per_page`/`perPage` 1–200 (nilai terbesar yang diminta web); 0/negatif/bukan angka memakai bawaan.
+- Retest: `InputRobustnessTest` (daftar 5xx jalur/body/query/per_page kini kosong) + `InputHandlingTest` (7 test, termasuk permintaan sah tetap bekerja); suite penuh 202/202.
+- Referensi commit: `1db5969` (`main`). Ditutup atas persetujuan pemilik; bukti retest di atas.
 
 ### BE-014 — Penulisan ganda tidak atomik
 - Severity: LOW · Status: OPEN · Jenis: STATIC
