@@ -48,4 +48,4 @@ Klien PostgreSQL 18.6 lolos pemeriksaan versi (`\restrict`). Restore tanpa konfi
 - Suite penuh 184/184.
 
 ## Temuan
-DB-009 (MEDIUM, CLOSED), BE-008 (MEDIUM, RETEST), DB-010 (INFO). Lihat BACKEND_FINDINGS.md.
+DB-009 (MEDIUM, CLOSED), BE-008 (MEDIUM, CLOSED 2026-12-03 setelah retest server), DB-010 (INFO). Lihat BACKEND_FINDINGS.md.

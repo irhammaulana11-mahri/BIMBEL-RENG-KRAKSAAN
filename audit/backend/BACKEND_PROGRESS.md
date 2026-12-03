@@ -19,7 +19,7 @@ Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, 
 | DB-A04 | Migration/seeder | IN PROGRESS | reports/04 | Migrate pada DB kosong terbukti jalan; suite hijau setelah BE-001 (RETEST) |
 | DB-A05 | Index/query performance | NOT STARTED | | Data dev nyaris kosong; EXPLAIN belum bermakna (DB-001) |
 | BE-A06 | Security/dependencies | WARNING | reports/07 | BE-016 ditambal (RETEST), BE-017 (npm dev) terbuka; pub belum diaudit |
-| DB-A06 | Backup/restore | PASS; DB-009 CLOSED, BE-008 RETEST | reports/08 | Restore 16→18, bolak-balik dengan hash, uji negatif; perbaikan e835375, f05bfbe |
+| DB-A06 | Backup/restore | PASS; DB-009 CLOSED, BE-008 CLOSED | reports/08 | Restore 16→18, bolak-balik dengan hash, uji negatif; perbaikan e835375, f05bfbe |
 
 ## Ringkasan sesi terakhir (2026-12-03, fase 1)
 Dilakukan read-only: `artisan about`, `route:list --json`, query katalog PostgreSQL (`SELECT` saja), hitung berkas, hitung baris tabel inti.
@@ -96,6 +96,6 @@ BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test
 ## Langkah berikutnya (menunggu persetujuan)
 1. Terapkan tambalan Composer `f611efe` di server (`scripts/update-server.sh`), lalu tutup BE-016.
 2. `npm audit fix` (BE-017).
-3. DB-006 (jalankan query duplikat pada data nyata dulu).
+3. ~~DB-006~~ CLOSED bersama DB-007: kedua migration berstatus `Ran` di server (2026-12-03).
 4. Retest Android; DB-A05; isi keputusan siap produksi di `integration/`.
-5. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.
+5. ~~Blok Nginx `/storage/` di server~~ diterapkan; BE-008 CLOSED (2026-12-03).

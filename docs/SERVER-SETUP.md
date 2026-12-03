@@ -136,8 +136,8 @@ SQL
 ### C2. Ambil kode
 
 ```bash
-sudo mkdir -p /var/www/bimbel && sudo chown $USER:$USER /var/www/bimbel
-cd /var/www/bimbel
+sudo mkdir -p /var/www/bimbel-reng-kraksaan && sudo chown $USER:$USER /var/www/bimbel-reng-kraksaan
+cd /var/www/bimbel-reng-kraksaan
 ```
 
 Repository GitHub privat → pakai **deploy key** (kunci khusus server, hanya baca):
@@ -158,7 +158,7 @@ git clone git@github.com:irhammaulana11-mahri/BIMBEL-RENG-KRAKSAAN.git .
 ### C3. Backend (`bimbel-api`)
 
 ```bash
-cd /var/www/bimbel/bimbel-api
+cd /var/www/bimbel-reng-kraksaan/bimbel-api
 composer install --no-dev --optimize-autoloader
 cp .env.example .env
 php artisan key:generate
@@ -209,7 +209,7 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 setelah `migrate`/`storage:link` di atas:
 
 ```bash
-cd /var/www/bimbel
+cd /var/www/bimbel-reng-kraksaan
 ./scripts/setup-data-dir.sh --dry-run   # lihat dulu apa yang akan diubah
 ./scripts/setup-data-dir.sh
 ```
@@ -223,7 +223,7 @@ bagian F). Aplikasi berhenti sebentar (mode pemeliharaan) selama penyalinan. Ket
 ### C4. Frontend (`bimbel-web`)
 
 ```bash
-cd /var/www/bimbel/bimbel-web
+cd /var/www/bimbel-reng-kraksaan/bimbel-web
 echo "VITE_API_URL=https://api-bimbel.bolinggo.org" > .env
 npm ci && npm run build
 ```
@@ -263,7 +263,7 @@ server {
     listen 127.0.0.1:80;
     server_name bimbel.bolinggo.org;
 
-    root /var/www/bimbel/bimbel-web/dist;
+    root /var/www/bimbel-reng-kraksaan/bimbel-web/dist;
     index index.html;
 
     # CSP (FE-004): token login web tersimpan di localStorage, jadi script asing harus diblokir browser
@@ -293,7 +293,7 @@ server {
     listen 127.0.0.1:80;
     server_name api-bimbel.bolinggo.org;
 
-    root /var/www/bimbel/bimbel-api/public;
+    root /var/www/bimbel-reng-kraksaan/bimbel-api/public;
     index index.php;
     client_max_body_size 100M;
 
@@ -357,7 +357,7 @@ sudo crontab -u www-data -e
 Tambahkan baris:
 
 ```cron
-* * * * * cd /var/www/bimbel/bimbel-api && php artisan schedule:run >> /dev/null 2>&1
+* * * * * cd /var/www/bimbel-reng-kraksaan/bimbel-api && php artisan schedule:run >> /dev/null 2>&1
 ```
 
 > Aplikasi tidak memakai antrean (queue), jadi tidak perlu queue worker.
@@ -470,7 +470,7 @@ Setelah semua lulus, lanjutkan ke **APK rilis Android** ([DEPLOY.md](DEPLOY.md) 
 **Memperbarui aplikasi** (setelah ada commit baru di `main`):
 
 ```bash
-cd /var/www/bimbel && git pull
+cd /var/www/bimbel-reng-kraksaan && git pull
 cd bimbel-api && composer install --no-dev --optimize-autoloader
 php artisan backup:run                      # backup dulu sebelum migration
 php artisan migrate --force
