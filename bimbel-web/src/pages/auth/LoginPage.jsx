@@ -16,6 +16,7 @@ import {
   AlertCircle,
   Sparkles,
 } from "lucide-react";
+import LoginMiniGames from "../../components/auth/LoginMiniGames";
 
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
@@ -95,58 +96,62 @@ export default function LoginPage() {
     <div className="min-h-screen flex bg-slate-50 relative">
       <Toast {...toast} onClose={hideToast} />
 
-      {/* SISI KIRI - BRANDING SIMPEL & ELEGAN */}
-      <div className="hidden lg:flex w-1/2 bg-slate-950 text-white relative p-12 overflow-hidden">
+      {/* SISI KIRI - BRANDING & MINI-GAME */}
+      <div className="hidden lg:flex lg:flex-col lg:justify-between w-1/2 bg-slate-950 text-white relative px-10 py-8 xl:px-14 xl:py-10 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.28),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(99,102,241,0.22),transparent_45%)] pointer-events-none" />
         <div className="absolute inset-0 opacity-20 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none" />
 
-        <div className="relative z-10 m-auto max-w-md space-y-6">
-          <div className="flex items-center gap-3.5">
-            {company?.logo_url ? (
-              <img
-                src={assetUrl(company.logo_url)}
-                alt={company?.company_name || "Logo Bimbel"}
-                className="h-12 w-12 object-contain rounded-xl bg-white p-1.5 shadow-md"
-              />
-            ) : (
-              <div className="h-12 w-12 rounded-xl bg-blue-600 flex items-center justify-center font-black text-base shadow-md">
-                BRK
-              </div>
-            )}
-            <div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-blue-300">
-                <Sparkles className="w-3.5 h-3.5" />
-                Portal Terpadu
+        <div className="relative z-10 w-full max-w-lg mx-auto flex items-center gap-3.5">
+          {company?.logo_url ? (
+            <img
+              src={assetUrl(company.logo_url)}
+              alt={company?.company_name || "Logo Bimbel"}
+              className="h-11 w-11 object-contain rounded-xl bg-white p-1.5 shadow-md"
+            />
+          ) : (
+            <div className="h-11 w-11 rounded-xl bg-brand-500 flex items-center justify-center font-black text-sm shadow-md">
+              BRK
+            </div>
+          )}
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-blue-300">
+              <Sparkles className="w-3.5 h-3.5" />
+              Portal Terpadu
+            </span>
+            <h2 className="text-base font-extrabold tracking-tight">
+              {company?.company_name || "Bimbel Reng Kraksaan"}
+            </h2>
+          </div>
+        </div>
+
+        <div className="relative z-10 w-full max-w-lg mx-auto space-y-5 my-auto py-6">
+          <div>
+            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-tight">
+              Satu Pintu untuk{" "}
+              <span className="bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
+                Belajar &amp; Memantau Prestasi
               </span>
-              <h2 className="text-lg font-extrabold tracking-tight">
-                {company?.company_name || "Bimbel Reng Kraksaan"}
-              </h2>
+            </h1>
+            <div className="flex flex-wrap gap-2 mt-3.5">
+              {ROLES.map((roleLabel) => (
+                <span
+                  key={roleLabel}
+                  className="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 border border-white/15 text-slate-200"
+                >
+                  {roleLabel}
+                </span>
+              ))}
             </div>
           </div>
 
-          <h1 className="text-4xl font-black tracking-tight leading-tight">
-            Satu Pintu untuk{" "}
-            <span className="bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
-              Belajar &amp; Memantau Prestasi
-            </span>
-          </h1>
-
-          <p className="text-slate-300 text-sm leading-relaxed">
-            Akses jadwal bimbingan, materi belajar, ujian online, rapor bulanan,
-            dan administrasi dalam satu portal.
-          </p>
-
-          <div className="flex flex-wrap gap-2 pt-1">
-            {ROLES.map((roleLabel) => (
-              <span
-                key={roleLabel}
-                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/10 border border-white/15 text-slate-200"
-              >
-                {roleLabel}
-              </span>
-            ))}
-          </div>
+          <LoginMiniGames />
         </div>
+
+        <p className="relative z-10 w-full max-w-lg mx-auto text-xs text-slate-500">
+          &copy; {new Date().getFullYear()}{" "}
+          {company?.company_name || "Bimbel Reng Kraksaan"} &bull; Portal
+          Akademik &amp; Administrasi
+        </p>
       </div>
 
       {/* SISI KANAN - FORM UTAMA */}
@@ -154,14 +159,14 @@ export default function LoginPage() {
         <div className="w-full max-w-md mb-4">
           <Link
             to="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200/90 px-3.5 py-1.5 text-xs font-semibold text-slate-600 shadow-xs hover:border-brand-300 hover:text-brand-600 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
             Kembali ke Beranda
           </Link>
         </div>
 
-        <div className="w-full max-w-md bg-white p-7 sm:p-10 rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100">
+        <div className="w-full max-w-md bg-white p-7 sm:p-9 rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200/70">
           {/* Identitas Mobile */}
           <div className="flex lg:hidden items-center justify-center gap-2.5 mb-5 pb-5 border-b border-slate-100">
             {company?.logo_url && (
@@ -176,14 +181,14 @@ export default function LoginPage() {
             </span>
           </div>
 
-          <div className="text-center mb-6">
-            <div className="h-13 w-13 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-3.5">
-              <LogIn className="w-6 h-6 text-blue-600" />
-            </div>
-            <h2 className="text-2xl font-black text-slate-900">
+          <div className="mb-6">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 border border-brand-100 px-3 py-1 text-[11px] font-bold text-brand-600 mb-3">
+              Portal Akun
+            </span>
+            <h2 className="text-2xl font-black tracking-tight text-slate-900">
               Masuk ke Portal
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm text-slate-500 mt-1">
               Gunakan email dan kata sandi akun Bimbel Anda
             </p>
           </div>
@@ -201,7 +206,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-email"
-                className="text-xs font-bold text-slate-700 uppercase tracking-wide"
+                className="block text-sm font-semibold text-slate-700"
               >
                 Alamat Email
               </label>
@@ -216,7 +221,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-800 transition-all"
+                  className="w-full bg-white border border-slate-300/90 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/12 font-medium text-slate-800 transition-all"
                   placeholder="nama@email.com"
                 />
               </div>
@@ -225,7 +230,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-password"
-                className="text-xs font-bold text-slate-700 uppercase tracking-wide"
+                className="block text-sm font-semibold text-slate-700"
               >
                 Kata Sandi
               </label>
@@ -240,7 +245,7 @@ export default function LoginPage() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-slate-200 rounded-xl pl-10 pr-11 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-800 transition-all"
+                  className="w-full bg-white border border-slate-300/90 rounded-xl pl-10 pr-11 py-3 text-sm focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/12 font-medium text-slate-800 transition-all"
                   placeholder="••••••••"
                 />
                 <button
