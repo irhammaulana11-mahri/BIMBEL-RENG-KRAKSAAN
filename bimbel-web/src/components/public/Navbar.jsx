@@ -9,79 +9,109 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
+    const loadCompany = async () => {
+      try {
+        const res = await getCompanyProfile();
+        setCompany(res.data.data);
+      } catch (err) {
+        console.error(err);
+      }
+    };
     loadCompany();
   }, []);
 
-  const loadCompany = async () => {
-    const res = await getCompanyProfile();
-    setCompany(res.data.data);
-
-  };
+  const navLinks = [
+    { label: "Beranda", href: "/" },
+    { label: "Paket", href: "/#packages" },
+    { label: "Kegiatan", href: "/#activities" },
+    { label: "Artikel", href: "/#articles" },
+    { label: "Testimoni", href: "/#testimonials" },
+    { label: "Tentang Kami", href: "/#about" },
+  ];
 
   return (
-    <nav className="bg-white shadow-sm sticky top-0 z-50">
+    <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 shadow-xs sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 lg:px-8">
-        <div className="h-20 flex items-center justify-between">
-          <div className="flex items-center gap-3 flex-shrink-0">
-            {company?.logo_url && (<img src={assetUrl(company.logo_url)} alt="Logo" className="h-12 w-auto"/>)}
+        <div className="h-20 flex items-center justify-between gap-4">
+          <Link to="/" className="flex items-center gap-3 flex-shrink-0">
+            {company?.logo_url && (
+              <img
+                src={assetUrl(company.logo_url)}
+                alt={company?.company_name || "Logo Bimbel"}
+                className="h-11 w-auto rounded-lg object-contain"
+              />
+            )}
             <div>
-              <h1 className="hidden md:block font-bold text-xl whitespace-nowrap">{company?.company_name}</h1>
-              <h1 className="md:hidden font-bold text-lg">Bimbel</h1>
+              <span className="hidden md:block font-extrabold text-lg text-slate-900 tracking-tight whitespace-nowrap">
+                {company?.company_name || "Bimbel Reng Kraksaan"}
+              </span>
+              <span className="md:hidden font-extrabold text-base text-slate-900">
+                {company?.company_name || "Bimbel"}
+              </span>
             </div>
-          </div>
-          <div className="hidden lg:flex items-center gap-8 mr-8 ml-auto">
-            <a href="\">Beranda</a>
-            <a href="#packages">Paket</a>
-            <a href="#activities">Kegiatan</a>
-            <a href="#articles">Artikel</a>
-            <a href="#testimonials">Testimoni</a>
-            <a href="#about">Tentang Kami</a>
+          </Link>
+
+          <div className="hidden lg:flex items-center gap-7 mx-auto">
+            {navLinks.map((item) => (
+              <a
+                key={item.label}
+                href={item.href}
+                className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
           </div>
 
-          {/* <button className="bg-blue-600 text-white px-6 py-2 rounded-lg">
-            Login
-          </button> */}
-          {/* <div className="flex items-center gap-3"> */}
-          <div className="flex items-center gap-3">
-            <Link to="/login"
-              className="
-              bg-blue-600
-              text-white
-              px-5
-              py-2
-              rounded-lg 
-              "
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/login"
+              className="border border-slate-200 hover:border-blue-600 text-slate-700 hover:text-blue-600 px-4 py-2 rounded-xl text-sm font-semibold transition-colors"
             >
               Login
             </Link>
+            <Link
+              to="/register"
+              className="hidden sm:inline-flex bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm transition-colors"
+            >
+              Daftar
+            </Link>
 
             <button
-              className="lg:hidden"
+              type="button"
+              aria-label={mobileOpen ? "Tutup Menu" : "Buka Menu"}
+              className="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
               onClick={() => setMobileOpen(!mobileOpen)}
             >
-              {mobileOpen ? (
-                <X size={28} />
-              ) : (
-                <Menu size={28} />
-              )}
+              {mobileOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
-
-          </div>          
           </div>
-          {mobileOpen && (
-            <div className="lg:hidden bg-white border-t shadow-lg">
-              <div className="flex flex-col p-5 gap-4">
-                <a href="\" onClick={() => setMobileOpen(false)} >Beranda</a>
-                <a href="#packages" onClick={() => setMobileOpen(false)}>Paket</a>
-                <a href="#activities" onClick={() => setMobileOpen(false)} >Kegiatan</a>
-                <a href="#articles" onClick={() => setMobileOpen(false)}>Artikel</a>
-                <a href="#testimonials" onClick={() => setMobileOpen(false)}>Testimoni</a>
-                <a href="/about" onClick={() => setMobileOpen(false)}>Tentang Kami</a>
-              </div>
-            </div>
-          )}
         </div>
-      {/* </div> */}
+
+        {mobileOpen && (
+          <div className="lg:hidden bg-white border-t border-slate-100 py-4">
+            <div className="flex flex-col gap-2">
+              {navLinks.map((item) => (
+                <a
+                  key={item.label}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-blue-600 transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
+              <Link
+                to="/register"
+                onClick={() => setMobileOpen(false)}
+                className="mt-2 sm:hidden text-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors"
+              >
+                Daftar Sekarang
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
     </nav>
   );
 }

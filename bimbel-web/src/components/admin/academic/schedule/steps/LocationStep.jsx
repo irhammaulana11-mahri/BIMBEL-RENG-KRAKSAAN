@@ -1,4 +1,3 @@
-import React from "react";
 import { Building2, Home, Globe, Layers } from "lucide-react";
 
 export default function LocationStep({

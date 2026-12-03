@@ -1,5 +1,5 @@
-import React, { useState, useRef } from "react";
-import { Upload, FileText, X, CheckCircle2, Loader2 } from "lucide-react";
+import { useState, useRef } from "react";
+import { Upload, X, CheckCircle2, Loader2 } from "lucide-react";
 import { uploadMaterialFile } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
 

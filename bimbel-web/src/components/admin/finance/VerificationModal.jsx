@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, CheckCircle2, XCircle, FileWarning, Undo2 } from "lucide-react";
 import { approvePayment, rejectPayment, getPaymentProof, requestReversal, paymentBadge, REVERSAL_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";

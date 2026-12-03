@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Mail, Phone, MapPin, GraduationCap, Briefcase, CalendarDays, KeyRound, Pencil, X, BookOpen, School } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
@@ -23,7 +23,26 @@ export default function TentorProfilePage() {
 
   useEffect(() => { load(); }, []);
 
-  if (!profile) return <div className="p-12 text-center text-sm font-bold text-gray-400">{error || "Memuat profil..."}</div>;
+  if (error && !profile) {
+    return (
+      <div className="page-card">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-semibold text-rose-700">{error}</div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-14 w-48 rounded-xl bg-slate-100" />
+        <div className="h-64 rounded-2xl bg-slate-100" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="h-36 rounded-2xl bg-slate-100" />
+          <div className="h-36 rounded-2xl bg-slate-100" />
+        </div>
+      </div>
+    );
+  }
 
   const info = [
     { icon: Mail, label: "Email", value: profile.email },

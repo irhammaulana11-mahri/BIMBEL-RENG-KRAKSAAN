@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, ChevronRight, Clock, PlayCircle, ClipboardCheck, XCircle, CalendarCheck } from "lucide-react";
 import { getTentorDashboard } from "@/services/tentor/dashboardService";
@@ -36,8 +36,29 @@ export default function TentorDashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading || !data) {
-    return <div className="flex items-center justify-center min-h-[60vh] text-base text-gray-500 font-medium">{loading ? "Memuat dashboard..." : "Gagal memuat dashboard."}</div>;
+  if (loading) {
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-28 rounded-2xl bg-slate-100" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-28 rounded-2xl bg-slate-100" />)}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 h-56 rounded-2xl bg-slate-100" />
+          <div className="h-56 rounded-2xl bg-slate-100" />
+        </div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="page-card">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-semibold text-rose-700">
+          Gagal memuat dashboard.
+        </div>
+      </div>
+    );
   }
 
   const openSession = (session) => {
@@ -48,8 +69,7 @@ export default function TentorDashboard() {
   const next = data.next_session;
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6 space-y-6">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
         <DashboardHero
           title={`${greeting()}, ${data.tentor_name} 👋`}
           subtitle={next
@@ -124,7 +144,6 @@ export default function TentorDashboard() {
             </div>
           )}
         </Panel>
-      </div>
     </div>
   );
 }

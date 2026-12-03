@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function StepReview({ formData, packages = [], locations = [] }) {
   const selectedPackage = packages.find((p) => String(p.id) === String(formData.package_id));
   const selectedLocation = locations.find((l) => String(l.id) === String(formData.learning_location_id));

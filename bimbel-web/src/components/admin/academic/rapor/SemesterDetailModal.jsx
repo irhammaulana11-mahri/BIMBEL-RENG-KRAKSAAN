@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import SemesterReportView from "@/components/report/SemesterReportView";
 import { getApiErrorMessage } from "@/utils/apiError";

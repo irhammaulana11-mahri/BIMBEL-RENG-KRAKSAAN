@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, CheckCircle, TrendingUp, MessageSquare, Eye, FileCheck2 } from "lucide-react";
 import StudentReportList from "../../../components/admin/academic/rapor/StudentReportList";
 import ReportDetailModal from "../../../components/admin/academic/rapor/ReportDetailModal";
@@ -116,7 +116,7 @@ export default function ProgressReportPage() {
   const draftCount = rows.filter((r) => r.status === "DRAFT").length;
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
       <div className="p-6">
         <div className="mb-6">

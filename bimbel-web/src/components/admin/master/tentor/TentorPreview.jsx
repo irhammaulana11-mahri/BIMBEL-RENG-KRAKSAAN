@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { 
   X, User, Phone, Mail, MapPin, GraduationCap,
   Calendar, CheckCircle2, Edit3, PlusCircle, Clock, Info, Layers, BarChart3

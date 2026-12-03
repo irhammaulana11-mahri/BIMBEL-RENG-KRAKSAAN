@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Search, FileText, ArrowUpRight, ArrowDownRight, AlertTriangle, ShieldCheck } from "lucide-react";
 import ExpenseListTable from "../../../components/admin/finance/ExpenseListTable";
 import ExpenseModal from "../../../components/admin/finance/ExpenseModal";
@@ -73,9 +73,8 @@ export default function OperationalExpensePage() {
   const maxTrend = Math.max(1, ...(cashflow?.trend || []).flatMap(t => [t.income, t.out]));
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6">
 
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
         <div>
@@ -179,7 +178,6 @@ export default function OperationalExpensePage() {
 
       <ExpenseModal open={modal.open} data={modal.data} categories={categories} onClose={() => setModal({ open: false, data: null })} onSubmit={handleSubmit} />
       <ConfirmationModal open={confirm.open} title={confirm.title} message={confirm.message} variant={confirm.variant} onConfirm={confirm.onConfirm} onClose={() => setConfirm({ open: false })} />
-      </div>
     </div>
   );
 }

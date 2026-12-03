@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { Search, BookOpen, FileText, ClipboardCheck, Plus, RotateCcw, RefreshCw, Layers } from "lucide-react";
 import SubjectModal from "../../../components/admin/master/subject/SubjectModal";
@@ -60,7 +60,7 @@ export default function SubjectPage() {
       const { data, meta } = response.data;
       setSubjects(data);
       setPagination(prev => ({ ...prev, page: meta.current_page, total: meta.total, lastPage: meta.last_page }));
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal memuat data Mata Pelajaran.");
     } finally {
       setLoading(false);
@@ -82,14 +82,14 @@ export default function SubjectPage() {
       await loadData();
       getSubjectStatistics().then(setGlobalStats); // Refresh Dashboard Card
       setModalOpen(false);
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal menyimpan data.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id) => {
+  const _handleDelete = async (id) => {
     const ok = await confirm.delete({ title: "Hapus Mata Pelajaran", message: "Data akan dihapus permanen." });
     if (!ok) return;
     try {
@@ -115,7 +115,7 @@ export default function SubjectPage() {
       // Fetch data detail subject beserta schedules & tentors
       const fullSubjectData = await getSubject(subject.id);
       setPreviewSubject(fullSubjectData);
-    } catch (err) {
+    } catch (_err) {
       // Fallback jika API error
       setPreviewSubject(subject);
     }
@@ -152,8 +152,8 @@ export default function SubjectPage() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
         <Toast {...toast} onClose={hideToast} />
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
@@ -246,6 +246,5 @@ export default function SubjectPage() {
             subject={previewSubject} 
             onClose={() => setPreviewSubject(null)} />
       </div>
-    </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Wallet, ChevronDown, ChevronUp, CheckCircle2, Hourglass, FileDown, PiggyBank, CalendarCheck, Banknote, AlertTriangle, Paperclip } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
 import { downloadFile } from "@/utils/download";
@@ -58,7 +58,26 @@ export default function TentorHonorPage() {
 
   useEffect(() => { load(); }, []);
 
-  if (!data) return <div className="p-12 text-center text-sm font-bold text-gray-400">{error || "Memuat honor..."}</div>;
+  if (error && !data) {
+    return (
+      <div className="page-card">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-semibold text-rose-700">{error}</div>
+      </div>
+    );
+  }
+
+  if (!data) {
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-14 w-48 rounded-xl bg-slate-100" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-28 rounded-2xl bg-slate-100" />)}
+        </div>
+        <div className="h-28 rounded-2xl bg-slate-100" />
+        <div className="h-52 rounded-2xl bg-slate-100" />
+      </div>
+    );
+  }
 
   return (
     <div className="page-card space-y-6 animate-in fade-in">

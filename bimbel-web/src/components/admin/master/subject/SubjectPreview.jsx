@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { X, Layers, Calendar, Award, BarChart3, Info, Plus, ListChecks } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ScheduleList, StatTiles, AttendanceBar } from "../shared/OverviewBlocks";

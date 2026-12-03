@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { Eye, Pencil, Power, UserCheck, UserX, Calendar, BookOpen } from "lucide-react";
+import { useMemo } from "react";
+import { Eye, Power, UserCheck, UserX, Calendar, BookOpen } from "lucide-react";
 import { getAvatarColor } from "../../../utils/avatarColor";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
 

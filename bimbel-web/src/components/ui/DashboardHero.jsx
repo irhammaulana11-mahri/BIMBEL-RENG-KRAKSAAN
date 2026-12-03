@@ -1,5 +1,3 @@
-import React from "react";
-
 const GRADIENTS = {
   indigo: "from-indigo-700 via-indigo-600 to-blue-600",
   emerald: "from-emerald-700 via-emerald-600 to-teal-500",

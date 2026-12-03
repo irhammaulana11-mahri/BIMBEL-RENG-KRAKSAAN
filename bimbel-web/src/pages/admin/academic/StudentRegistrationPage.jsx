@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, X, Phone, Mail, Hourglass, UserCheck, UserX, XCircle } from "lucide-react";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import api from "@/api/axios";
@@ -41,9 +41,8 @@ export default function StudentRegistrationPage() {
   useEffect(() => { setLoading(true); load(); }, [status]);
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6 space-y-6">
         <div>
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Pendaftaran Anak</h1>
           <p className="text-gray-500">Pendaftaran anak baru yang diajukan orang tua dari portal. Persetujuan membuat data siswa (NIS otomatis) dan bisa langsung menempatkan ke kelas.</p>
@@ -66,7 +65,9 @@ export default function StudentRegistrationPage() {
         </div>
 
         {loading ? (
-          <p className="text-center py-8 text-gray-400">Memuat pendaftaran...</p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-pulse">
+            {[...Array(4)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-slate-100" />)}
+          </div>
         ) : items.length === 0 ? (
           <div className="border border-gray-200 rounded-2xl p-8 text-center text-gray-400">Tidak ada pendaftaran.</div>
         ) : (
@@ -101,7 +102,6 @@ export default function StudentRegistrationPage() {
             ))}
           </div>
         )}
-      </div>
 
       <DecisionModal decision={decision} onClose={() => setDecision(null)} onDone={(m) => { setDecision(null); showSuccess(m); load(); }} />
     </div>

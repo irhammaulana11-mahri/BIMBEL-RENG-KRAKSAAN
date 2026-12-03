@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Layers } from "lucide-react";
 import PackageForm from "./PackageForm";
 import { createPackage, updatePackage } from "@/services/admin/website/packageService";

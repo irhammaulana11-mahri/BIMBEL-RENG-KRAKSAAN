@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Eye, Pencil, Power, CheckCircle2, XCircle, MapPin } from "lucide-react";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
 

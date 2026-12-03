@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { X, Edit, Lock, Calendar } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Edit, Lock } from "lucide-react";
 
 export default function TentorModal({ open, onClose, data, onSubmit, loading }) {
   const [formData, setFormData] = useState({

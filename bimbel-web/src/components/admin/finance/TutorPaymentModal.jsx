@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Send, Paperclip } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import ApprovalFields from "./ApprovalFields";

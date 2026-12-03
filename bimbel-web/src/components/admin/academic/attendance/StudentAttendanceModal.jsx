@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { X, Check, FileText, CheckCircle2, Lock } from "lucide-react";
+import { useState, useEffect } from "react";
+import { X, Check, CheckCircle2, Lock } from "lucide-react";
 import { getStudentAttendanceForm, saveStudentAttendance, requestAttendanceCorrection } from "@/services/academic/attendanceService";
 import { formatRupiah } from "@/utils/format";
 import { useToast } from "@/hooks/useToast";
@@ -40,7 +40,7 @@ export default function StudentAttendanceModal({ open, sessionId, onClose, onSuc
       const res = await getStudentAttendanceForm(sessionId);
       setSessionData(res.data.session);
       setStudents(res.data.students);
-    } catch (error) {
+    } catch (_error) {
       showError("Gagal memuat form absensi");
     } finally {
       setLoading(false);

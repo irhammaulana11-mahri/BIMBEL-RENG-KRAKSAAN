@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { UserPlus, CheckCircle, Clock, AlertCircle, RefreshCw, Search, RotateCcw, Calendar, Calendar as CalendarIcon } from "lucide-react";
+import { UserPlus, CheckCircle, Clock, AlertCircle, RefreshCw, Search, RotateCcw } from "lucide-react";
 import { getLeads, deleteLead, convertLead } from "../../../services/admin/leadService";
 import LeadDetailModal from "../../../components/admin/website/lead/LeadDetailModal";
 import PremiumStatCard from "../../../components/ui/StatCard";
@@ -34,7 +34,7 @@ export default function LeadPage() {
     lastPage: 1,
   });
 
-  const [summary, setSummary] = useState({
+  const [_summary, _setSummary] = useState({
     total: 0,
     new: 0,
     contacted: 0,
@@ -81,7 +81,7 @@ export default function LeadPage() {
       setLoading(true);
       const response = await getLeads(params);
 
-      const {data,meta,summary,} = response.data;
+      const {data,meta,summary: _summaryResp,} = response.data;
       setLeads(data);
       setPagination(prev => ({
           ...prev,
@@ -183,8 +183,8 @@ export default function LeadPage() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
       
       {/* Toast Notification */}
       <Toast {...toast} onClose={hideToast} />
@@ -339,6 +339,5 @@ export default function LeadPage() {
         onSuccess={loadData} 
       />
     </div>
-  </div>
   );
 }

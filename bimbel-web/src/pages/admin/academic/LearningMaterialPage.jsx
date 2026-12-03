@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Search, BookOpen, CheckCircle2, Layers, Eye, Pencil, Power, Trash2, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
@@ -95,9 +95,8 @@ export default function LearningMaterialPage() {
   const { pageRows, pagination, onPageChange } = useClientPagination(rows || []);
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-black text-gray-950 tracking-tight">Modul & Materi</h1>
@@ -191,7 +190,6 @@ export default function LearningMaterialPage() {
             </div>
           )}
         </div>
-      </div>
 
       <MaterialEditorModal open={editor.open} material={editor.material} onClose={() => setEditor({ open: false, material: null })} onSubmit={handleSave} />
     </div>

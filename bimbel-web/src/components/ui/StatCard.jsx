@@ -1,5 +1,3 @@
-import React from "react";
-
 // Nama kelas ditulis lengkap agar terbaca Tailwind; warna diambil dari colorClass yang dikirim halaman
 const TONES = {
   indigo:  { card: "bg-indigo-50 border-indigo-100",   value: "text-indigo-700",  icon: "bg-indigo-500",  bar: "bg-indigo-500" },

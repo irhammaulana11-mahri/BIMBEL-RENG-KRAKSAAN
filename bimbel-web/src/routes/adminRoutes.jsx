@@ -1,69 +1,43 @@
-import DashboardPage from "../pages/admin/DashboardPage";
-import CompanyProfilePage from "../pages/admin/website/CompanyProfilePage";
-import BannerPage from "../pages/admin/website/BannerPage";
-import PackagePage from "../pages/admin/website/PackagePage";
-import ActivitiesPage from "../pages/admin/website/ActivityPage";
-import ArticlePage from "../pages/admin/website/ArticlePage";
-import TestimonialPage from "../pages/admin/website/TestimonialPage";
-import FaqPage from "../pages/admin/website/FaqPage";
-import LeadPage from "../pages/admin/website/LeadPage";
-
-import ParentPage from "../pages/admin/master/ParentPage";
-import StudentPage from "../pages/admin/master/StundentPage";
-import StudentCreatePage from "../pages/admin/master/StudentCreatePage";
-import TentorPage from "../pages/admin/master/TentorPage";
-import TentorCreatePage from "../pages/admin/master/TentorCreatePage";
-import SubjectPage from "../pages/admin/master/SubjectPage";
-import EducationLevelPage from "../pages/admin/master/EducationLevelPage";
-
-import LocationPage from "../pages/admin/academic/LocationPage";
-import ClassPage from "../pages/admin/academic/ClassPage";
-import ClassCreatePage from "../pages/admin/academic/ClassCreatePage";
-import SchedulePage from "../pages/admin/academic/SchedulePage";
-import AttendancePage from "../pages/admin/academic/AttendancePage";
-import ExamPage from "../pages/admin/academic/ExamPage";
-import ProgressReportPage from "../pages/admin/academic/ProgressReportPage";
-import RescheduleRequestPage from "../pages/admin/academic/RescheduleRequestPage";
-import LocationRequestPage from "../pages/admin/academic/LocationRequestPage";
-import StudentRegistrationPage from "../pages/admin/academic/StudentRegistrationPage";
-import UserPage from "../pages/admin/settings/UserPage";
-import BackupPage from "../pages/admin/settings/BackupPage";
 import RequireRole from "./RequireRole";
-import LearningMaterialPage from "../pages/admin/academic/LearningMaterialPage";
-
-import FinancePage from "../pages/admin/finance/FinancePage";
-import OperationalExpensePage from "../pages/admin/finance/OperationalExpensePage";
+import { lazyElement } from "./lazyRoute";
 
 export const adminRoutes = [
-    {path: "dashboard",element: <DashboardPage />,},
-    {path: "company-profile",element: <CompanyProfilePage />,},
-    {path: "banners",element: <BannerPage />,},
-    {path:"packages",element:<PackagePage/>},
-    {path:"activities",element:<ActivitiesPage/>},
-    {path:"articles",element:<ArticlePage/>},
-    {path:"testimonials",element:<TestimonialPage/>},
-    {path:"faqs",element:<FaqPage/>},
-    {path:"leads",element:<LeadPage/>},
-    {path:"parents",element:<ParentPage/>},
-    {path:"students",element:<StudentPage/>},
-    {path:"tentors",element:<TentorPage/>},
-    {path:"subjects",element:<SubjectPage/>},
-    {path:"education-levels",element:<EducationLevelPage/>},
-    {path:"locations", element:<LocationPage/>},
-    {path:"classes", element:<ClassPage/>},
-    {path:"schedules", element:<SchedulePage/>},
-    {path:"attandances", element:<AttendancePage/>},
-    {path:"exam", element:<ExamPage/>},
-    {path:"finance", element:<FinancePage/>},
-    {path:"rapor", element:<ProgressReportPage/>},
-    {path:"reschedule-requests", element:<RescheduleRequestPage/>},
-    {path:"location-requests", element:<LocationRequestPage/>},
-    {path:"enrollments", element:<StudentRegistrationPage/>},
-    {path:"users", element:<UserPage/>},
-    {path:"backups", element:<RequireRole roles={["super_admin"]}><BackupPage/></RequireRole>},
-    {path:"modul", element:<LearningMaterialPage/>},
-    {path:"cashflow", element:<OperationalExpensePage/>},
-    {path: "students",children: [{path: "new",element: <StudentCreatePage />}]},
-    {path: "tentors",children: [{path: "new",element: <TentorCreatePage />}]},
-    {path: "classes",children: [{path: "new",element: <ClassCreatePage />}]},
+  { path: "dashboard", element: lazyElement(() => import("../pages/admin/DashboardPage")) },
+  { path: "company-profile", element: lazyElement(() => import("../pages/admin/website/CompanyProfilePage")) },
+  { path: "banners", element: lazyElement(() => import("../pages/admin/website/BannerPage")) },
+  { path: "packages", element: lazyElement(() => import("../pages/admin/website/PackagePage")) },
+  { path: "activities", element: lazyElement(() => import("../pages/admin/website/ActivityPage")) },
+  { path: "articles", element: lazyElement(() => import("../pages/admin/website/ArticlePage")) },
+  { path: "testimonials", element: lazyElement(() => import("../pages/admin/website/TestimonialPage")) },
+  { path: "faqs", element: lazyElement(() => import("../pages/admin/website/FaqPage")) },
+  { path: "leads", element: lazyElement(() => import("../pages/admin/website/LeadPage")) },
+  { path: "parents", element: lazyElement(() => import("../pages/admin/master/ParentPage")) },
+  { path: "students", element: lazyElement(() => import("../pages/admin/master/StundentPage")) },
+  { path: "tentors", element: lazyElement(() => import("../pages/admin/master/TentorPage")) },
+  { path: "subjects", element: lazyElement(() => import("../pages/admin/master/SubjectPage")) },
+  { path: "education-levels", element: lazyElement(() => import("../pages/admin/master/EducationLevelPage")) },
+  { path: "locations", element: lazyElement(() => import("../pages/admin/academic/LocationPage")) },
+  { path: "classes", element: lazyElement(() => import("../pages/admin/academic/ClassPage")) },
+  { path: "schedules", element: lazyElement(() => import("../pages/admin/academic/SchedulePage")) },
+  { path: "attandances", element: lazyElement(() => import("../pages/admin/academic/AttendancePage")) },
+  { path: "exam", element: lazyElement(() => import("../pages/admin/academic/ExamPage")) },
+  { path: "finance", element: lazyElement(() => import("../pages/admin/finance/FinancePage")) },
+  { path: "rapor", element: lazyElement(() => import("../pages/admin/academic/ProgressReportPage")) },
+  { path: "reschedule-requests", element: lazyElement(() => import("../pages/admin/academic/RescheduleRequestPage")) },
+  { path: "location-requests", element: lazyElement(() => import("../pages/admin/academic/LocationRequestPage")) },
+  { path: "enrollments", element: lazyElement(() => import("../pages/admin/academic/StudentRegistrationPage")) },
+  { path: "users", element: lazyElement(() => import("../pages/admin/settings/UserPage")) },
+  {
+    path: "backups",
+    element: (
+      <RequireRole roles={["super_admin"]}>
+        {lazyElement(() => import("../pages/admin/settings/BackupPage"))}
+      </RequireRole>
+    ),
+  },
+  { path: "modul", element: lazyElement(() => import("../pages/admin/academic/LearningMaterialPage")) },
+  { path: "cashflow", element: lazyElement(() => import("../pages/admin/finance/OperationalExpensePage")) },
+  { path: "students", children: [{ path: "new", element: lazyElement(() => import("../pages/admin/master/StudentCreatePage")) }] },
+  { path: "tentors", children: [{ path: "new", element: lazyElement(() => import("../pages/admin/master/TentorCreatePage")) }] },
+  { path: "classes", children: [{ path: "new", element: lazyElement(() => import("../pages/admin/academic/ClassCreatePage")) }] },
 ];

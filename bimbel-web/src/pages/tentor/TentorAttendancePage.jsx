@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCircle2, Clock, Calendar, AlertCircle, Hourglass, PlayCircle } from "lucide-react";
 import { getMyAttendances } from "@/services/tentor/scheduleService";
@@ -91,11 +91,42 @@ export default function TentorAttendancePage() {
 
       {/* RIWAYAT */}
       {loading ? (
-        <div className="p-12 text-center text-sm font-bold text-gray-400 animate-pulse">Memuat riwayat kehadiran...</div>
+        <div className="space-y-3 animate-pulse">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-16 rounded-2xl bg-slate-100" />)}
+        </div>
       ) : logs.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center text-sm font-bold text-gray-400">Tidak ada sesi KBM pada bulan ini.</div>
+        <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center text-sm font-bold text-gray-400">
+          <CalendarCheck2 className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+          Tidak ada sesi KBM pada bulan ini.
+        </div>
       ) : (
-        <div className="border border-gray-200 rounded-2xl bg-white shadow-sm overflow-x-auto">
+        <>
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-3">
+            {pageRows.map((item) => (
+              <div key={item.id} className="bg-white border border-gray-200 rounded-2xl p-4 space-y-2.5 shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">{item.subject_name}</p>
+                    <p className="text-[11px] font-bold text-indigo-600 uppercase">{item.class_name}</p>
+                  </div>
+                  {getStatusBadge(item.attendance_status)}
+                </div>
+                <div className="text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+                  <span className="font-semibold">{item.session_date}</span>
+                  <span className="flex items-center gap-1"><Clock size={12} /> {item.start_time} - {item.end_time} WIB</span>
+                </div>
+                <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
+                  <span className="text-gray-500">Masuk/Keluar: <b className="text-gray-800">{item.checkin_time || "-"} / {item.checkout_time || "-"}</b></span>
+                  <span className="font-black text-indigo-700">{item.teaching_minutes > 0 ? formatMinutes(item.teaching_minutes) : "-"}</span>
+                </div>
+              </div>
+            ))}
+            <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block border border-gray-200 rounded-2xl bg-white shadow-sm overflow-x-auto">
           <table className="ui-table w-full text-left min-w-[720px]">
             <thead className="bg-slate-50 border-b border-gray-200">
               <tr className="text-[11px] font-black text-gray-500 uppercase tracking-wider">
@@ -138,7 +169,8 @@ export default function TentorAttendancePage() {
             </tbody>
           </table>
           <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
-    </div>
+        </div>
+        </>
       )}
     </div>
   );

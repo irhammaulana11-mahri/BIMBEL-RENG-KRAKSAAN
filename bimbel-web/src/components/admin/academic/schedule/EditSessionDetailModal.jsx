@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, FileText, Check } from "lucide-react";
 import { updateSessionDetails } from "@/services/academic/scheduleService";
 import { useToast } from "@/hooks/useToast";

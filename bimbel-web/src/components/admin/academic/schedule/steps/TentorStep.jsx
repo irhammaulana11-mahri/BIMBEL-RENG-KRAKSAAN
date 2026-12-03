@@ -1,8 +1,8 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { User, Lock } from "lucide-react";
 
 export default function TentorStep({
-  subjectList = [],
+  subjectList: _subjectList = [],
   formData,
   setFormData,
   filteredTentors = [],

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, CalendarClock, AlertTriangle, ArrowRight, ArrowLeft, Check, CalendarDays, Clock, User, MapPin } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { id } from "date-fns/locale";
@@ -16,7 +16,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
   
   // Master data state
   const [tentors, setTentors] = useState([]);
-  const [locations, setLocations] = useState([]);
+  const [_locations, setLocations] = useState([]);
   const [conflictError, setConflictError] = useState(null);
 
   // Form state untuk jadwal baru

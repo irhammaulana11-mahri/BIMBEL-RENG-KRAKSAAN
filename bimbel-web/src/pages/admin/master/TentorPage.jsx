@@ -94,7 +94,7 @@ export default function TentorPage() {
         lastPage: meta.last_page,
         perPage: meta.per_page,
       }));
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal Memuat Data Tentor.");
     } finally {
       setLoading(false);
@@ -158,14 +158,14 @@ export default function TentorPage() {
     try {
       const response = await getTentor(tentor.id);
       setPreviewTentor(response.data?.data || response.data);
-    } catch (err) {
+    } catch (_err) {
       setPreviewTentor(tentor);
     }
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
         <Toast {...toast} onClose={hideToast} />
 
         {/* Header Area */}
@@ -300,6 +300,5 @@ export default function TentorPage() {
           }}
         />
       </div>
-    </div>
   );
 }

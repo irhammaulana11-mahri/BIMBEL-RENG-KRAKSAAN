@@ -1,4 +1,3 @@
-import React from "react";
 import { MapPin } from "lucide-react";
 import { REQUEST_STATUS, formatSessionDate } from "@/services/parent/parentService";
 import { mapsLink } from "@/utils/geo";

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, PenLine, CheckCircle2, Award, Clock, FileDown, Users } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
@@ -85,7 +85,7 @@ export default function TentorEvaluationPage() {
           <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Cari siswa atau judul ujian..." className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-gray-300 rounded-xl outline-none focus:border-indigo-500" />
         </div>
         {activityId && <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">Filter: satu aktivitas sesi</span>}
-        <button onClick={exportPdf} disabled={exporting || results.length === 0} className="ml-auto px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
+        <button onClick={exportPdf} disabled={exporting || results.length === 0} className="w-full sm:w-auto sm:ml-auto justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
           <FileDown size={14} /> {exporting ? "Mengekspor..." : "Export PDF"}
         </button>
       </div>

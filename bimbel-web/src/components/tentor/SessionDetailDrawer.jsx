@@ -1,4 +1,3 @@
-import React from "react";
 import { Clock, Users, Globe, MapPin, Video, PlayCircle, ArrowRightCircle, AlertTriangle, FileText, X } from "lucide-react";
 
 export default function SessionDetailDrawer({ 

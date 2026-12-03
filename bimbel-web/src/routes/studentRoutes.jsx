@@ -1,17 +1,11 @@
-import StudentDashboardPage from "../pages/student/StudentDashboardPage";
-import StudentExamPage from "../pages/student/StudentExamPage";
-import StudentExamAttemptPage from "../pages/student/StudentExamAttemptPage";
-import StudentReportPage from "../pages/student/StudentReportPage";
-import StudentLearningPage from "../pages/student/StudentLearningPage";
-import StudentMaterialPage from "../pages/student/StudentMaterialPage";
-import StudentProfilePage from "../pages/student/StudentProfilePage";
+import { lazyElement } from "./lazyRoute";
 
 export const studentRoutes = [
-    {path:"dashboard", element:<StudentDashboardPage/>},
-    {path:"exams", element:<StudentExamPage/>},
-    {path:"exams/:resultId", element:<StudentExamAttemptPage/>},
-    {path:"reports", element:<StudentReportPage/>},
-    {path:"learning", element:<StudentLearningPage/>},
-    {path:"materials", element:<StudentMaterialPage/>},
-    {path:"profile", element:<StudentProfilePage/>},
+  { path: "dashboard", element: lazyElement(() => import("../pages/student/StudentDashboardPage")) },
+  { path: "exams", element: lazyElement(() => import("../pages/student/StudentExamPage")) },
+  { path: "exams/:resultId", element: lazyElement(() => import("../pages/student/StudentExamAttemptPage")) },
+  { path: "reports", element: lazyElement(() => import("../pages/student/StudentReportPage")) },
+  { path: "learning", element: lazyElement(() => import("../pages/student/StudentLearningPage")) },
+  { path: "materials", element: lazyElement(() => import("../pages/student/StudentMaterialPage")) },
+  { path: "profile", element: lazyElement(() => import("../pages/student/StudentProfilePage")) },
 ];

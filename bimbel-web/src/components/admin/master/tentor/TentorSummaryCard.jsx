@@ -1,4 +1,3 @@
-import React from "react";
 import { Save, CheckCircle2, Info, Sparkles } from "lucide-react";
 
 export default function TentorSummaryCard({ formData, loading, onCancel }) {

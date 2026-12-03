@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import { getClasses, getClassStudents } from "@/services/academic/classService";
 import { createInvoice } from "@/services/finance/financeService";

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Award, CheckCircle, Clock, Search } from "lucide-react";
 import ExamResultDetailModal from "@/components/exam/ExamResultDetailModal";
 import { useToast } from "@/hooks/useToast";

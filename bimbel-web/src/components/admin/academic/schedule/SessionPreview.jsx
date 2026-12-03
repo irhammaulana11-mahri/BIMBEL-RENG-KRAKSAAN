@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { 
   X, Clock, MapPin, User, Users, 
-  RotateCcw, Edit3, XCircle, History, AlertTriangle, FileText
+  RotateCcw, XCircle, History, AlertTriangle, FileText
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { id } from "date-fns/locale";

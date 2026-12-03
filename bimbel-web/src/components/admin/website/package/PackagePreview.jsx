@@ -1,4 +1,3 @@
-import React from "react";
 import { PACKAGE_CLASS_TYPES } from "./packageTypes";
 
 export default function PackagePreview({ form }) {

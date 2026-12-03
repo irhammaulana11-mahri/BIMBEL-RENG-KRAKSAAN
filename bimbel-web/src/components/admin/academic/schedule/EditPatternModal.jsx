@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, Check, Clock, CalendarDays, RefreshCw } from "lucide-react";
 import { updateSchedulePattern } from "@/services/academic/scheduleService";
 import { useToast } from "@/hooks/useToast";

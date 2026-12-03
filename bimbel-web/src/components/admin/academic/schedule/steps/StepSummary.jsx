@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { CheckCircle2, MapPin, CalendarDays, BookOpen, Layers, Globe } from "lucide-react";
+import { useMemo } from "react";
+import { CheckCircle2, MapPin, BookOpen, Layers, Globe } from "lucide-react";
 import { DAYS_LIST, DAY_MAP } from "@/components/constants/schedule.constants";
 
 export default function StepSummary({ formData, classList }) {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Plus, ChevronDown, ChevronRight, MoreVertical, Pencil, PlusCircle, Power, CheckCircle } from "lucide-react";
 import CurriculumEmptyState from "./CurriculumEmptyState";
 

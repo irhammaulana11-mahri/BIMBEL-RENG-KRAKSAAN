@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, MapPin, Navigation, Save } from "lucide-react";
 
 export default function LocationModal({ open, onClose, data, onSubmit, loading }) {

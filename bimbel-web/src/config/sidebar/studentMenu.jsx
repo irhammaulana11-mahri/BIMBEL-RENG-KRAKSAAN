@@ -1,4 +1,3 @@
-import React from "react";
 import { LayoutDashboard, ClipboardCheck, GraduationCap, CalendarDays, BookOpen, User } from "lucide-react";
 
 export const studentMenu = [

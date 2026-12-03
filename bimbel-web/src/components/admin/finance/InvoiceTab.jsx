@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, CalendarPlus, FilePlus, AlertTriangle, Hourglass, Receipt, Wallet } from "lucide-react";
 import PremiumStatCard from "@/components/ui/StatCard";
 import InvoiceGenerateModal from "./InvoiceGenerateModal";

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Info } from "lucide-react";
 import { getUserOptions } from "@/services/admin/userService";
 import { getApiErrorMessage } from "@/utils/apiError";

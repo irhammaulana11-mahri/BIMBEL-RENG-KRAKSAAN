@@ -31,8 +31,29 @@ export default function DashboardPage() {
       .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat dashboard.")));
   }, []);
 
+  if (error) {
+    return (
+      <div className="page-card">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-semibold text-rose-700">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
   if (!data) {
-    return <div className="flex items-center justify-center min-h-[60vh] text-base text-gray-500 font-medium">{error || "Memuat dashboard..."}</div>;
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-28 rounded-2xl bg-slate-100" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-28 rounded-2xl bg-slate-100" />)}
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 h-64 rounded-2xl bg-slate-100" />
+          <div className="h-64 rounded-2xl bg-slate-100" />
+        </div>
+      </div>
+    );
   }
 
   const { stats, finance, inbox, month_close: close } = data;
@@ -41,13 +62,12 @@ export default function DashboardPage() {
   const maxPackage = Math.max(1, ...data.package_distribution.map((p) => p.total));
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6 space-y-6">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
         <DashboardHero title="Dashboard Admin" subtitle={`Ringkasan operasional bimbel periode ${data.period}.`}>
           {pendingTotal > 0 && (
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2 text-sm font-bold backdrop-blur">
+            <a href="#perlu-tindakan" className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors px-4 py-2 text-sm font-bold backdrop-blur">
               <AlertTriangle size={16} /> {pendingTotal} hal perlu tindakan
-            </span>
+            </a>
           )}
         </DashboardHero>
 
@@ -95,6 +115,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Pekerjaan tertunda */}
+          <div id="perlu-tindakan">
           <Panel title={`Perlu Tindakan (${pendingTotal})`} tone="amber">
             <div className="space-y-2">
               {inbox.map((item) => (
@@ -105,6 +126,7 @@ export default function DashboardPage() {
               ))}
             </div>
           </Panel>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -184,7 +206,6 @@ export default function DashboardPage() {
             )}
           </Panel>
         </div>
-      </div>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import React from "react";
 import { Calendar, Clock, User, MapPin, Users } from "lucide-react";
 
 // Daftar pola jadwal dari endpoint overview (mapel / tentor), sumbernya jadwal hasil generate

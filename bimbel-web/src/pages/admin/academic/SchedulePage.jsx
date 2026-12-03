@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Plus, Search, CalendarDays, Table, LayoutList } from "lucide-react";
-import api from "@/api/axios";
 
 // 🟢 Reusable Views
 import SessionTable from "../../../components/admin/academic/schedule/views/SessionTable";
@@ -122,7 +121,7 @@ export default function SchedulePage() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card animate-in fade-in duration-300">
       <div className="p-6">
         <Toast {...toast} onClose={hideToast} />
       {/* HEADER & TOGGLE DATA SOURCE */}

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Check } from "lucide-react";
 import MiniDataTable from "@/components/ui/minitable/MiniDataTable";
 import { getSubjectsForClass } from "@/services/academic/classService";

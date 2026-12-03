@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getPatternOverview } from "@/services/academic/scheduleService";
 import { X, CalendarClock, Clock, User, MapPin, Edit2, PlayCircle, PauseCircle } from "lucide-react";
 import Toast from "../../../../components/ui/Toast";
@@ -6,7 +6,7 @@ import { useToast } from "../../../../hooks/useToast";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // pastikan path sesuai
 
 export default function MasterPreview({ open, master, onClose, onEditPattern, onToggleStatus }) {
-  const { toast, showSuccess, showError, hideToast } = useToast();
+  const { toast, hideToast } = useToast();
   const [stats, setStats] = useState(null);
 
   // Rekap sesi hasil generate dari pola ini

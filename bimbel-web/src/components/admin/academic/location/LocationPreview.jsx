@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getLocationOverview } from "@/services/admin/locationService";
 import { MapView } from "../../../ui/LocationPicker";
 import { ScheduleList, StatTiles } from "../../master/shared/OverviewBlocks";

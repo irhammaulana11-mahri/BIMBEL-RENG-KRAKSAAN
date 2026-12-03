@@ -1,5 +1,4 @@
-import React from "react";
-import { LayoutDashboard,CalendarDays,FileText,User,GraduationCap,BookCheck,} from "lucide-react";
+import { LayoutDashboard,CalendarDays,User,GraduationCap,BookCheck,} from "lucide-react";
 import { FaChartLine, FaMoneyCheck } from "react-icons/fa";
 
 

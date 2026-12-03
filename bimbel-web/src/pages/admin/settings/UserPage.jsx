@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Search, Pencil, KeyRound, Power, Trash2, Copy, X, ChevronLeft, ChevronRight, Shield } from "lucide-react";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
@@ -108,7 +108,7 @@ export default function UserPage() {
   const { pageRows, pagination, onPageChange } = useClientPagination(rows || []);
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
       <div className="p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

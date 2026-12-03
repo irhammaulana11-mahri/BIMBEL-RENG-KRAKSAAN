@@ -1,13 +1,63 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import ProfileDropdown from "./ProfileDropdown";
 import { useSidebar } from "../../context/SidebarContext";
 import ThemeToggleButton from "./ThemeToggleButton";
-import { Link } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import NotificationBell from "./NotificationBell";
+
+const SEGMENT_LABELS = {
+  admin: "Admin",
+  tentor: "Tentor",
+  parent: "Orang Tua",
+  student: "Siswa",
+  dashboard: "Dashboard",
+  schedules: "Jadwal",
+  schedule: "Jadwal",
+  attendances: "Absensi",
+  attendance: "Absensi",
+  classes: "Kelas",
+  exams: "Ujian",
+  exam: "Ujian",
+  materials: "Materi",
+  rapor: "Rapor",
+  grades: "Nilai & Rapor",
+  finance: "Keuangan",
+  billing: "Tagihan",
+  cashflow: "Arus Kas",
+  expenses: "Pengeluaran",
+  students: "Siswa",
+  parents: "Orang Tua",
+  tentors: "Tentor",
+  subjects: "Mata Pelajaran",
+  locations: "Lokasi",
+  users: "Pengguna",
+  backups: "Backup",
+  leads: "Pendaftaran Lead",
+  packages: "Paket",
+  banners: "Banner",
+  articles: "Artikel",
+  activities: "Kegiatan",
+  testimonials: "Testimoni",
+  faqs: "FAQ",
+  profile: "Profil",
+  learning: "Pembelajaran",
+  honor: "Honor",
+  evaluation: "Evaluasi",
+};
+
+function getHeaderBreadcrumb(pathname) {
+  const parts = pathname.split("/").filter(Boolean);
+  if (parts.length === 0) return null;
+  const portal = SEGMENT_LABELS[parts[0]] || parts[0];
+  const section = parts[1] ? (SEGMENT_LABELS[parts[1]] || parts[1].replace(/-/g, " ")) : "Dashboard";
+  return { portal, section };
+}
 
 
 export default function AdminHeader() {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
+  const { pathname } = useLocation();
+  const breadcrumb = getHeaderBreadcrumb(pathname);
 
   const {
   toggleSidebar,
@@ -45,6 +95,18 @@ const handleToggle = () => {
             </svg>
             {/* Cross Icon */}
           </button>
+
+          {breadcrumb && (
+            <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-gray-500 dark:text-gray-400">
+              <span className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 font-bold uppercase tracking-wider text-[10px]">
+                {breadcrumb.portal}
+              </span>
+              <span className="text-gray-300 dark:text-gray-600">/</span>
+              <span className="text-gray-800 dark:text-gray-200 font-bold capitalize">
+                {breadcrumb.section}
+              </span>
+            </div>
+          )}
 
           <button
             onClick={toggleApplicationMenu}

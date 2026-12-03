@@ -36,7 +36,8 @@ String ymd(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 Future<void> openUrl(BuildContext context, String? url) async {
   final uri = Uri.tryParse(url ?? '');
-  if (uri == null || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+  final allowed = uri != null && (uri.scheme == 'https' || uri.scheme == 'http');
+  if (!allowed || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
     if (context.mounted) showSnack(context, 'Tautan tidak dapat dibuka.');
   }
 }
@@ -184,14 +185,28 @@ class EmptyState extends StatelessWidget {
   const EmptyState(this.message, {super.key, this.icon = Icons.inbox_outlined});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 32),
-        child: Column(children: [
-          Icon(icon, size: 48, color: Colors.grey),
-          const SizedBox(height: 8),
-          Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
+      child: Column(children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: scheme.primary.withValues(alpha: .08),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 36, color: scheme.primary.withValues(alpha: .7)),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: scheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+        ),
+      ]),
+    );
+  }
 }
 
 /// Warna jenis kelas, sama dengan legenda versi web: reguler biru, private hijau, online ungu.

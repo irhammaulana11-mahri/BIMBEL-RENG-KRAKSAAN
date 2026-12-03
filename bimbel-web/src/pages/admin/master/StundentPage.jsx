@@ -1,7 +1,7 @@
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { useNavigate } from "react-router-dom";
-import { Search, Eye, Pencil, Trash2, GraduationCap, UserCheck, UserX, Users, Plus,RotateCcw,RefreshCw, } from "lucide-react";
+import { Search, UserCheck, UserX, Users, Plus,RotateCcw,RefreshCw, } from "lucide-react";
 import StudentModal from "../../../components/admin/master/student/StudentModal";
 import StudentPreview from "../../../components/admin/master/student/StudentPreview";
 import StudentTable from "../../../components/admin/master/student/StudentTable";
@@ -9,8 +9,6 @@ import PremiumStatCard from "../../../components/ui/StatCard"
 import {getStudents, updateStudent, toggleStudentStatus} from "../../../services/admin/studentService";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
-import ConfirmationModal from "../../../components/ui/confirmation/ConfirmationModal";
-import { formatDate } from "../../../components/utils/dateFormatter";
 import useDebounce from "@/hooks/useDebounce";
 import { DEFAULT_LEAD_FILTER } from "../../../components/constants/student.constants";
 import { useConfirm } from "@/components/ui/confirmation";
@@ -23,11 +21,7 @@ export default function StudentPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [previewStudent, setPreviewStudent] = useState(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
   const [filters, setFilters] = useState(DEFAULT_LEAD_FILTER);
-  const [classFilter, setClassFilter] = useState(""); 
-  const [currentPage, setCurrentPage] = useState(1);
   const keyword = useDebounce(filters.keyword, 500);
   const confirm = useConfirm();
   const { toast, showSuccess, showError, hideToast } = useToast();
@@ -146,7 +140,7 @@ export default function StudentPage() {
         await loadData();
         setModalOpen(false);
         showSuccess("Berhasil Memperbarui Data Murid");
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal Memperbarui Data Murid");
     } finally {
       setLoading(false);
@@ -179,8 +173,8 @@ export default function StudentPage() {
     };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
 
       <Toast {...toast} onClose={hideToast} />
 
@@ -300,6 +294,5 @@ export default function StudentPage() {
           onClose={() => setPreviewStudent(null)}
           onChanged={loadData} />
     </div>
-  </div>
   );
 }

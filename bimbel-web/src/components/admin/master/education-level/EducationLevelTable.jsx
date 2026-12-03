@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { Pencil, Power, PowerOff, CheckCircle, XCircle } from "lucide-react";
+import { useMemo } from "react";
+import { Pencil, Power, CheckCircle, XCircle } from "lucide-react";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table"; // Sesuaikan path komponen global
 
 export default function EducationLevelTable({

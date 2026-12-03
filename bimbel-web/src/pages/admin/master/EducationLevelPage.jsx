@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { Plus, Search,RotateCcw,RefreshCw,BookOpen,FileText,ClipboardCheck } from "lucide-react";
 import EducationLevelTable from "../../../components/admin/master/education-level/EducationLevelTable";
 import EducationLevelModal from "../../../components/admin/master/education-level/EducationLevelModal";
 import PremiumStatCard from "../../../components/ui/StatCard"
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
-import useDebounce from "../../../hooks/useDebounce";
 import {
   getEducationLevels,
   createEducationLevel,
@@ -20,8 +19,7 @@ export default function EducationLevelPage() {
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedData, setSelectedData] = useState(null);
-  const [keyword, setKeyword] = useState("");
-  const debouncedKeyword = useDebounce(keyword, 500);
+  const [keyword] = useState("");
   const { toast, showSuccess, showError, hideToast } = useToast();
   const [filters, setFilters] = useState(DEFAULT_EDUCATIONLEVEL_FILTER);
 
@@ -137,7 +135,7 @@ export default function EducationLevelPage() {
         }
         setModalOpen(false);
         await loadData();
-      } catch (err) {
+      } catch (_err) {
         showError("Gagal Membuat/Memperbarui Data Jenjang dan Tingkatan");
       } finally {
         setLoading(false);
@@ -165,8 +163,8 @@ export default function EducationLevelPage() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
       <Toast {...toast} onClose={hideToast} />
 
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
@@ -263,6 +261,5 @@ export default function EducationLevelPage() {
         onSubmit={handleSubmit}
       />
     </div>
-  </div>
   );
 }

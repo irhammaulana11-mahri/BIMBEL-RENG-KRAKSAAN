@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Edit, Lock } from "lucide-react";
 import LocationPicker from "../../../ui/LocationPicker";
 

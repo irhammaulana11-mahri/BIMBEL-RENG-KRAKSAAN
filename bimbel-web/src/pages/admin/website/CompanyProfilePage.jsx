@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
-import { Landmark, Save, UploadCloud, Link2, MapPin, Phone, Mail } from "lucide-react";
+import { Landmark, Save, UploadCloud, Link2, MapPin, Phone } from "lucide-react";
 import { getCompanyProfile, createCompanyProfile, updateCompanyProfile } from "@/services/admin/website/companyProfileService";
 import { uploadImage } from "@/services/admin/website/uploadService";
 import Toast from "../../../components/ui/Toast";
@@ -113,9 +113,9 @@ export default function CompanyProfilePage() {
 
   return (
     // PERBAIKAN: Menggunakan standarisasi wadah luar lega & bersih mengalir ke bawah
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6">
+      
       
       {/* Header Halaman (text-3xl) */}
       <div className="flex items-center gap-3 mb-6">
@@ -256,6 +256,5 @@ export default function CompanyProfilePage() {
 
       </form>
     </div>
-  </div>
   );
 }

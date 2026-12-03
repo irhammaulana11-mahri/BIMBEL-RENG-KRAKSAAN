@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   X, User, BookOpen, Users, Edit3, UserPlus, Layers, School, Calendar, MapPin, Video, Home, Building2,
 } from "lucide-react";

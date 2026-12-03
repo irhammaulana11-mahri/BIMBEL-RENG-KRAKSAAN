@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Mail, Phone, School, GraduationCap, CalendarDays, KeyRound, Users, BookOpen } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
@@ -20,7 +20,26 @@ export default function StudentProfilePage() {
       .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat profil.")));
   }, []);
 
-  if (!profile) return <div className="p-12 text-center text-sm font-bold text-gray-400">{error || "Memuat profil..."}</div>;
+  if (error) {
+    return (
+      <div className="page-card">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-semibold text-rose-700">{error}</div>
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-14 w-48 rounded-xl bg-slate-100" />
+        <div className="h-56 rounded-2xl bg-slate-100" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="h-36 rounded-2xl bg-slate-100" />
+          <div className="h-36 rounded-2xl bg-slate-100" />
+        </div>
+      </div>
+    );
+  }
 
   const info = [
     { icon: Mail, label: "Email login", value: profile.email },
@@ -38,7 +57,7 @@ export default function StudentProfilePage() {
         <p className="text-sm text-gray-500 mt-0.5">Data diri, kelas, dan keamanan akun. Perubahan data diri dilakukan oleh Admin bimbel.</p>
       </div>
 
-      <div className="border border-gray-200 rounded-2xl p-6 space-y-5">
+      <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center text-2xl font-black">{initials(profile.name)}</div>

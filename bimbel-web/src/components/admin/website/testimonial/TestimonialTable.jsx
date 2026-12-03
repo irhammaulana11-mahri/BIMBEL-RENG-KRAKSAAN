@@ -1,4 +1,3 @@
-import React from "react";
 import { assetUrl } from "@/config/env";
 import { Pencil, Trash2, Star } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";

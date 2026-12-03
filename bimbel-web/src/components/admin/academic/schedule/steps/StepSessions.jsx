@@ -1,4 +1,3 @@
-import React, { useEffect } from "react";
 import { PlayCircle, Pencil } from "lucide-react";
 
 export default function StepSessions({ formData, setFormData }) {

@@ -1,4 +1,3 @@
-import React from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { formatRupiah } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";

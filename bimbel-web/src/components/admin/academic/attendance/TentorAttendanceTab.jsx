@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Search, Calendar, CheckCircle2, AlertCircle, LayoutGrid, Table as TableIcon, UserCheck, Clock } from "lucide-react";
 import TentorAttendanceDetailModal from "./TentorAttendanceDetailModal";
 import PremiumStatCard from "@/components/ui/StatCard";

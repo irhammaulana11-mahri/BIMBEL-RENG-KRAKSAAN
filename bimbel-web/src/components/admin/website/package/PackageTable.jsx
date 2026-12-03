@@ -1,4 +1,3 @@
-import React from "react";
 import { PACKAGE_CLASS_TYPES } from "./packageTypes";
 import { Pencil, Trash2, Palette } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";

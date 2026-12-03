@@ -1,4 +1,3 @@
-import React from "react";
 import { FileText, PlayCircle, Link2, Image, Presentation, CheckCircle2, ExternalLink } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { openMaterialProtectedPreview } from "@/services/academic/materialService";

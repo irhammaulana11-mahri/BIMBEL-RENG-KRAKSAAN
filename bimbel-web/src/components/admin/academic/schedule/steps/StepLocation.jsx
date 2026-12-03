@@ -1,4 +1,3 @@
-import React from "react";
 import { MapPin, Globe, Home, CalendarDays, Info } from "lucide-react";
 
 export default function StepLocation({ formData, setFormData, locationList = [] }) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import MaterialItem from "@/components/student/MaterialItem";
 import { getStudentMaterials } from "@/services/student/learningService";
@@ -51,9 +51,12 @@ export default function StudentMaterialPage() {
       {error && <p className="text-sm font-medium text-red-600">{error}</p>}
 
       {loading ? (
-        <p className="p-10 text-center text-sm text-gray-400">Memuat materi...</p>
+        <div className="space-y-4 animate-pulse">
+          {[...Array(3)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
+        </div>
       ) : data.subjects.length === 0 ? (
         <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
+          <BookOpen className="w-8 h-8 mx-auto mb-2 text-gray-300" />
           {filters.keyword || filters.subject_id ? "Tidak ada materi yang cocok." : "Belum ada materi untuk kelas Anda."}
         </div>
       ) : (
@@ -66,8 +69,13 @@ export default function StudentMaterialPage() {
                   <p className="font-black text-gray-900">{subject.subject_name}</p>
                   <p className="text-xs text-gray-400">{subject.chapters.length} bab • {subject.material_count} materi • {subject.covered_count} sudah dibahas</p>
                 </div>
-                <div className="hidden sm:block w-32 h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500" style={{ width: `${subject.material_count ? Math.round(subject.covered_count / subject.material_count * 100) : 0}%` }} />
+                <div className="hidden sm:flex items-center gap-2">
+                  <div className="w-28 h-2 bg-gray-100 rounded-full overflow-hidden">
+                    <div className="h-full bg-emerald-500 transition-all" style={{ width: `${subject.material_count ? Math.round(subject.covered_count / subject.material_count * 100) : 0}%` }} />
+                  </div>
+                  <span className="text-xs font-bold text-emerald-700 w-9 text-right">
+                    {subject.material_count ? Math.round(subject.covered_count / subject.material_count * 100) : 0}%
+                  </span>
                 </div>
                 {isOpen(subject.subject_id) ? <ChevronUp size={16} className="text-gray-400" /> : <ChevronDown size={16} className="text-gray-400" />}
               </button>

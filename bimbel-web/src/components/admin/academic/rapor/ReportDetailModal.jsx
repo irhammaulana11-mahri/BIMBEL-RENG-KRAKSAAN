@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Save, Send, Undo2 } from "lucide-react";
 import ReportCardView from "@/components/report/ReportCardView";
 import { getProgressReportDetail, saveGeneralNote, REPORT_STATUS } from "@/services/academic/progressReportService";

@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, CalendarDays, ArrowRight, ArrowLeft, Check } from "lucide-react";
-import api from "@/api/axios";
 import { getUnscheduledClasses } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi

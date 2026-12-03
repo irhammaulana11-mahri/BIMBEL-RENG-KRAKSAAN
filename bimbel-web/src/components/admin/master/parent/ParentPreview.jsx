@@ -1,4 +1,3 @@
-import React from "react";
 import { mapsLink } from "@/utils/geo";
 import { X, Mail, Phone, Briefcase, Users, MapPin, Plus, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { ArrowLeft, Upload, Link, Video, FileText } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ArrowLeft, Link, Video } from "lucide-react";
 import { MATERIAL_TYPES } from "../../../../components/constants/material.constants";
 import FileDropzone from "../../../../components/ui/FileDropzone";
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { MapPin, CheckCircle2, Plus, Search, RotateCcw, RefreshCw, Layers } from "lucide-react";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import LocationTable from "../../../components/admin/academic/location/LocationTable";
@@ -90,7 +90,7 @@ export default function LocationPage() {
         lastPage: meta.last_page,
         perPage: meta.per_page,
       }));
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal Memuat Data Lokasi.");
     } finally {
       setLoading(false);
@@ -123,7 +123,7 @@ export default function LocationPage() {
       }
       await handleRefreshAll();
       setModalOpen(false);
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal Membuat/Memperbarui Data Lokasi Kelas.");
     } finally {
       setLoading(false);
@@ -165,14 +165,14 @@ export default function LocationPage() {
     try {
       const response = await getLocation(location.id);
       setPreviewLocation(response.data?.data || response.data);
-    } catch (err) {
+    } catch (_err) {
       setPreviewLocation(location);
     }
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
         <Toast {...toast} onClose={hideToast} />
 
         {/* Header Area */}
@@ -269,6 +269,5 @@ export default function LocationPage() {
         />
 
       </div>
-    </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Calendar, Clock, User, Video, MapPin, X, ChevronRight, Hourglass, CheckCircle2, PlayCircle } from "lucide-react";
 import MaterialItem from "@/components/student/MaterialItem";
@@ -66,9 +66,14 @@ export default function StudentLearningPage() {
       {error && <p className="text-sm font-medium text-red-600">{error}</p>}
 
       {loading ? (
-        <p className="p-10 text-center text-sm text-gray-400">Memuat jadwal...</p>
+        <div className="space-y-3 animate-pulse">
+          {[...Array(4)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
+        </div>
       ) : grouped.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">Tidak ada sesi pada rentang ini.</div>
+        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
+          <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+          Tidak ada sesi pada rentang ini.
+        </div>
       ) : (
         <div className="space-y-5">
           {grouped.map(([date, items]) => (
@@ -88,8 +93,14 @@ export default function StudentLearningPage() {
 }
 
 export function SessionRow({ session, onOpen, showDate = false }) {
+  const accentBorder = {
+    DONE: "border-l-4 border-l-emerald-500",
+    ONGOING: "border-l-4 border-l-amber-500",
+    CANCELLED: "border-l-4 border-l-rose-400",
+  }[session.status] || "border-l-4 border-l-indigo-500";
+
   return (
-    <button onClick={onOpen} className="w-full text-left bg-white border border-gray-200 rounded-2xl p-4 flex flex-wrap items-center gap-3 hover:border-indigo-300 transition-colors">
+    <button onClick={onOpen} className={`w-full text-left bg-white border border-gray-200 ${accentBorder} rounded-2xl p-4 flex flex-wrap items-center gap-3 hover:border-indigo-300 hover:shadow-sm transition-all`}>
       <div className="flex flex-col items-center justify-center w-16 shrink-0 bg-indigo-50 text-indigo-700 rounded-xl py-2">
         {showDate && <span className="text-[10px] font-bold">{formatSessionDate(session.session_date, { weekday: "short", day: "numeric" })}</span>}
         <span className="text-sm font-black font-mono">{session.start_time}</span>

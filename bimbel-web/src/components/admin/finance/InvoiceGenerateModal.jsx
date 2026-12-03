@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, CalendarPlus, Eye, AlertTriangle } from "lucide-react";
 import { getClasses } from "@/services/academic/classService";
 import { generateInvoices, previewInvoices } from "@/services/finance/financeService";

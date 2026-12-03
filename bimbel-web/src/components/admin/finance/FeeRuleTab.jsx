@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, X, Scale, Info } from "lucide-react";
 import ConfirmationModal from "../../ui/confirmation/ConfirmationModal";
 import { getFeeRules, createFeeRule, updateFeeRule, deleteFeeRule } from "@/services/finance/financeService";

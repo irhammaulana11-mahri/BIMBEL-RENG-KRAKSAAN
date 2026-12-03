@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ArrowLeft, Plus } from "lucide-react";
 import { getMaterialsByCurriculum, createMaterial, updateMaterial,deleteMaterial } from "../../../../services/academic/materialService";
 import MaterialCard from "../material/MaterialCard";

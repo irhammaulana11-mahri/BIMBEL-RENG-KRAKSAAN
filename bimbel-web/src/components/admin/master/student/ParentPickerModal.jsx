@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { X, Search, UserCheck, Users } from "lucide-react";
 import { getParents } from "../../../../services/admin/parentService";
 import MiniDataTable from "../../../ui/minitable/MiniDataTable"; // Import komponen reusable

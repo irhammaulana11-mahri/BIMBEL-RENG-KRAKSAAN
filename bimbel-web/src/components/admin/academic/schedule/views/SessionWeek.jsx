@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { Clock, MapPin, Video, User } from "lucide-react";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // Pastikan path ini benar
 import { TablePagination } from "@/components/ui/table";

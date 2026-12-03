@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, CalendarClock } from "lucide-react";
 import { getSubjects } from "@/services/admin/subjectService";
 import { getTentors } from "@/services/admin/tentorService";

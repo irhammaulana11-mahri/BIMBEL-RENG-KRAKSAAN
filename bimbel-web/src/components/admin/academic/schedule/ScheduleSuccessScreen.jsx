@@ -1,4 +1,3 @@
-import React from "react";
 import { Check, Clock, BookOpen, User, Plus } from "lucide-react";
 
 export default function ScheduleSuccessScreen({

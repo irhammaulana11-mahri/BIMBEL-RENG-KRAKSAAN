@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, GraduationCap } from "lucide-react";
 
 export default function EducationLevelModal({ open, onClose, data, onSubmit, loading }) {

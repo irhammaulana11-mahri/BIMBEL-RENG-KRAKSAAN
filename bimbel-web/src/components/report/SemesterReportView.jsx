@@ -1,4 +1,3 @@
-import React from "react";
 import { CheckCircle, TrendingUp, BookOpen, MessageSquare, CalendarRange } from "lucide-react";
 import { formatScore, formatPercent } from "@/services/academic/progressReportService";
 import { AttendanceBar, PredicateBadge } from "./ReportCardView";

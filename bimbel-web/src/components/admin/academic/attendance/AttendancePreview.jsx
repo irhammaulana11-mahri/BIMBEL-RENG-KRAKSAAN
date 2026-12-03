@@ -1,4 +1,3 @@
-import React from "react";
 import { X, MapPin, Navigation, Info, ShieldAlert, CheckCircle } from "lucide-react";
 
 export default function AttendancePreview({ data, onClose }) {

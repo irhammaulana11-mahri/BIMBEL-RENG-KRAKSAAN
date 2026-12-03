@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Plus, Search, ClipboardCheck, Send, PenLine } from "lucide-react";
 import ExamTable from "../../../components/admin/academic/exam/ExamTable";
@@ -141,9 +141,9 @@ export default function ExamPage() {
   }
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6">
+      
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
           <div>
@@ -234,6 +234,5 @@ export default function ExamPage() {
           onClose={() => setConfirmConfig({ open: false })}
         />
       </div>
-    </div>
   );
 }

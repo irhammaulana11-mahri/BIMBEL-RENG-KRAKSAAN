@@ -1,6 +1,6 @@
 import { useEffect, useState,useMemo, useCallback } from "react";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { Search, Users, UserCheck, UserMinus, GraduationCap, ShieldAlert,RotateCcw,RefreshCw, } from "lucide-react";
+import { Search, Users, UserCheck, ShieldAlert,RotateCcw,RefreshCw, } from "lucide-react";
 import { getParents, updateParent, deleteParent } from "../../../services/admin/parentService";
 import ParentModal from "../../../components/admin/master/parent/ParentModal";
 import ParentPreview from "../../../components/admin/master/parent/ParentPreview";
@@ -8,7 +8,6 @@ import ParentTable from "../../../components/admin/master/parent/ParentTable";
 import PremiumStatCard from "../../../components/ui/StatCard"
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
-import { formatDate } from "../../../components/utils/dateFormatter";
 import useDebounce from "@/hooks/useDebounce";
 import { DEFAULT_LEAD_FILTER } from "../../../components/constants/parent.constants";
 import { useConfirm } from "@/components/ui/confirmation";
@@ -21,10 +20,6 @@ export default function ParentPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedParent, setSelectedParent] = useState(null);
   const [previewParent, setPreviewParent] = useState(null);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [childFilter, setChildFilter] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState(DEFAULT_LEAD_FILTER);
   const keyword = useDebounce(filters.keyword, 500);
   const { toast, showSuccess, showError, hideToast } = useToast();
@@ -138,7 +133,7 @@ export default function ParentPage() {
         await loadData();
         setModalOpen(false);
         showSuccess("Berhasil Memperbarui Data Orang Tua / Wali");
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal Memperbarui Data Orang Tua / Wali");
     } finally {
       setLoading(false);
@@ -155,7 +150,7 @@ export default function ParentPage() {
   
       try {
         confirm.setLoading(true);
-        const response = await deleteParent(id);
+        await deleteParent(id);
         showSuccess("Data Orang Tua / Wali berhasil dihapus.");
         await loadData();
       } catch (err) {
@@ -168,8 +163,8 @@ export default function ParentPage() {
 
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
 
       <Toast {...toast} onClose={hideToast} />
 
@@ -270,6 +265,5 @@ export default function ParentPage() {
       <ParentModal open={modalOpen} onClose={() => setModalOpen(false)} data={selectedParent} onSubmit={handleSubmit} loading={loading} />
       <ParentPreview parent={previewParent} onClose={() => setPreviewParent(null)} />
       </div>
-    </div>
   );
 }

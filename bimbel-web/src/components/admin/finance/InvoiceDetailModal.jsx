@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Banknote, Ban, AlertTriangle, FileDown } from "lucide-react";
 import { downloadFile } from "@/utils/download";
 import { getInvoice, cancelInvoice, INVOICE_STATUS, paymentBadge } from "@/services/finance/financeService";

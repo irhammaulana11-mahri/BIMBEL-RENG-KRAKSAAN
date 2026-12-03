@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, ArrowRight, Clock, Send, CheckCircle2, XCircle, MinusCircle, Award, Hourglass, Cloud, CloudOff, Loader2,
@@ -71,7 +71,8 @@ function ExamAttempt({ data, onFinished }) {
   const [message, setMessage] = useState("");
 
   // Hitung mundur berdasarkan jam perangkat agar tidak bergeser saat tab tidak aktif
-  const deadline = useRef(Date.now() + data.remaining_seconds * 1000);
+  const [deadlineValue] = useState(() => Date.now() + data.remaining_seconds * 1000);
+  const deadline = useRef(deadlineValue);
   const [remaining, setRemaining] = useState(data.remaining_seconds);
   const timers = useRef({});
   const pending = useRef({});

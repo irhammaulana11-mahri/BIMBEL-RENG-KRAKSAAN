@@ -1,4 +1,3 @@
-import React from "react";
 import { LayoutDashboard, Calendar, FileText, User, GraduationCap, ClipboardCheck } from "lucide-react";
 import { FaMoneyBill } from "react-icons/fa";
 

@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { Eye, Pencil, Trash2, Calendar, Clock, MapPin, AlertTriangle } from "lucide-react";
+import { useMemo } from "react";
+import { Pencil, Trash2, Calendar, Clock, MapPin, AlertTriangle } from "lucide-react";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
 
 export default function ScheduleTable({

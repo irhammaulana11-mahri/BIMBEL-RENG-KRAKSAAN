@@ -1,4 +1,3 @@
-import React from "react";
 import { X, Plus, BookOpen } from "lucide-react";
 
 // API mengirim education_level sebagai objek relasi; ambil nama jenjangnya saja

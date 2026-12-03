@@ -79,7 +79,17 @@ class ApiClient {
 
   /// Unduh berkas privat (butuh token), mis. materi belajar atau bukti transfer.
   Future<http.Response> download(String path) async {
-    final res = await http.get(_uri(path), headers: _headers).timeout(const Duration(seconds: 60));
+    http.Response res;
+    try {
+      res = await http.get(_uri(path), headers: _headers).timeout(const Duration(seconds: 60));
+    } catch (_) {
+      throw ApiException('Tidak dapat terhubung ke server. Periksa koneksi internet.');
+    }
+    if ((res.statusCode == 401 || res.statusCode == 419) && _token != null) {
+      await clearToken();
+      onUnauthorized?.call();
+      throw ApiException('Sesi berakhir. Silakan login kembali.', res.statusCode);
+    }
     if (res.statusCode != 200) throw ApiException('Berkas tidak dapat diunduh (${res.statusCode}).', res.statusCode);
     return res;
   }

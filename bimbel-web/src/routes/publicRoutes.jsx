@@ -3,7 +3,6 @@ import ArticleListPage from "../pages/public/ArticleListPage";
 import ArticleDetailPage from "../pages/public/ArticleDetailPage";
 import ActivityListPage from "../pages/public/ActivityListPage";
 import ActivityDetailPage from "../pages/public/ActivityDetailPage";
-import AboutPage from "../pages/public/AboutPage";
 import LeadRegisterPage from "../pages/public/LeadRegisterPage";
 
 export const publicRoutes = [

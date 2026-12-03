@@ -5,6 +5,7 @@ import { triggerLogout } from "../services/auth/authEvents";
 
 const api = axios.create({
     baseURL: API_BASE_URL,
+    timeout: 20000,
     headers: {Accept: "application/json",},
 });
 
@@ -35,6 +36,10 @@ api.interceptors.response.use(
         // 403 = sesi masih sah tetapi tidak berhak atas data itu: tampilkan pesan, jangan keluarkan pengguna.
         if ([401, 419].includes(status) && error.config?.headers?.Authorization) {
             triggerLogout("expired");
+        } else if (status === 429 && error.response?.data && !error.response.data.message) {
+            error.response.data.message = "Terlalu banyak percobaan. Silakan tunggu sebentar dan coba lagi.";
+        } else if (status >= 500 && error.response?.data && !error.response.data.message) {
+            error.response.data.message = "Terjadi gangguan pada server. Silakan coba beberapa saat lagi.";
         }
         return Promise.reject(error);
     }

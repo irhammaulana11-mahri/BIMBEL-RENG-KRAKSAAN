@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import { useConfirm } from "@/components/ui/confirmation";
@@ -57,9 +57,9 @@ export default function ArticlePage() {
   const publishedCount = articles.filter((item) => item.is_published).length;
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6">
+      
       
       {/* Header Halaman (text-3xl) + Tombol Sejajar */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
@@ -99,6 +99,5 @@ export default function ArticlePage() {
 
       <ArticleModal open={openModal} onClose={() => setOpenModal(false)} data={selected} onSuccess={loadData}/>
     </div>
-  </div>
   );
 }

@@ -1,4 +1,3 @@
-import React from "react";
 import { Eye, Send, Undo2 } from "lucide-react";
 import { TrendBadge } from "@/components/report/ReportCardView";
 import { REPORT_STATUS, formatScore, formatPercent } from "@/services/academic/progressReportService";

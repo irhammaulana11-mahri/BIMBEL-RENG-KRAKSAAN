@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 
 export default function CurriculumFormView({ subject, initialData, onBack, onSubmit, loading }) {

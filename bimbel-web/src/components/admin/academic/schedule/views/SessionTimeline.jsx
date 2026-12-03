@@ -1,5 +1,4 @@
-import React from "react";
-import { Clock, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { groupBySchedule, formatScheduleLabel } from "../../../../utils/schedule.utils";
 import { TablePagination } from "@/components/ui/table";
 

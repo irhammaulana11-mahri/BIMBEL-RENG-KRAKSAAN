@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { X, ImagePlus } from "lucide-react";
 import { createBanner, updateBanner } from "@/services/admin/website/bannerService";

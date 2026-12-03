@@ -1,154 +1,312 @@
 import { useState, useEffect } from "react";
 import { login as loginApi } from "../../services/auth/authService";
 import { redirectByRole } from "../../services/utils/redirectByRole";
+import { getCompanyProfile } from "@/services/public/websiteService";
+import { assetUrl } from "@/config/env";
 import useAuth from "../../hooks/useAuth";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Mail, Lock, LogIn, AlertCircle, CheckCircle2, X } from "lucide-react";
+import { useNavigate, useLocation, Link } from "react-router-dom";
+import {
+  Mail,
+  Lock,
+  LogIn,
+  Eye,
+  EyeOff,
+  ArrowLeft,
+  Loader2,
+  AlertCircle,
+  Sparkles,
+} from "lucide-react";
 
-// Impor reusable komponen & hook
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import { useForceLightTheme } from "../../context/ThemeContext";
 
+const REMEMBERED_EMAIL_KEY = "bimbel_remembered_email";
+
+const SESSION_MESSAGES = {
+  idle: "Sesi berakhir karena tidak ada aktivitas.",
+  expired: "Sesi login telah berakhir. Silakan masuk kembali.",
+  unauthorized: "Anda tidak memiliki hak akses untuk halaman tersebut.",
+};
+
+const ROLES = ["Siswa", "Orang Tua", "Tentor", "Admin"];
+
 export default function LoginPage() {
   useForceLightTheme();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const { toast, showSuccess, showError, hideToast } = useToast();
   const location = useLocation();
   const { login } = useAuth();
-  
+  const { toast, showSuccess, showError, hideToast } = useToast();
+
+  const savedEmail = localStorage.getItem(REMEMBERED_EMAIL_KEY) || "";
+  const [email, setEmail] = useState(savedEmail);
+  const [rememberEmail, setRememberEmail] = useState(Boolean(savedEmail));
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [company, setCompany] = useState(null);
+
+  const sessionNotice = SESSION_MESSAGES[location.state?.reason] || null;
+
+  useEffect(() => {
+    const loadCompany = async () => {
+      try {
+        const res = await getCompanyProfile();
+        setCompany(res.data?.data || null);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    loadCompany();
+  }, []);
 
   const handleLogin = async (e) => {
     e.preventDefault();
     hideToast();
-    
+
     try {
       setLoading(true);
-      const response = await loginApi({email,password});
-      showSuccess("Autentikasi Berhasil! Selamat datang kembali.");      
+      if (rememberEmail && email) {
+        localStorage.setItem(REMEMBERED_EMAIL_KEY, email);
+      } else {
+        localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      }
+
+      const response = await loginApi({ email, password });
+      showSuccess("Autentikasi Berhasil! Selamat datang kembali.");
       const userRole = await login(response.data.token);
 
       // Beri jeda 1.2 detik agar user sempat membaca pesan Toast Sukses
-      setTimeout(() => {redirectByRole(userRole, navigate);}, 1200);
+      setTimeout(() => {
+        redirectByRole(userRole, navigate);
+      }, 1200);
     } catch (err) {
       console.error(err);
-      showError(err.response?.data?.message || "Kombinasi email atau kata sandi Anda salah.");
+      showError(
+        err.response?.data?.message ||
+          "Kombinasi email atau kata sandi Anda salah."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-
-  useEffect(()=>{
-      const reason = location.state?.reason;
-
-      switch(reason){
-          case "idle":
-              showError("Sesi berakhir karena tidak ada aktivitas.");
-              break;
-
-          case "expired":
-              showError("Sesi login telah berakhir. Silakan masuk kembali.");
-              break;
-
-          case "unauthorized":
-              showError("Anda tidak memiliki hak akses.");
-              break;
-      }
-  },[]);
-
-
   return (
     <div className="min-h-screen flex bg-slate-50 relative">
-      
-      {/* 1. TINGGAL RENDER KOMPONEN REUSABLE DISINI */}
       <Toast {...toast} onClose={hideToast} />
 
+      {/* SISI KIRI - BRANDING SIMPEL & ELEGAN */}
+      <div className="hidden lg:flex w-1/2 bg-slate-950 text-white relative p-12 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.28),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(99,102,241,0.22),transparent_45%)] pointer-events-none" />
+        <div className="absolute inset-0 opacity-20 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none" />
 
-      {/* SISI KIRI - ILUSTRASI BRANDING */}
-      <div className="hidden lg:flex w-1/2 bg-gradient-to-br from-blue-600 to-indigo-700 text-white relative p-12 overflow-hidden">
-        <div className="absolute -top-20 -left-20 w-80 h-80 bg-white/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-20 -right-20 w-90 h-90 bg-blue-500/20 rounded-full blur-3xl" />
-        
-        <div className="m-auto max-w-lg text-center space-y-4">
+        <div className="relative z-10 m-auto max-w-md space-y-6">
+          <div className="flex items-center gap-3.5">
+            {company?.logo_url ? (
+              <img
+                src={assetUrl(company.logo_url)}
+                alt={company?.company_name || "Logo Bimbel"}
+                className="h-12 w-12 object-contain rounded-xl bg-white p-1.5 shadow-md"
+              />
+            ) : (
+              <div className="h-12 w-12 rounded-xl bg-blue-600 flex items-center justify-center font-black text-base shadow-md">
+                BRK
+              </div>
+            )}
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-blue-300">
+                <Sparkles className="w-3.5 h-3.5" />
+                Portal Terpadu
+              </span>
+              <h2 className="text-lg font-extrabold tracking-tight">
+                {company?.company_name || "Bimbel Reng Kraksaan"}
+              </h2>
+            </div>
+          </div>
+
           <h1 className="text-4xl font-black tracking-tight leading-tight">
-            Sistem Informasi Akademik & Keuangan Bimbel
+            Satu Pintu untuk{" "}
+            <span className="bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
+              Belajar &amp; Memantau Prestasi
+            </span>
           </h1>
-          <p className="text-blue-100 text-sm font-medium leading-relaxed">
-            Kelola monitoring jadwal mengajar tatap muka, distribusi modul ujian cetak, dan rekap penggajian komparasi operational finansial secara realtime terpusat.
+
+          <p className="text-slate-300 text-sm leading-relaxed">
+            Akses jadwal bimbingan, materi belajar, ujian online, rapor bulanan,
+            dan administrasi dalam satu portal.
           </p>
-          <div className="pt-6">
-            <img
-              src="/images/login-illustration.png"
-              alt="Bimbel Kraksaan Portal Admin"
-              className="w-80 mx-auto drop-shadow-2xl"
-              onError={(e) => { e.target.style.display = 'none'; }}
-            />
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            {ROLES.map((roleLabel) => (
+              <span
+                key={roleLabel}
+                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white/10 border border-white/15 text-slate-200"
+              >
+                {roleLabel}
+              </span>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* SISI KANAN - FORM UTAMA INPUT */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white p-8 md:p-10 rounded-3xl shadow-xl border border-gray-100">
-          
-          <div className="text-center mb-8">
-            <div className="h-14 w-14 bg-blue-50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+      {/* SISI KANAN - FORM UTAMA */}
+      <div className="w-full lg:w-1/2 flex flex-col items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-md mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-500 hover:text-blue-600 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Kembali ke Beranda
+          </Link>
+        </div>
+
+        <div className="w-full max-w-md bg-white p-7 sm:p-10 rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-100">
+          {/* Identitas Mobile */}
+          <div className="flex lg:hidden items-center justify-center gap-2.5 mb-5 pb-5 border-b border-slate-100">
+            {company?.logo_url && (
+              <img
+                src={assetUrl(company.logo_url)}
+                alt={company?.company_name || "Logo"}
+                className="h-9 w-9 object-contain rounded-lg"
+              />
+            )}
+            <span className="font-extrabold text-sm text-slate-900">
+              {company?.company_name || "Bimbel Reng Kraksaan"}
+            </span>
+          </div>
+
+          <div className="text-center mb-6">
+            <div className="h-13 w-13 bg-blue-50 border border-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-3.5">
               <LogIn className="w-6 h-6 text-blue-600" />
             </div>
-            <h2 className="text-2xl font-black text-gray-950">Selamat Datang Kembali</h2>
-            <p className="text-xs text-gray-400 mt-1">Silakan masukkan akun kredensial Anda yang terdaftar resmi</p>
+            <h2 className="text-2xl font-black text-slate-900">
+              Masuk ke Portal
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Gunakan email dan kata sandi akun Bimbel Anda
+            </p>
           </div>
+
+          {sessionNotice && (
+            <div className="mb-5 bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-amber-800">
+              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span className="font-medium leading-relaxed">
+                {sessionNotice}
+              </span>
+            </div>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="text-xs font-bold text-gray-700 uppercase tracking-wide">Alamat Email</label>
+              <label
+                htmlFor="login-email"
+                className="text-xs font-bold text-slate-700 uppercase tracking-wide"
+              >
+                Alamat Email
+              </label>
               <div className="relative mt-1.5">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                   <Mail className="w-4 h-4" />
                 </span>
                 <input
+                  id="login-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-blue-500 font-medium text-gray-800"
+                  className="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-800 transition-all"
                   placeholder="nama@email.com"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 uppercase tracking-wide">Kata Sandi (Password)</label>
+              <label
+                htmlFor="login-password"
+                className="text-xs font-bold text-slate-700 uppercase tracking-wide"
+              >
+                Kata Sandi
+              </label>
               <div className="relative mt-1.5">
-                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                   <Lock className="w-4 h-4" />
                 </span>
                 <input
-                  type="password"
+                  id="login-password"
+                  type={showPassword ? "text" : "password"}
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-blue-500 font-medium text-gray-800"
+                  className="w-full border border-slate-200 rounded-xl pl-10 pr-11 py-3 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-800 transition-all"
                   placeholder="••••••••"
                 />
+                <button
+                  type="button"
+                  aria-label={
+                    showPassword
+                      ? "Sembunyikan kata sandi"
+                      : "Tampilkan kata sandi"
+                  }
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600 transition-colors"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
               </div>
             </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={rememberEmail}
+                onChange={(e) => setRememberEmail(e.target.checked)}
+                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+              />
+              Ingat email saya
+            </label>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-sm flex items-center justify-center gap-2 mt-2"
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md shadow-blue-600/20 flex items-center justify-center gap-2"
             >
-              {loading ? "Menautkan Kredensial..." : "Masuk ke Sistem"}
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Memproses Masuk...
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  Masuk ke Portal
+                </>
+              )}
             </button>
           </form>
+
+          <div className="mt-6 pt-5 border-t border-slate-100 text-center space-y-1.5">
+            <p className="text-xs text-slate-500">
+              Lupa kata sandi? Hubungi Admin Bimbel Reng Kraksaan.
+            </p>
+            <p className="text-xs text-slate-500">
+              Calon siswa baru?{" "}
+              <Link
+                to="/register"
+                className="font-bold text-blue-600 hover:underline"
+              >
+                Daftar Program Bimbel
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
-
     </div>
   );
 }

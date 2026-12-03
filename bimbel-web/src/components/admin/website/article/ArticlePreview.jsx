@@ -1,4 +1,3 @@
-import React from "react";
 import { Calendar, User } from "lucide-react";
 
 export default function ArticlePreview({ form }) {

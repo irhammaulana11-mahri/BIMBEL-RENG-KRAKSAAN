@@ -1,5 +1,4 @@
-import React from "react";
-import { Clock, Users, ShieldAlert, CheckCircle2, Globe, Home, Building2, CalendarDays } from "lucide-react";
+import { Clock, ShieldAlert, CheckCircle2, Globe, Home, Building2, CalendarDays } from "lucide-react";
 
 export default function AttendanceSessionGrid({ data, onSelectSession }) {
   const renderLocationIcon = (type) => {

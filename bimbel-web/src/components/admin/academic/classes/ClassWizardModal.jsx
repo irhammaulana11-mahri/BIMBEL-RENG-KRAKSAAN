@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, Check, ChevronRight, ChevronLeft, Save } from "lucide-react";
 import StepPackage from "./steps/StepPackage";
 import StepSubjects from "./steps/StepSubjects";

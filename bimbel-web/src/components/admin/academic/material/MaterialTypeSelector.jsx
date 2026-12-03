@@ -1,4 +1,3 @@
-import React from "react";
 import { ArrowLeft } from "lucide-react";
 import { MATERIAL_TYPES } from "../../../../components/constants/material.constants";
 

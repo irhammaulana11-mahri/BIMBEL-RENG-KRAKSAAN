@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, BookOpen, FileText, MessageCircle, RefreshCw, ArrowLeft, Search } from "lucide-react";
 import { getSessionReferenceData } from "../../services/tentor/scheduleService";
 import Toast from "../ui/Toast";
@@ -48,7 +48,7 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
       if (res.data.data.curriculums.length > 0) {
         setSelectedCurriculumId(res.data.data.curriculums[0].id);
       }
-    } catch (error) {
+    } catch (_error) {
       showError("Gagal memuat data referensi.");
     } finally {
       setLoadingRef(false);

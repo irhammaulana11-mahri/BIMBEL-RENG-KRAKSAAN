@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import LocationPicker from "../../components/ui/LocationPicker";
-import { User, GraduationCap, Phone, Mail, Plus, Package, MapPin, Briefcase, KeyRound, Pencil, X, School } from "lucide-react";
+import { GraduationCap, Phone, Mail, Plus, Package, MapPin, Briefcase, KeyRound, Pencil, X, School } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
@@ -52,7 +52,24 @@ export default function ParentProfilePage() {
     },
   });
 
-  if (!profile) return <div className="p-12 text-center text-sm font-bold text-gray-400">Memuat profil...</div>;
+  if (!profile) {
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-14 w-64 rounded-xl bg-slate-100" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="h-72 rounded-2xl bg-slate-100" />
+          <div className="lg:col-span-2 h-72 rounded-2xl bg-slate-100" />
+        </div>
+      </div>
+    );
+  }
+
+  const parentInitials = (profile.full_name || "O")
+    .split(" ")
+    .map((w) => w.charAt(0))
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
@@ -67,7 +84,7 @@ export default function ParentProfilePage() {
         {/* Data orang tua */}
         <div className="bg-white rounded-2xl border border-gray-200 shadow-xs p-6 space-y-4">
           <div className="flex flex-col items-center text-center pb-4 border-b border-gray-100">
-            <div className="w-20 h-20 rounded-full bg-blue-50 border-2 border-blue-500/20 flex items-center justify-center text-blue-600 mb-3"><User size={40} className="stroke-[1.5]" /></div>
+            <div className="w-20 h-20 rounded-full bg-blue-50 border-2 border-blue-500/20 flex items-center justify-center text-blue-600 mb-3 font-black text-2xl">{parentInitials}</div>
             <h3 className="text-lg font-black text-gray-950 tracking-tight capitalize">{profile.full_name}</h3>
             <span className="px-2.5 py-0.5 bg-blue-50 text-blue-600 rounded-lg text-[10px] font-bold tracking-wider uppercase mt-1">{profile.relationship || "Wali Murid"}</span>
           </div>

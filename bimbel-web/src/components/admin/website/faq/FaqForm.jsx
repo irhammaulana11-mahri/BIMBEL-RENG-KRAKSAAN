@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function FaqForm({ form, setForm }) {
   return (
     <div className="space-y-4">

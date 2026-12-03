@@ -1,10 +1,8 @@
-import React from "react";
 import { 
   LayoutDashboard, Users, GraduationCap, BookOpen, NotebookPen, 
   School, CalendarDays, BookCheck, UserPlus, ClipboardList, 
   Building2, Image, Package, Calendar, FileText, MessageSquare, HelpCircle, Shield, 
   LocateFixed,
-  CircleSlash2Icon,
   Building,
   ArrowRightLeft,
   MapPinned,

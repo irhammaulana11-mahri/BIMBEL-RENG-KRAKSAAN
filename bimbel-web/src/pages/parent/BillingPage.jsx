@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { FileText, CheckCircle, Clock, Upload, AlertTriangle, X, Hourglass, Eye, FileDown, Wallet, Receipt } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
@@ -20,6 +21,7 @@ export default function ParentBillingPage() {
   const [paying, setPaying] = useState(null);
   const [detailId, setDetailId] = useState(null);
   const [downloading, setDownloading] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
   const downloadPdf = async (inv) => {
     setDownloading(inv.id);
@@ -56,15 +58,21 @@ export default function ParentBillingPage() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Tagihan & Pembayaran</h1>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Tagihan &amp; Pembayaran</h1>
           <p className="text-gray-500 mt-1">Lihat tagihan bimbel anak dan kirim bukti transfer untuk diverifikasi Admin.</p>
         </div>
-        {children.length > 1 && (
-          <select value={childFilter} onChange={e => setChildFilter(e.target.value)} className="rounded-xl border px-3 py-2.5 text-sm bg-white">
-            <option value="">Semua anak</option>
-            {children.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex bg-slate-100 p-1 rounded-xl">
+            <span className="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-bold">Tagihan</span>
+            <Link to="/parent/finance" className="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors">Riwayat Bayar</Link>
+          </div>
+          {children.length > 1 && (
+            <select value={childFilter} onChange={e => setChildFilter(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white">
+              <option value="">Semua anak</option>
+              {children.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -73,13 +81,41 @@ export default function ParentBillingPage() {
         <PremiumStatCard title="Lewat Jatuh Tempo" value={summary.overdue_count ?? 0} desc={summary.overdue_count > 0 ? "Segera lakukan pembayaran" : "Tidak ada tunggakan"} icon={AlertTriangle} colorClass={summary.overdue_count > 0 ? "text-amber-700" : "text-green-700"} />
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {[
+          { key: "ALL", label: "Semua Tagihan" },
+          { key: "OPEN", label: "Belum Lunas" },
+          { key: "PAID", label: "Lunas" },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setStatusFilter(tab.key)}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+              statusFilter === tab.key
+                ? "bg-blue-600 text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {loading ? (
-        <p className="p-10 text-center text-sm text-gray-400">Memuat tagihan...</p>
-      ) : invoices.length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-sm text-gray-400">Belum ada tagihan.</div>
+        <div className="space-y-4 animate-pulse">
+          {[...Array(3)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-slate-100" />)}
+        </div>
+      ) : invoices.filter((inv) => statusFilter === "ALL" ? true : statusFilter === "PAID" ? inv.status === "PAID" : ["UNPAID", "PARTIAL"].includes(inv.status)).length === 0 ? (
+        <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-sm text-gray-400">
+          <Receipt className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+          Tidak ada tagihan pada kategori ini.
+        </div>
       ) : (
         <div className="space-y-4">
-          {invoices.map(inv => {
+          {invoices
+            .filter((inv) => statusFilter === "ALL" ? true : statusFilter === "PAID" ? inv.status === "PAID" : ["UNPAID", "PARTIAL"].includes(inv.status))
+            .map(inv => {
             const isOpen = ["UNPAID", "PARTIAL"].includes(inv.status);
             const last = lastPayment(inv);
             return (

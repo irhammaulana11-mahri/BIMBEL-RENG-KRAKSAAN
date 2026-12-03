@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Save, Lock, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
@@ -75,9 +75,14 @@ export default function TentorProgressNotePage() {
       </div>
 
       {loading ? (
-        <p className="p-12 text-center text-sm font-bold text-gray-400">Memuat...</p>
+        <div className="space-y-4 animate-pulse">
+          {[...Array(3)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
+        </div>
       ) : groups.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">Tidak ada kelas atau mapel yang Anda ajar pada {periodLabel || "periode ini"}.</div>
+        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
+          <BookOpen className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+          Tidak ada kelas atau mapel yang Anda ajar pada {periodLabel || "periode ini"}.
+        </div>
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {

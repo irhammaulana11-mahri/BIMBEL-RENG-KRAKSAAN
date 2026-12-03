@@ -1,4 +1,3 @@
-import React from "react";
 import { Pencil, Trash2, HelpCircle } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";

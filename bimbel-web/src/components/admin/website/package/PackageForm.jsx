@@ -1,4 +1,3 @@
-import React from "react";
 import PackagePreview from "./PackagePreview";
 import { PACKAGE_CLASS_TYPES } from "./packageTypes";
 

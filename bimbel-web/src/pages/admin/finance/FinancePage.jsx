@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Wallet, Users, ShieldCheck, Scale } from "lucide-react";
 import InvoiceTab from "../../../components/admin/finance/InvoiceTab";
 import PaymentTab from "../../../components/admin/finance/PaymentTab";
@@ -24,9 +24,8 @@ export default function FinancePage() {
   const notify = (message, type = "success") => (type === "error" ? showError(message) : showSuccess(message));
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6">
 
         {/* Header Title */}
         <div className="mb-6">
@@ -78,7 +77,6 @@ export default function FinancePage() {
             {activeTab === "rules" && <FeeRuleTab onNotify={notify} />}
           </div>
         </div>
-      </div>
     </div>
   );
 }

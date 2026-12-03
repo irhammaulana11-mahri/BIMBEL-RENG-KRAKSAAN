@@ -1,4 +1,4 @@
-import React, {useMemo} from "react";
+import {useMemo} from "react";
 import { Eye,Trash2,MessageCircle,UserPlus,CheckCircle, } from "lucide-react";
 import LeadStatusBadge from "./LeadStatusBadge";
 import { TableLoading,TableEmpty,TablePagination, } from "@/components/ui/table";

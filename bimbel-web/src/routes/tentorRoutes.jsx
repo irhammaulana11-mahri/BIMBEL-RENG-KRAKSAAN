@@ -1,22 +1,13 @@
-import TentorDashboard from "../pages/tentor/DashboardTentor";
-import TentorSchedulePage from "../pages/tentor/TentorSchedulePage";
-import TentorStudentPage from "../pages/tentor/TentorStudentPage";
-import TentorAttendancePage from "../pages/tentor/TentorAttendancePage";
-import TentorEvaluationPage from "../pages/tentor/TentorEvaluationPage";
-import TentorProfilePage from "../pages/tentor/TentorProfilePage";
-import TentorSessionWorkspacePage from "../components/tentor/TentorSessionWorkspacePage";
-import TentorHonorPage from "../pages/tentor/TentorHonorPage";
-import TentorProgressNotePage from "../pages/tentor/TentorProgressNotePage";
+import { lazyElement } from "./lazyRoute";
 
 export const tentorRoutes = [
-    {path:"dashboard",element:<TentorDashboard/>},
-    {path:"schedules", element:<TentorSchedulePage/>},
-    {path: "sessions",children: [{path:":id/workspace",element: <TentorSessionWorkspacePage />}]},
-    {path:"students", element:<TentorStudentPage/>},
-    {path:"attendances", element:<TentorAttendancePage/>},
-    {path:"evaluations", element:<TentorEvaluationPage/>},
-    {path:"honor", element:<TentorHonorPage/>},
-    {path:"progress", element:<TentorProgressNotePage/>},
-    {path:"profile", element:<TentorProfilePage/>},
-    
+  { path: "dashboard", element: lazyElement(() => import("../pages/tentor/DashboardTentor")) },
+  { path: "schedules", element: lazyElement(() => import("../pages/tentor/TentorSchedulePage")) },
+  { path: "sessions", children: [{ path: ":id/workspace", element: lazyElement(() => import("../components/tentor/TentorSessionWorkspacePage")) }] },
+  { path: "students", element: lazyElement(() => import("../pages/tentor/TentorStudentPage")) },
+  { path: "attendances", element: lazyElement(() => import("../pages/tentor/TentorAttendancePage")) },
+  { path: "evaluations", element: lazyElement(() => import("../pages/tentor/TentorEvaluationPage")) },
+  { path: "honor", element: lazyElement(() => import("../pages/tentor/TentorHonorPage")) },
+  { path: "progress", element: lazyElement(() => import("../pages/tentor/TentorProgressNotePage")) },
+  { path: "profile", element: lazyElement(() => import("../pages/tentor/TentorProfilePage")) },
 ];

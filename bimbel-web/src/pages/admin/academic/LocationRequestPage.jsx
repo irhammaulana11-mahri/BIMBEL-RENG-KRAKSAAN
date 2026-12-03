@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, Check, X, MapPin, ExternalLink } from "lucide-react";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
@@ -41,9 +41,8 @@ export default function LocationRequestPage() {
   useEffect(() => { setLoading(true); load(); }, [status]);
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6 space-y-6">
         <div>
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Pengajuan Lokasi Les Sementara</h1>
           <p className="text-gray-500">Usulan tempat les lain untuk satu sesi dari orang tua dan tentor. Setelah disetujui, tentor wajib absen GPS di titik tersebut (toleransi 100 m).</p>
@@ -66,7 +65,9 @@ export default function LocationRequestPage() {
         </div>
 
         {loading ? (
-          <p className="text-center py-8 text-gray-400">Memuat pengajuan...</p>
+          <div className="space-y-3 animate-pulse">
+            {[...Array(3)].map((_, i) => <div key={i} className="h-24 rounded-2xl bg-slate-100" />)}
+          </div>
         ) : items.length === 0 ? (
           <div className="border border-gray-200 rounded-2xl p-8 text-center text-gray-400">Tidak ada pengajuan.</div>
         ) : (
@@ -106,7 +107,6 @@ export default function LocationRequestPage() {
             ))}
           </div>
         )}
-      </div>
 
       <DecisionModal decision={decision} onClose={() => setDecision(null)} onDone={(m) => { setDecision(null); showSuccess(m); load(); }} />
     </div>

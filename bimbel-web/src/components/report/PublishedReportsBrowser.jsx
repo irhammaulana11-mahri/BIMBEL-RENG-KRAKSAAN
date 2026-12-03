@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { X, ChevronRight, CalendarDays } from "lucide-react";
 import ReportCardView, { TrendBadge, PredicateBadge } from "./ReportCardView";
 import SemesterDetailModal from "@/components/admin/academic/rapor/SemesterDetailModal";

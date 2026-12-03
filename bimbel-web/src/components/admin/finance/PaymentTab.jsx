@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, Paperclip } from "lucide-react";
 import VerificationModal from "./VerificationModal";
 import { getPayments, paymentBadge } from "@/services/finance/financeService";

@@ -1,7 +1,6 @@
-import React from "react";
-import { Users, MapPin, Video, CheckCircle2 } from "lucide-react";
+import { MapPin, Video, CheckCircle2 } from "lucide-react";
 import { DAY_MAP } from "@/components/constants/schedule.constants";
-import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
+import { TablePagination } from "@/components/ui/table";
 
 // 🟢 Tambahkan onPageChange di dalam destructured props
 export default function SessionTable({ data, dataSource, onSelectSession, pagination = null, onPageChange }) {

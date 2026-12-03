@@ -1,4 +1,4 @@
-import { format, isValid, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { id } from "date-fns/locale";
 import { DAY_MAP } from "@/components/constants/schedule.constants";
 
@@ -25,7 +25,7 @@ export const formatScheduleLabel = (item) => {
                 "dd MMMM yyyy",
                 { locale: id }
             )}`;
-        } catch (e) {
+        } catch (_e) {
             // Fallback aman jika parsing tanggal gagal
             return getDayName(item.day_of_week);
         }

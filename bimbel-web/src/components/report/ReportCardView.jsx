@@ -1,4 +1,3 @@
-import React from "react";
 import { CheckCircle, TrendingUp, TrendingDown, Minus, MessageSquare, BookOpen, ClipboardList } from "lucide-react";
 import { formatScore, formatPercent, scorePredicate } from "@/services/academic/progressReportService";
 import RecommendationView from "./RecommendationView";

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Globe, Home, Building2, AlertTriangle } from "lucide-react";
 import { DAYS_LIST, STANDARD_TIME_SLOTS } from "../../../../components/constants/schedule.constants";
 

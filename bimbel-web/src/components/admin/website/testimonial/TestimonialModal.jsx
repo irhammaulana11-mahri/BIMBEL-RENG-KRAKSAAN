@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { X, MessageSquarePlus } from "lucide-react";
 import TestimonialForm from "./TestimonialForm";

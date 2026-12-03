@@ -1,4 +1,3 @@
-import React from "react";
 import { Sparkles, Star, Sprout, BookOpen, Home, Brain } from "lucide-react";
 
 // Bagian rekomendasi perkembangan pada rapor (disusun AI, ditinjau Admin)

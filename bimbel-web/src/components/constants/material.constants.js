@@ -1,4 +1,4 @@
-import { FileText, Video, Link, Presentation, Image, HelpCircle } from "lucide-react";
+import { FileText, Video, Link, Presentation, Image } from "lucide-react";
 
 export const MATERIAL_TYPES = {
   DOCUMENT: {

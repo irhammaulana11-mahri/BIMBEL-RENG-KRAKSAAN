@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ShieldAlert, Lock, ArrowLeft, EyeOff } from "lucide-react";
 import { fetchMaterialFile } from "@/services/academic/materialService";

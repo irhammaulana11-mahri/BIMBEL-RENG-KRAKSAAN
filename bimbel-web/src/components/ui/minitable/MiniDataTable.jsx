@@ -1,4 +1,3 @@
-import React from "react";
 import { LoaderCircle, ChevronLeft, ChevronRight } from "lucide-react";
 
 export default function MiniDataTable({

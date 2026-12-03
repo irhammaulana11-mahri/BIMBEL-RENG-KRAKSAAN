@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { X, Calendar, Clock, LogIn, LogOut, Navigation2, AlertTriangle, Hourglass, Pencil, Check, Lock } from "lucide-react";
 import { saveTentorAttendance } from "@/services/academic/attendanceService";
 import { mapsLink } from "@/utils/geo";

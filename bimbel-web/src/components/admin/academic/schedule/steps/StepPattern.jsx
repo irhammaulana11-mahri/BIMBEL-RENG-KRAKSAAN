@@ -1,5 +1,4 @@
-import React from "react";
-import { Clock,AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 export default function StepPattern({ formData, setFormData, conflictError, setConflictError }) {
   const updatePattern = (index, field, value) => {

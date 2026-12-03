@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Search, Users, BookOpen } from "lucide-react";
 
 export default function StepClass({ formData, setFormData, classList }) {

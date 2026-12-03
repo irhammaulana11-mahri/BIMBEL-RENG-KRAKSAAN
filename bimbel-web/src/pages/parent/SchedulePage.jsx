@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Calendar, Clock, User, ArrowRightLeft, AlertCircle, Video, MapPin, MapPinned, X } from "lucide-react";
 import LocationChangeModal from "../../components/shared/LocationChangeModal";
 import Toast from "../../components/ui/Toast";
@@ -109,9 +109,8 @@ export default function ParentSchedulePage() {
   });
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
+    <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-black text-gray-950 tracking-tight">Jadwal Belajar</h1>
@@ -120,7 +119,7 @@ export default function ParentSchedulePage() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex bg-gray-100 p-1 rounded-xl">
               {RANGES.map((r) => (
-                <button key={r.value} onClick={() => setRange(r.value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${range === r.value ? "bg-white text-blue-600 shadow-xs" : "text-gray-500"}`}>{r.label}</button>
+                <button key={r.value} onClick={() => setRange(r.value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${range === r.value ? "bg-white text-blue-600 shadow-xs" : "text-gray-500 hover:text-gray-700"}`}>{r.label}</button>
               ))}
             </div>
             {range === "month" && <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white" />}
@@ -134,14 +133,19 @@ export default function ParentSchedulePage() {
         </div>
 
         {loading ? (
-          <p className="text-center py-8 text-gray-400 font-medium">Memuat jadwal...</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
+            {[...Array(4)].map((_, i) => <div key={i} className="h-44 rounded-2xl bg-slate-100" />)}
+          </div>
         ) : grouped.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 italic">Tidak ada sesi pada rentang ini.</div>
+          <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-gray-400 text-sm">
+            <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+            Tidak ada sesi pada rentang ini.
+          </div>
         ) : (
           <div className="space-y-5">
             {grouped.map(([date, items]) => (
               <div key={date}>
-                <p className="text-sm font-black text-gray-700 mb-2 flex items-center gap-2"><Calendar size={16} className="text-gray-400" /> {formatSessionDate(date)}</p>
+                <p className="text-sm font-black text-gray-700 mb-2.5 flex items-center gap-2"><Calendar size={16} className="text-blue-500" /> {formatSessionDate(date)}</p>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {items.map((s) => <SessionCard key={s.id} session={s} onRequest={() => setRequesting(s)} onRequestLocation={() => setLocating(s)} onCancelLocation={() => handleCancelLocation(s)} />)}
                 </div>
@@ -150,7 +154,7 @@ export default function ParentSchedulePage() {
           </div>
         )}
 
-        <div className="border border-gray-200 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 font-black text-gray-900">Riwayat Pengajuan Pindah Jadwal</div>
           {requests.length === 0 ? (
             <p className="p-6 text-center text-sm text-gray-400">Belum ada pengajuan.</p>
@@ -175,14 +179,13 @@ export default function ParentSchedulePage() {
             </div>
           )}
         </div>
-      </div>
 
       <RescheduleModal
         session={requesting}
         onClose={() => setRequesting(null)}
         onDone={(message) => { setRequesting(null); showSuccess(message); load(); }}
       />
-      <div className="px-6 pb-6"><LocationRequestList requests={locationRequests} onCancel={(r) => handleCancelLocation({ subject_name: r.session?.subject_name, my_location_request: r })} /></div>
+      <LocationRequestList requests={locationRequests} onCancel={(r) => handleCancelLocation({ subject_name: r.session?.subject_name, my_location_request: r })} />
       <LocationChangeModal open={!!locating} session={locating} onClose={() => setLocating(null)} onSubmit={submitLocation} />
       <ConfirmationModal open={confirm.open} title={confirm.title} message={confirm.message} variant={confirm.variant} onConfirm={confirm.onConfirm} onClose={() => setConfirm({ open: false })} />
     </div>
@@ -193,8 +196,14 @@ function SessionCard({ session, onRequest, onRequestLocation, onCancelLocation }
   const pending = session.my_request?.status === "PENDING";
   const locationRequest = session.my_location_request;
 
+  const accentBorder = {
+    DONE: "border-l-4 border-l-emerald-500",
+    ONGOING: "border-l-4 border-l-amber-500",
+    CANCELLED: "border-l-4 border-l-rose-400",
+  }[session.status] || "border-l-4 border-l-blue-500";
+
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs flex flex-col justify-between">
+    <div className={`bg-white rounded-2xl border border-gray-200 ${accentBorder} p-5 shadow-xs flex flex-col justify-between`}>
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-bold uppercase">{session.subject_name}</span>

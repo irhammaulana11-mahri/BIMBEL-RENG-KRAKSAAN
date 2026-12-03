@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Landmark } from "lucide-react";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { todayDate } from "@/utils/format";

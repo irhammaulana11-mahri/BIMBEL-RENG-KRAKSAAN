@@ -1,4 +1,3 @@
-import React from "react";
 import { assetUrl } from "@/config/env";
 import DatePicker from "react-datepicker";
 import { UploadCloud } from "lucide-react";

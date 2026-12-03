@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import StudentAttendanceTab from "../../../components/admin/academic/attendance/StudentAttendanceTab";
 import TentorAttendanceTab from "../../../components/admin/academic/attendance/TentorAttendanceTab";
 import AttendanceCorrectionTab from "../../../components/admin/academic/attendance/AttendanceCorrectionTab";
@@ -7,7 +7,7 @@ export default function AttendancePage() {
   const [activeTab, setActiveTab] = useState("siswa");
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow min-h-screen">
+    <div className="page-card min-h-screen animate-in fade-in duration-300">
       <div className="mb-6">
         <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Absensi</h1>
         <p className="text-sm text-gray-500 mt-1">Monitor kehadiran siswa & tentor berdasarkan sesi KBM aktual.</p>

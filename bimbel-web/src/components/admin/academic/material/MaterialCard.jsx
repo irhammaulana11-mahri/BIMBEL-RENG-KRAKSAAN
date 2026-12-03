@@ -1,4 +1,3 @@
-import React from "react";
 import { Eye, Pencil, Trash2, Clock, ExternalLink, Play } from "lucide-react";
 import { MATERIAL_TYPES } from "../../../../components/constants/material.constants";
 import { openMaterialProtectedPreview } from "../../../../services/academic/materialService";

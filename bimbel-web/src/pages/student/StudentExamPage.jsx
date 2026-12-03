@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlayCircle, Clock, CalendarClock, Award, Hourglass, FileText } from "lucide-react";
 import Toast from "@/components/ui/Toast";
@@ -41,7 +41,18 @@ export default function StudentExamPage() {
     }
   };
 
-  if (loading) return <div className="p-12 text-center text-sm font-bold text-gray-400 animate-pulse">Memuat ujian...</div>;
+  if (loading) {
+    return (
+      <div className="page-card space-y-6 animate-pulse">
+        <div className="h-14 w-56 rounded-xl bg-slate-100" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="h-44 rounded-2xl bg-slate-100" />
+          <div className="h-44 rounded-2xl bg-slate-100" />
+        </div>
+        <div className="h-48 rounded-2xl bg-slate-100" />
+      </div>
+    );
+  }
 
   return (
     <div className="page-card space-y-8 animate-in fade-in">
@@ -64,7 +75,7 @@ export default function StudentExamPage() {
             {data.available.map(item => {
               const key = item.exam_id + (item.session_activity_id || "");
               return (
-                <div key={key} className="bg-white border-2 border-indigo-100 rounded-2xl p-5 flex flex-col">
+                <div key={key} className="bg-white border-2 border-indigo-100 hover:border-indigo-300 hover:shadow-md transition-all rounded-2xl p-5 flex flex-col">
                   <div className="flex items-center gap-2 mb-2">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-black uppercase ${item.mode === "SESSION" ? "bg-emerald-100 text-emerald-700" : "bg-blue-100 text-blue-700"}`}>
                       {item.mode === "SESSION" ? "Sesi KBM" : "Terjadwal"}

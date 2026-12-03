@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Search, User, Users, CheckCircle2, TrendingUp } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Search, Users, CheckCircle2, TrendingUp } from "lucide-react";
 import { getTentorStudents } from "@/services/tentor/profileService";
 import { formatScore, formatPercent } from "@/services/academic/progressReportService";
 import { PredicateBadge } from "@/components/report/ReportCardView";
@@ -85,7 +85,9 @@ export default function TentorStudentPage() {
               <tr key={`${st.class_id}-${st.student_id}`} className="hover:bg-slate-50">
                 <td className="p-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center"><User size={14} /></div>
+                    <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-black text-xs shrink-0">
+                      {(st.name || "S").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()}
+                    </div>
                     <div>
                       <p className="font-bold text-gray-900">{st.name}</p>
                       <p className="font-mono text-[11px] text-gray-400">{st.nis}{st.school_name && ` • ${st.school_name}`}{st.grade && ` • kelas ${st.grade}`}</p>

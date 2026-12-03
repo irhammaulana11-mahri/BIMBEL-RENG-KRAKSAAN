@@ -1,9 +1,8 @@
-import React from "react";
 import { Star, UploadCloud } from "lucide-react";
 import TestimonialPreview from "./TestimonialPreview";
 
 export default function TestimonialForm({ form, setForm, handleImage, preview, testimonialFile }) {
-  const handleChange = (e) => {
+  const _handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({
       ...prev,

@@ -6,10 +6,9 @@ import ClassPreview from "../../../components/admin/academic/classes/ClassPrevie
 import ClassWizardModal from "../../../components/admin/academic/classes/ClassWizardModal";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
-import { useConfirm } from "@/components/ui/confirmation";
 import useDebounce from "@/hooks/useDebounce";
 import { 
-  getClasses, getClass, updateClass, createClass, syncClassStudents, getClassSummary,
+  getClasses, updateClass, createClass, syncClassStudents, getClassSummary,
   toggleClassStatus, updateClassProgressStatus, duplicateClass, updateClassSubjects,updateClassTentors
 } from "../../../services/academic/classService";
 import { DEFAULT_CLASS_FILTER } from "../../../components/constants/class.constants";
@@ -30,7 +29,6 @@ export default function ClassPage() {
   const [previewClass, setPreviewClass] = useState(null);
   
   const { toast, showSuccess, showError, hideToast } = useToast();
-  const confirm = useConfirm();
   const [filters, setFilters] = useState(DEFAULT_CLASS_FILTER);
   const keyword = useDebounce(filters.keyword, 500);
   
@@ -71,7 +69,7 @@ export default function ClassPage() {
         lastPage: meta.last_page,
         perPage: meta.per_page,
       }));
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal Memuat Data Classes.");
     } finally {
       setLoading(false);
@@ -115,7 +113,7 @@ export default function ClassPage() {
       await toggleClassStatus(item.id);
       showSuccess("Status keaktifan kelas berhasil diubah.");
       await handleRefreshAll();
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal mengubah status keaktifan kelas.");
     }
   };
@@ -125,7 +123,7 @@ export default function ClassPage() {
       await duplicateClass(item.id);
       showSuccess(`Kelas "${item.name}" berhasil diduplikasi.`);
       await handleRefreshAll();
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal menduplikasi kelas.");
     }
   };
@@ -135,7 +133,7 @@ export default function ClassPage() {
       await updateClassProgressStatus(item.id, status);
       showSuccess(`Status progress kelas diubah menjadi ${status}.`);
       await handleRefreshAll();
-    } catch (err) {
+    } catch (_err) {
       showError("Gagal mengubah progress status.");
     }
   };
@@ -220,8 +218,8 @@ export default function ClassPage() {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow">
-      <div className="p-6">
+    <div className="page-card animate-in fade-in duration-300">
+      
         <Toast {...toast} onClose={hideToast} />
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
@@ -330,6 +328,5 @@ export default function ClassPage() {
           loading={loading}
         />
       </div>
-    </div>
   );
 }

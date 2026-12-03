@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Search, Calendar, Users, CheckCircle2, AlertCircle, Clock, CalendarDays } from "lucide-react";
 import StudentAttendanceModal from "./StudentAttendanceModal";
 import PremiumStatCard from "@/components/ui/StatCard";

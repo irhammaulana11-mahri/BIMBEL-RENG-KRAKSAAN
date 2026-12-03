@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, Save, RefreshCw } from "lucide-react";
 import { generateRecommendation, saveRecommendation } from "@/services/academic/progressReportService";
 import { RECOMMENDATION_SECTIONS } from "@/components/report/RecommendationView";

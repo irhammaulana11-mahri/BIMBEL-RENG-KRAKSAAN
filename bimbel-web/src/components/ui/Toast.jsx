@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { AlertCircle, CheckCircle2, X } from "lucide-react";
 
 export default function Toast({ show, message, type, onClose, duration = 5000 }) {

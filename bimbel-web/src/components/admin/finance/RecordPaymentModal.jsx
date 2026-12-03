@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Banknote } from "lucide-react";
 import { getInvoices, recordPayment } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
