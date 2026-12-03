@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\UpdatePasswordRequest;
 use App\Models\Admin\User;
+use App\Services\Account\IssuedCredentialService;
 use App\Services\Account\PasswordService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -61,6 +62,11 @@ class AuthController extends Controller
                 'success' => false,
                 'message' => 'Akun Anda sedang tidak aktif. Hubungi admin lembaga.'
             ],401);
+        }
+
+        // Gagal menghapus tidak boleh menghalangi login
+        if ($user->role?->role_name === 'siswa') {
+            rescue(fn() => app(IssuedCredentialService::class)->forget($user));
         }
 
         $minutes = (int) config('sanctum.expiration');

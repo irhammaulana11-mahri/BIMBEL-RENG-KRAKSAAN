@@ -23,7 +23,7 @@ class PaymentService {
     public const PROOF_DISK = 'local';
     public const PROOF_FOLDER = 'payment-proofs';
 
-    public function __construct(protected InvoiceService $invoiceService, protected FinanceAudit $audit) {}
+    public function __construct(protected InvoiceService $invoiceService, protected FinanceAudit $audit, protected PaymentNotifier $notifier) {}
 
     /**
      * Admin mencatat pembayaran (langsung terkonfirmasi).
@@ -85,6 +85,7 @@ class PaymentService {
                     'submitted_by'    => Auth::id(),
                 ], [['invoice_id' => $locked->id, 'amount' => $data['amount']]]);
                 $this->audit->record($payment, 'SUBMITTED', meta: ['invoice_id' => $locked->id]);
+                $this->notifier->proofSubmitted($payment);
 
                 return $payment;
             });
@@ -114,6 +115,7 @@ class PaymentService {
 
             foreach ($invoices as $invoice) $this->invoiceService->recalculate($invoice);
             $this->audit->record($payment, 'APPROVED', $before);
+            $this->notifier->approved($payment);
 
             return $payment->refresh();
         });
@@ -133,6 +135,7 @@ class PaymentService {
             $invoices = $this->lockInvoices($payment->student_id, $payment->details()->pluck('invoice_id')->all());
             foreach ($invoices as $invoice) $this->invoiceService->recalculate($invoice);
             $this->audit->record($payment, 'REJECTED', $before, $reason);
+            $this->notifier->rejected($payment);
 
             return $payment->refresh();
         });

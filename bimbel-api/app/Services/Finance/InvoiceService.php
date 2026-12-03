@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
  */
 class InvoiceService {
 
-    public function __construct(protected FeeRuleEngine $engine, protected FinanceAudit $audit) {}
+    public function __construct(protected FeeRuleEngine $engine, protected FinanceAudit $audit, protected PaymentNotifier $notifier) {}
 
     /**
      * Hitung tagihan bulanan tanpa menyimpan (pratinjau untuk diperiksa Admin).
@@ -63,7 +63,7 @@ class InvoiceService {
                 if ($r['existing']) { $skipped++; continue; }
                 if (empty($r['items'])) { $empty[] = "{$r['student']->full_name} ({$r['class']->name})"; continue; }
 
-                $this->createInvoice([
+                $invoice = $this->createInvoice([
                     'student_id'   => $r['student']->id,
                     'class_id'     => $r['class']->id,
                     'package_id'   => $r['class']->package_id,
@@ -72,6 +72,7 @@ class InvoiceService {
                     'due_date'     => $dueDate,
                     'items'        => $r['items'],
                 ]);
+                $this->notifier->invoiceIssued($invoice);
                 $created++;
             }
         });
@@ -130,7 +131,12 @@ class InvoiceService {
             throw ValidationException::withMessages(['student_id' => ['Siswa bukan peserta kelas tersebut.']]);
         }
 
-        return DB::transaction(fn() => $this->createInvoice(array_merge($data, ['package_id' => $class->package_id])));
+        return DB::transaction(function () use ($data, $class) {
+            $invoice = $this->createInvoice(array_merge($data, ['package_id' => $class->package_id]));
+            $this->notifier->invoiceIssued($invoice);
+
+            return $invoice;
+        });
     }
 
     public function cancel(Invoice $invoice, string $reason): Invoice {

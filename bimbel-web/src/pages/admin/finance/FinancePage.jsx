@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Wallet, Users, ShieldCheck, Scale } from "lucide-react";
 import InvoiceTab from "../../../components/admin/finance/InvoiceTab";
 import PaymentTab from "../../../components/admin/finance/PaymentTab";
@@ -17,7 +18,11 @@ const TABS = [
 ];
 
 export default function FinancePage() {
-  const [activeTab, setActiveTab] = useState("invoice");
+  // Tab ikut alamat (?tab=payment) agar notifikasi bisa membuka tab yang tepat
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = TABS.some((t) => t.id === requestedTab) ? requestedTab : "invoice";
+  const setActiveTab = (id) => setSearchParams({ tab: id }, { replace: true });
   const [period, setPeriod] = useState(currentPeriod());
   const [pendingCount, setPendingCount] = useState(0);
   const { toast, showSuccess, showError, hideToast } = useToast();

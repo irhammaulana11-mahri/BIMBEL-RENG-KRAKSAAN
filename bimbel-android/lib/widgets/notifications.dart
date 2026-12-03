@@ -8,7 +8,10 @@ import 'common.dart';
 
 /// Ikon lonceng di app bar semua portal, dengan jumlah notifikasi belum dibaca (diperbarui tiap 60 detik).
 class NotificationBellButton extends StatefulWidget {
-  const NotificationBellButton({super.key});
+  /// Tautan yang punya halaman di portal ini; [onOpen] dipanggil saat notifikasinya diketuk.
+  final Set<String> links;
+  final ValueChanged<String>? onOpen;
+  const NotificationBellButton({super.key, this.links = const {}, this.onOpen});
 
   @override
   State<NotificationBellButton> createState() => _NotificationBellButtonState();
@@ -43,7 +46,9 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
     return IconButton(
       tooltip: 'Notifikasi',
       onPressed: () async {
-        await Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+        final link = await Navigator.push<String>(
+            context, MaterialPageRoute(builder: (_) => NotificationsScreen(links: widget.links)));
+        if (link != null) widget.onOpen?.call(link);
         _refresh();
       },
       icon: Badge(
@@ -56,7 +61,8 @@ class _NotificationBellButtonState extends State<NotificationBellButton> {
 }
 
 class NotificationsScreen extends StatefulWidget {
-  const NotificationsScreen({super.key});
+  final Set<String> links;
+  const NotificationsScreen({super.key, this.links = const {}});
 
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
@@ -70,12 +76,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'registration_rejected': (Icons.person_off_outlined, Colors.red),
   };
 
-  Future<void> _read(Map n) async {
-    if (n['read'] == true) return;
-    try {
-      await api.patch('/notifications/${n['id']}/read');
+  bool _canOpen(Map n) => widget.links.contains(n['link']);
+
+  Future<void> _open(Map n) async {
+    final unread = n['read'] != true;
+    if (unread) {
+      try {
+        await api.patch('/notifications/${n['id']}/read');
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (_canOpen(n)) {
+      Navigator.pop(context, n['link'] as String);
+    } else if (unread) {
       await _key.currentState?.reload();
-    } catch (_) {}
+    }
   }
 
   @override
@@ -101,7 +116,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               Card(
                 color: n['read'] == true ? null : Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .35),
                 child: InkWell(
-                  onTap: () => _read(n),
+                  onTap: () => _open(n),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,6 +149,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             ),
                           const SizedBox(height: 4),
                           Text(text(n['created_at']), style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                          if (_canOpen(n))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text('Ketuk untuk membuka',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
+                            ),
                         ]),
                       ),
                     ]),

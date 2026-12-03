@@ -17,7 +17,7 @@ class ParentHome extends StatelessWidget {
     return const PortalShell(portalName: 'Orang Tua', tabs: [
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab()),
-      PortalTab('Tagihan', Icons.receipt_long_outlined, ParentBillingTab()),
+      PortalTab('Tagihan', Icons.receipt_long_outlined, ParentBillingTab(), links: ['/parent/billing']),
       PortalTab('Nilai', Icons.grade_outlined, _GradesTab()),
       PortalTab('Profil', Icons.person_outline, _ProfileTab()),
     ]);

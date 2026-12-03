@@ -7,7 +7,10 @@ class PortalTab {
   final String label;
   final IconData icon;
   final Widget body;
-  const PortalTab(this.label, this.icon, this.body);
+
+  /// Tautan notifikasi yang dibuka di tab ini (sama dengan alamat halaman versi web).
+  final List<String> links;
+  const PortalTab(this.label, this.icon, this.body, {this.links = const []});
 }
 
 /// Kerangka portal: app bar + navigasi bawah. Tab yang sudah dibuka tetap tersimpan.
@@ -23,6 +26,18 @@ class PortalShell extends StatefulWidget {
 class _PortalShellState extends State<PortalShell> {
   int _index = 0;
   final _visited = <int>{0};
+  final _reloads = <int, int>{};
+
+  /// Buka tab tujuan notifikasi dan muat ulang isinya agar data terbaru tampil.
+  void _openLink(String link) {
+    final i = widget.tabs.indexWhere((t) => t.links.contains(link));
+    if (i < 0) return;
+    setState(() {
+      _index = i;
+      _visited.add(i);
+      _reloads[i] = (_reloads[i] ?? 0) + 1;
+    });
+  }
 
   Future<void> _confirmLogout() async {
     final ok = await showDialog<bool>(
@@ -59,14 +74,20 @@ class _PortalShellState extends State<PortalShell> {
           ),
         ]),
         actions: [
-          const NotificationBellButton(),
+          NotificationBellButton(
+            links: {for (final t in widget.tabs) ...t.links},
+            onOpen: _openLink,
+          ),
           IconButton(tooltip: 'Keluar', onPressed: _confirmLogout, icon: const Icon(Icons.logout)),
         ],
       ),
       body: IndexedStack(
         index: _index,
         children: [
-          for (var i = 0; i < widget.tabs.length; i++) _visited.contains(i) ? widget.tabs[i].body : const SizedBox(),
+          for (var i = 0; i < widget.tabs.length; i++)
+            _visited.contains(i)
+                ? KeyedSubtree(key: ValueKey('$i-${_reloads[i] ?? 0}'), child: widget.tabs[i].body)
+                : const SizedBox(),
         ],
       ),
       bottomNavigationBar: Container(

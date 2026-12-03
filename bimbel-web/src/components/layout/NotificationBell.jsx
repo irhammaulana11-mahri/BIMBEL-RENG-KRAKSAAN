@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, CheckCheck, UserCheck, UserX, Info } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Bell, CheckCheck, ChevronRight, UserCheck, UserX, Info } from "lucide-react";
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from "@/services/notificationService";
 
 const KIND = {
@@ -7,12 +8,16 @@ const KIND = {
   registration_rejected: { icon: UserX, cls: "bg-rose-50 text-rose-600" },
 };
 
+// Hanya alamat di dalam aplikasi yang boleh dibuka dari notifikasi
+const internalLink = (link) => (typeof link === "string" && link.startsWith("/") && !link.startsWith("//") ? link : null);
+
 // Lonceng notifikasi di header semua role; diperbarui tiap 60 detik
 export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [unread, setUnread] = useState(0);
   const ref = useRef(null);
+  const navigate = useNavigate();
 
   const load = () => getNotifications()
     .then((res) => { setItems(res.data.data || []); setUnread(res.data.unread || 0); })
@@ -27,6 +32,12 @@ export default function NotificationBell() {
     window.addEventListener("keydown", onKey);
     return () => { clearInterval(timer); document.removeEventListener("mousedown", close); window.removeEventListener("keydown", onKey); };
   }, []);
+
+  const openNotification = (n) => {
+    read(n);
+    const link = internalLink(n.link);
+    if (link) { setOpen(false); navigate(link); }
+  };
 
   const read = async (n) => {
     if (n.read) return;
@@ -69,7 +80,7 @@ export default function NotificationBell() {
             {items.map((n) => {
               const k = KIND[n.kind] || { icon: Info, cls: "bg-blue-50 text-blue-600" };
               return (
-                <div key={n.id} onClick={() => read(n)} className={`p-4 flex gap-3 cursor-pointer ${n.read ? "" : "bg-blue-50/40"}`}>
+                <div key={n.id} onClick={() => openNotification(n)} className={`p-4 flex gap-3 cursor-pointer ${n.read ? "" : "bg-blue-50/40"}`}>
                   <div className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${k.cls}`}><k.icon size={18} /></div>
                   <div className="min-w-0 flex-1">
                     <p className={`text-sm ${n.read ? "font-semibold text-gray-700" : "font-black text-gray-900"}`}>{n.title}</p>
@@ -82,6 +93,7 @@ export default function NotificationBell() {
                       </div>
                     )}
                     <p className="text-[10px] text-gray-400 mt-1">{n.created_at}</p>
+                    {internalLink(n.link) && <p className="text-xs font-bold text-brand-600 mt-1 flex items-center gap-0.5">Buka halaman <ChevronRight size={12} /></p>}
                   </div>
                   {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-blue-500" />}
                 </div>

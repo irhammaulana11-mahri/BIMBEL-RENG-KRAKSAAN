@@ -240,7 +240,7 @@ class PayrollService {
                     foreach ($admins as $admin) {
                         $this->notify($admin, 'honor_disputed', 'Tentor melaporkan masalah transfer honor',
                             ($transfer->tentor?->user?->name ?? 'Tentor') . ' melaporkan transfer honor ' . $payroll->payroll_no . ' (' . Pdf::rupiah($transfer->amount) . ') bermasalah.',
-                            ['Keterangan' => $note], '/admin/finance');
+                            ['Keterangan' => $note], '/admin/finance?tab=payroll');
                     }
                 });
             }

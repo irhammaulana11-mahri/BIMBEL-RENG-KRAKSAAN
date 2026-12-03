@@ -20,7 +20,7 @@ class TentorHome extends StatelessWidget {
         PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
         PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab()),
         PortalTab('Penilaian', Icons.rate_review_outlined, _GradingTab()),
-        PortalTab('Honor', Icons.payments_outlined, _HonorTab()),
+        PortalTab('Honor', Icons.payments_outlined, _HonorTab(), links: ['/tentor/honor']),
         PortalTab('Profil', Icons.person_outline, _ProfileTab()),
       ],
     );
