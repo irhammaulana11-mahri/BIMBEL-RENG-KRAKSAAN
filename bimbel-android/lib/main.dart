@@ -56,7 +56,8 @@ class BimbelApp extends StatelessWidget {
       seedColor: brandColor,
       brightness: brightness,
       primary: dark ? const Color(0xFF7592FF) : brandColor,
-      onPrimary: Colors.white,
+      // Biru terang di mode gelap butuh teks gelap agar kontrasnya cukup (putih hanya 2,9:1)
+      onPrimary: dark ? const Color(0xFF0B1120) : Colors.white,
     );
     final radius = BorderRadius.circular(16);
     return ThemeData(
