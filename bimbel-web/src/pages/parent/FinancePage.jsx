@@ -3,6 +3,7 @@ import { Wallet, CheckCircle2, Paperclip, Hourglass, Receipt } from "lucide-reac
 import { getParentInvoices, getParentPayments, getParentPaymentProof, paymentBadge } from "@/services/finance/financeService";
 import { formatRupiah } from "@/utils/format";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -14,7 +15,8 @@ export default function FinancePage() {
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("ALL");
 
-  useEffect(() => {
+  const loadFinance = () => {
+    setLoading(true);
     Promise.all([getParentInvoices(), getParentPayments()])
       .then(([inv, pay]) => {
         setSummary(inv.data.summary || {});
@@ -22,6 +24,10 @@ export default function FinancePage() {
       })
       .catch(() => {})
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadFinance();
   }, []);
 
   const confirmed = payments.filter((p) => p.status === "CONFIRMED");
@@ -51,9 +57,12 @@ export default function FinancePage() {
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Ikhtisar Transaksi &amp; Keuangan</h1>
           <p className="text-gray-500 mt-1">Riwayat pembayaran bimbel anak Anda.</p>
         </div>
-        <div className="inline-flex bg-slate-100 p-1 rounded-xl">
-          <Link to="/parent/billing" className="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors">Tagihan</Link>
-          <span className="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-bold">Riwayat Bayar</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex bg-slate-100 p-1 rounded-xl">
+            <Link to="/parent/billing" className="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors">Tagihan</Link>
+            <span className="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-bold">Riwayat Bayar</span>
+          </div>
+          <RefreshButton onClick={loadFinance} loading={loading} />
         </div>
       </div>
 

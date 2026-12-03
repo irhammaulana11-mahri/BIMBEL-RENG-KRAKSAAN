@@ -1,6 +1,6 @@
 import { MapPin, Video, CheckCircle2 } from "lucide-react";
 import { DAY_MAP } from "@/components/constants/schedule.constants";
-import { TablePagination } from "@/components/ui/table";
+import { TablePagination, TableEmpty } from "@/components/ui/table";
 
 // 🟢 Tambahkan onPageChange di dalam destructured props
 export default function SessionTable({ data, dataSource, onSelectSession, pagination = null, onPageChange }) {
@@ -45,13 +45,15 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 text-sm">
-            {data.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="p-8 text-center text-gray-400 font-medium">Belum ada data jadwal.</td>
-              </tr>
-            ) : (
-              data.map((item) => (
+          {!data || data.length === 0 ? (
+            <TableEmpty
+              colSpan={dataSource === "session" ? 6 : 5}
+              title="Belum ada data Jadwal"
+              description="Belum ada jadwal bimbingan yang terdaftar."
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-100 text-sm">
+              {data.map((item) => (
                 <tr 
                   key={item.id} 
                   onClick={() => onSelectSession && onSelectSession(item)}
@@ -106,9 +108,9 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
                     </td>
                   )}
                 </tr>
-              ))
-            )}
-          </tbody>
+              ))}
+            </tbody>
+          )}
         </table>
       </div>
       

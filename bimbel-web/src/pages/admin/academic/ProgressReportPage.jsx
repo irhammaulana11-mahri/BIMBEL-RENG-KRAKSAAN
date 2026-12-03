@@ -5,6 +5,9 @@ import ReportDetailModal from "../../../components/admin/academic/rapor/ReportDe
 import SemesterDetailModal from "../../../components/admin/academic/rapor/SemesterDetailModal";
 import ConfirmationModal from "../../../components/ui/confirmation/ConfirmationModal";
 import Toast from "../../../components/ui/Toast";
+import RefreshButton from "../../../components/ui/RefreshButton";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import { useToast } from "../../../hooks/useToast";
 import {
   getProgressReports, publishProgressReports, unpublishProgressReport,
@@ -119,9 +122,20 @@ export default function ProgressReportPage() {
     <div className="page-card animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
       <div className="p-6">
-        <div className="mb-6">
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Rapor Perkembangan Siswa</h1>
-          <p className="text-gray-500">Rapor bulanan otomatis dari kehadiran & nilai ujian, dilengkapi catatan tentor per mapel. Orang tua & siswa melihat rapor setelah diterbitkan.</p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Rapor Perkembangan Siswa</h1>
+            <p className="text-gray-500">Rapor bulanan otomatis dari kehadiran & nilai ujian, dilengkapi catatan tentor per mapel. Orang tua & siswa melihat rapor setelah diterbitkan.</p>
+          </div>
+          <RefreshButton
+            onClick={() => {
+              setLoading(true);
+              if (periodType === "monthly") fetchMonthly();
+              else fetchSemester();
+            }}
+            loading={loading}
+            className="self-start md:self-auto shrink-0"
+          />
         </div>
 
         {periodType === "monthly" && summary && (
@@ -215,12 +229,17 @@ function SemesterTable({ rows, loading, onOpen }) {
         <thead className="border-b border-gray-100 bg-gray-50/50 text-xs font-semibold uppercase tracking-wider text-gray-600">
           <tr><th className="p-4">Siswa / Kelas</th><th className="p-4 text-center">Rapor Terbit</th><th className="p-4 text-center">Kehadiran</th><th className="p-4 text-center">Rerata Nilai</th><th className="p-4 text-center">Aksi</th></tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-gray-700">
-          {loading ? (
-            <tr><td colSpan={5} className="p-6 text-center text-gray-400">Memuat rekap...</td></tr>
-          ) : rows.length === 0 ? (
-            <tr><td colSpan={5} className="p-6 text-center text-gray-400">Belum ada rapor bulanan yang terbit pada semester ini.</td></tr>
-          ) : rows.map((row) => (
+        {loading ? (
+          <TableLoading colSpan={5} message="Memuat rekap..." />
+        ) : rows.length === 0 ? (
+          <TableEmpty
+            colSpan={5}
+            title="Belum ada rapor semester"
+            description="Belum ada rapor bulanan yang terbit pada semester ini."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-gray-700">
+          {rows.map((row) => (
             <tr key={`${row.class.id}-${row.student.id}`} className="hover:bg-gray-50/50">
               <td className="p-4"><p className="font-bold text-gray-900">{row.student.name}</p><p className="text-xs text-gray-400">{row.class.name}</p></td>
               <td className="p-4 text-center"><span className="font-bold">{row.months_count}</span> <span className="text-xs text-gray-400">/ 6 bulan</span><p className="text-[10px] text-gray-400">{row.months.map((m) => m.label.split(" ")[0].slice(0, 3)).join(", ")}</p></td>
@@ -231,7 +250,8 @@ function SemesterTable({ rows, loading, onOpen }) {
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
     </div>
   );

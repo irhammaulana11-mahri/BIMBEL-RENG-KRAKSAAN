@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { UserPlus, CheckCircle, Clock, AlertCircle, RefreshCw, Search, RotateCcw } from "lucide-react";
+import { UserPlus, CheckCircle, Clock, AlertCircle, Search } from "lucide-react";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import { getLeads, deleteLead, convertLead } from "../../../services/admin/leadService";
 import LeadDetailModal from "../../../components/admin/website/lead/LeadDetailModal";
 import PremiumStatCard from "../../../components/ui/StatCard";
@@ -11,7 +12,6 @@ import { formatDate } from "../../../components/utils/dateFormatter";
 import useDebounce from "@/hooks/useDebounce";
 import { DEFAULT_LEAD_FILTER } from "../../../components/constants/lead.constants";
 import PageHeader from "../../../components/ui/PageHeader";
-import Button from "../../../components/ui/Button";
 
 export default function LeadPage() {
   const [leads, setLeads] = useState([]);
@@ -105,16 +105,6 @@ export default function LeadPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  // Reset Filter ke Default
-  const handleResetFilter = () => {
-    setFilters(DEFAULT_LEAD_FILTER);
-    setPagination((prev) => ({
-        ...prev,
-        page: 1,
-    }));
-  };
-
 
   useEffect(() => {
     setPagination((prev) => {
@@ -284,26 +274,7 @@ export default function LeadPage() {
 
         {/* SISI KANAN: UTILITY BUTTONS (Reset & Refresh) */}
         <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-200/70 justify-end">
-          {/* Tombol Reset */}
-          <button
-            type="button"
-            onClick={handleResetFilter}
-            className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all shadow-2xs cursor-pointer"
-            title="Reset Seluruh Filter"
-          >
-            <RotateCcw size={16} />
-          </button>
-
-          {/* Tombol Refresh */}
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={loading}
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            <span>Refresh</span>
-          </Button>
+          <RefreshButton onClick={handleRefresh} loading={loading} />
         </div>
 
       </div>

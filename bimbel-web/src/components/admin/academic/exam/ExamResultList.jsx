@@ -7,6 +7,8 @@ import { getExamResults, getExamResultDetail, gradeExamResult, getApiErrorMessag
 import PremiumStatCard from "../../../ui/StatCard";
 import { Users, CheckCircle2, PenLine, TrendingUp } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function ExamResultList({ exam, onBack }) {
@@ -85,12 +87,17 @@ export default function ExamResultList({ exam, onBack }) {
                 <th className="p-5 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
-              {loading ? (
-                <tr><td colSpan="5" className="p-6 text-center text-gray-400">Memuat hasil...</td></tr>
-              ) : results.length === 0 ? (
-                <tr><td colSpan="5" className="p-6 text-center text-gray-400">Belum ada siswa yang mengumpulkan ujian ini.</td></tr>
-              ) : pageRows.map((r) => (
+            {loading ? (
+              <TableLoading colSpan={5} message="Memuat hasil ujian..." />
+            ) : results.length === 0 ? (
+              <TableEmpty
+                colSpan={5}
+                title="Belum ada jawaban ujian"
+                description="Belum ada siswa yang mengumpulkan ujian ini."
+              />
+            ) : (
+              <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
+              {pageRows.map((r) => (
                 <tr key={r.id} className="hover:bg-gray-50/50">
                   <td className="p-5">
                     <p className="font-bold text-gray-900">{r.student_name}</p>
@@ -115,7 +122,8 @@ export default function ExamResultList({ exam, onBack }) {
                   </td>
                 </tr>
               ))}
-            </tbody>
+              </tbody>
+            )}
           </table>
         </div>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />

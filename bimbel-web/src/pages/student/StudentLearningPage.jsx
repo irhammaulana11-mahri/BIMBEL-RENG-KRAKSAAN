@@ -6,6 +6,7 @@ import { getStudentSessions, getStudentSession, ACTIVITY_TYPE } from "@/services
 import { SESSION_STATUS, ATTENDANCE_LABEL, formatSessionDate, dateOffset } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
+import RefreshButton from "@/components/ui/RefreshButton";
 
 const RANGES = [
   { value: "upcoming", label: "7 Hari ke Depan" },
@@ -28,7 +29,7 @@ export default function StudentLearningPage() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
 
-  useEffect(() => {
+  const loadSessions = () => {
     setLoading(true);
     getStudentSessions(rangeDates(range, month))
       .then((res) => {
@@ -38,6 +39,10 @@ export default function StudentLearningPage() {
       })
       .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat jadwal.")))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadSessions();
   }, [range, month]);
 
   const grouped = useMemo(() => {
@@ -60,6 +65,7 @@ export default function StudentLearningPage() {
             ))}
           </div>
           {range === "month" && <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white" />}
+          <RefreshButton onClick={loadSessions} loading={loading} />
         </div>
       </div>
 

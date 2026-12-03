@@ -4,6 +4,8 @@ import StudentAttendanceModal from "./StudentAttendanceModal";
 import PremiumStatCard from "@/components/ui/StatCard";
 import { getStudentSessions } from "@/services/academic/attendanceService";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function StudentAttendanceTab() {
@@ -122,13 +124,17 @@ export default function StudentAttendanceTab() {
               <th className="p-4 text-center">Status Absen</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loading ? (
-              <tr><td colSpan={5} className="p-8 text-center text-sm font-bold text-gray-400 animate-pulse">Memuat data sesi...</td></tr>
-            ) : sessions.length === 0 ? (
-              <tr><td colSpan={5} className="p-8 text-center text-sm font-bold text-gray-400">Tidak ada jadwal KBM pada rentang waktu ini.</td></tr>
-            ) : (
-              pageRows.map((item) => (
+          {loading ? (
+            <TableLoading colSpan={5} message="Memuat data sesi..." />
+          ) : sessions.length === 0 ? (
+            <TableEmpty
+              colSpan={5}
+              title="Belum ada jadwal KBM"
+              description="Tidak ada jadwal KBM pada rentang waktu ini."
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-100">
+              {pageRows.map((item) => (
                 <tr 
                   key={item.id} 
                   onClick={() => setSelectedSessionId(item.id)}
@@ -165,9 +171,9 @@ export default function StudentAttendanceTab() {
                     )}
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
+              ))}
+            </tbody>
+          )}
         </table>
       </div>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />

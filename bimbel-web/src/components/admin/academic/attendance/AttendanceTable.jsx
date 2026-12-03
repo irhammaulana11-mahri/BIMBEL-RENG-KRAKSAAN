@@ -1,5 +1,6 @@
 import { Eye, CheckCircle2, ShieldAlert } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function AttendanceTable({ data, onPreview, onVerifyGeo }) {
@@ -51,13 +52,15 @@ export default function AttendanceTable({ data, onPreview, onVerifyGeo }) {
             <th className="p-6 text-center">Action</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
-          {data.length === 0 ? (
-            <tr>
-              <td colSpan="6" className="p-6 text-center text-gray-400">Tidak ada log absensi pada tanggal terpilih.</td>
-            </tr>
-          ) : (
-            pageRows.map((item) => (
+        {!data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={6}
+            title="Belum ada log absensi"
+            description="Tidak ada log absensi pada tanggal terpilih."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
+          {pageRows.map((item) => (
               <tr key={item.id} className="hover:bg-gray-50/50 transition-colors">
                 <td className="p-6 font-medium text-gray-900">{item.student_name}</td>
                 <td className="p-6 text-gray-600">{item.class_name}</td>
@@ -84,9 +87,9 @@ export default function AttendanceTable({ data, onPreview, onVerifyGeo }) {
                   </div>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
+            ))}
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { Plus, Search, CalendarDays, Table, LayoutList, RotateCcw, RefreshCw } from "lucide-react";
+import { Plus, Search, CalendarDays, Table, LayoutList } from "lucide-react";
+import RefreshButton from "../../../components/ui/RefreshButton";
 
 // 🟢 Reusable Views
 import SessionTable from "../../../components/admin/academic/schedule/views/SessionTable";
@@ -206,18 +207,7 @@ export default function SchedulePage() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setFilters({ keyword: "", status: "", page: 1, perPage: 15 })}
-            className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors shadow-2xs cursor-pointer"
-            title="Reset Filter"
-          >
-            <RotateCcw size={15} />
-          </button>
-
-          <Button type="button" size="sm" onClick={fetchData} disabled={loading}>
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
-          </Button>
+          <RefreshButton onClick={fetchData} loading={loading} />
         </div>
       </div>
 

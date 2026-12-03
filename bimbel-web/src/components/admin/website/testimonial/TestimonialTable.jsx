@@ -1,6 +1,8 @@
 import { assetUrl } from "@/config/env";
 import { Pencil, Trash2, Star } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function TestimonialTable({ data, loading, onEdit, onDelete }) {
@@ -20,27 +22,17 @@ export default function TestimonialTable({ data, loading, onEdit, onDelete }) {
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
-          {loading && (
-            <tr>
-              <td colSpan={5} className="py-12 text-center text-gray-500">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                  Sinkronisasi lembar apresiasi siswa...
-                </div>
-              </td>
-            </tr>
-          )}
-
-          {!loading && data.length === 0 && (
-            <tr>
-              <td colSpan={5} className="py-12 text-center text-gray-400 italic">
-                Belum ada data rekaman testimoni terdaftar.
-              </td>
-            </tr>
-          )}
-
-          {!loading && pageRows.map((item) => (
+        {loading ? (
+          <TableLoading colSpan={5} message="Memuat data testimoni..." />
+        ) : !data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={5}
+            title="Belum ada data Testimoni"
+            description="Belum ada ulasan atau testimoni siswa yang tersimpan."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
+          {pageRows.map((item) => (
             <tr key={item.id} className="hover:bg-gray-50/40 transition-colors">
               {/* Foto Profil */}
               <td className="px-6 py-4">
@@ -105,7 +97,8 @@ export default function TestimonialTable({ data, loading, onEdit, onDelete }) {
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

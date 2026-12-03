@@ -9,6 +9,8 @@ import { getInvoices, INVOICE_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah, formatPeriod } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 
 export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
   const [invoices, setInvoices] = useState([]);
@@ -91,12 +93,17 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
           <thead className="bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100">
             <tr><th className="p-4">Tagihan</th><th className="p-4">Siswa / Wali</th><th className="p-4">Kelas</th><th className="p-4 text-right">Total</th><th className="p-4 text-right">Sisa</th><th className="p-4 text-center">Status</th></tr>
           </thead>
-          <tbody className="divide-y divide-gray-50">
-            {loading ? (
-              <tr><td colSpan={6} className="p-6 text-center text-gray-400">Memuat tagihan...</td></tr>
-            ) : invoices.length === 0 ? (
-              <tr><td colSpan={6} className="p-8 text-center text-gray-400">Belum ada tagihan. Gunakan <strong>Generate Bulanan</strong> untuk menagih siswa periode ini.</td></tr>
-            ) : invoices.map(inv => (
+          {loading ? (
+            <TableLoading colSpan={6} message="Memuat tagihan..." />
+          ) : invoices.length === 0 ? (
+            <TableEmpty
+              colSpan={6}
+              title="Belum ada tagihan"
+              description="Gunakan Generate Bulanan untuk menagih siswa periode ini."
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-50">
+            {invoices.map(inv => (
               <tr key={inv.id} onClick={() => setDetailId(inv.id)} className="hover:bg-blue-50/40 cursor-pointer">
                 <td className="p-4">
                   <p className="font-bold text-gray-900">{inv.invoice_no}</p>
@@ -116,7 +123,8 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
                 </td>
               </tr>
             ))}
-          </tbody>
+            </tbody>
+          )}
         </table>
       </div>
 

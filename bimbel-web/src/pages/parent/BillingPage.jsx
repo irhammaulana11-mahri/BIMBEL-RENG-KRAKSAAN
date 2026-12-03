@@ -7,6 +7,7 @@ import { getParentInvoices, submitParentPayment, INVOICE_STATUS } from "@/servic
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah, formatPeriod, todayDate } from "@/utils/format";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
 import { downloadFile } from "@/utils/download";
 
@@ -72,6 +73,7 @@ export default function ParentBillingPage() {
               {children.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
+          <RefreshButton onClick={() => { setLoading(true); loadInvoices(); }} loading={loading} />
         </div>
       </div>
 

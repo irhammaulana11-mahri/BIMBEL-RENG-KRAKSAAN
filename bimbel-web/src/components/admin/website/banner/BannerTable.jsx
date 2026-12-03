@@ -1,6 +1,8 @@
 import { assetUrl } from "@/config/env";
 import { Pencil, Trash2, Image } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function BannerTable({ data, loading, onEdit, onDelete }) {
@@ -30,27 +32,17 @@ export default function BannerTable({ data, loading, onEdit, onDelete }) {
             <th className="px-6 py-4.5 text-center w-36">Aksi Kerja</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
-          {loading && (
-            <tr>
-              <td colSpan={6} className="py-12 text-center text-gray-500">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                  Menyinkronkan materi visual halaman web...
-                </div>
-              </td>
-            </tr>
-          )}
-
-          {!loading && data.length === 0 && (
-            <tr>
-              <td colSpan={6} className="py-12 text-center text-gray-400 italic">
-                Belum ada data banner terunggah.
-              </td>
-            </tr>
-          )}
-
-          {!loading && pageRows.map((item) => (
+        {loading ? (
+          <TableLoading colSpan={6} message="Memuat data banner..." />
+        ) : !data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={6}
+            title="Belum ada data Banner"
+            description="Belum ada banner promosi yang diunggah."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
+          {pageRows.map((item) => (
             <tr key={item.id} className="hover:bg-gray-50/40 transition-colors">
               {/* Kolom Pratinjau Gambar */}
               <td className="px-6 py-4">
@@ -114,7 +106,8 @@ export default function BannerTable({ data, loading, onEdit, onDelete }) {
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

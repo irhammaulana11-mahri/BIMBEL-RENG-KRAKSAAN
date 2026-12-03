@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Wallet, ChevronDown, ChevronUp, CheckCircle2, Hourglass, FileDown, PiggyBank, CalendarCheck, Banknote, AlertTriangle, Paperclip } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 import { downloadFile } from "@/utils/download";
 import { getTentorHonor, confirmHonorReceipt, getHonorTransferProof, PAYROLL_STATUS, RECEIPT_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -13,11 +14,16 @@ export default function TentorHonorPage() {
   const [downloading, setDownloading] = useState(null);
   const [dispute, setDispute] = useState({ id: null, note: "" });
   const [sending, setSending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const load = () => getTentorHonor()
-    .then(res => setData(res.data.data))
-    .catch(err => setError(getApiErrorMessage(err, "Gagal memuat data honor.")));
+  const load = () => {
+    setRefreshing(true);
+    return getTentorHonor()
+      .then(res => setData(res.data.data))
+      .catch(err => setError(getApiErrorMessage(err, "Gagal memuat data honor.")))
+      .finally(() => setRefreshing(false));
+  };
 
   // Konfirmasi penerimaan honor: verifikasi dari tentor atas transfer yang dicatat admin
   const sendReceipt = async (h, status, note = "") => {
@@ -81,9 +87,12 @@ export default function TentorHonorPage() {
 
   return (
     <div className="page-card space-y-6 animate-in fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-gray-950 tracking-tight">Honor Saya</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Honor dihitung dari sesi yang Anda hadiri dan selesaikan sesuai aturan honor bimbel. Unduh slip PDF tiap periode.</p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Honor Saya</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Honor dihitung dari sesi yang Anda hadiri dan selesaikan sesuai aturan honor bimbel. Unduh slip PDF tiap periode.</p>
+        </div>
+        <RefreshButton onClick={load} loading={refreshing} className="self-start md:self-auto shrink-0" />
       </div>
       {error && <p className="text-sm font-semibold text-rose-600">{error}</p>}
       {notice && <p className="text-sm font-semibold text-emerald-700">{notice}</p>}

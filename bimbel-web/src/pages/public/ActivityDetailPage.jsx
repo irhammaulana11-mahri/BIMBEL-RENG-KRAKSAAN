@@ -5,6 +5,7 @@ import { useParams } from "react-router-dom";
 import {
   getActivityById
 } from "@/services/public/websiteService";
+import { formatDateId } from "@/utils/format";
 
 export default function ActivityDetailPage() {
 
@@ -64,7 +65,7 @@ export default function ActivityDetailPage() {
           text-gray-500
           ">
             <span>
-              📅 {activity.activity_date}
+              📅 {formatDateId(activity.activity_date) || "-"}
             </span>
 
             <span>

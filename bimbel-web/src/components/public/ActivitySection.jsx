@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { CalendarDays, ArrowRight } from "lucide-react";
 import { getActivities } from "@/services/public/websiteService";
+import { formatDateId } from "@/utils/format";
 import { Link } from "react-router-dom";
 
 export default function ActivitySection() {
@@ -55,7 +56,7 @@ export default function ActivitySection() {
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent" />
                 <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 bg-white/95 backdrop-blur-xs text-slate-800 px-3 py-1 rounded-full text-xs font-semibold shadow-xs">
                   <CalendarDays size={14} className="text-blue-600" />
-                  {item.activity_date || "Kegiatan Bimbel"}
+                  {formatDateId(item.activity_date) || "Kegiatan Bimbel"}
                 </span>
               </div>
 

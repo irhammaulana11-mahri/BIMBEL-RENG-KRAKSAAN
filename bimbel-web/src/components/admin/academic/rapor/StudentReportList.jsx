@@ -2,6 +2,8 @@ import { Eye, Send, Undo2 } from "lucide-react";
 import { TrendBadge } from "@/components/report/ReportCardView";
 import { REPORT_STATUS, formatScore, formatPercent } from "@/services/academic/progressReportService";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function StudentReportList({ data, loading, onOpenDetail, onPublish, onUnpublish }) {
@@ -22,12 +24,17 @@ export default function StudentReportList({ data, loading, onOpenDetail, onPubli
             <th className="p-4 text-center">Aksi</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
-          {loading ? (
-            <tr><td colSpan={7} className="p-6 text-center text-gray-400">Memuat rapor...</td></tr>
-          ) : data.length === 0 ? (
-            <tr><td colSpan={7} className="p-6 text-center text-gray-400">Tidak ada siswa pada filter ini.</td></tr>
-          ) : pageRows.map((row) => (
+        {loading ? (
+          <TableLoading colSpan={7} message="Memuat rapor..." />
+        ) : !data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={7}
+            title="Belum ada data Rapor"
+            description="Tidak ada siswa pada filter ini."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
+          {pageRows.map((row) => (
             <tr key={`${row.class_id}-${row.student_id}`} className="hover:bg-gray-50/50">
               <td className="p-4">
                 <p className="font-bold text-gray-900">{row.student_name}</p>
@@ -71,7 +78,8 @@ export default function StudentReportList({ data, loading, onOpenDetail, onPubli
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

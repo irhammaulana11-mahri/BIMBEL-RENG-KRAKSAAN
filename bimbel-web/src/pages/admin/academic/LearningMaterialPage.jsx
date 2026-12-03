@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Search, BookOpen, CheckCircle2, Layers, Eye, Pencil, Power, Trash2, ExternalLink, ChevronLeft, ChevronRight } from "lucide-react";
 import Toast from "../../../components/ui/Toast";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import { useToast } from "../../../hooks/useToast";
 import { useConfirm } from "@/components/ui/confirmation";
 import useAuth from "@/hooks/useAuth";
@@ -10,6 +11,8 @@ import {
   getMaterials, getSubjectOptions, createMaterial, updateMaterial, toggleMaterialStatus, deleteMaterial, openMaterialProtectedPreview,
 } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import StatCard from "../../../components/ui/StatCard";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
@@ -102,9 +105,12 @@ export default function LearningMaterialPage() {
             <h1 className="text-3xl font-black text-gray-950 tracking-tight">Modul & Materi</h1>
             <p className="text-base text-gray-500 mt-1">Pustaka seluruh materi belajar lintas mapel. Berkas tersimpan privat dan hanya dapat dibuka tentor & siswa yang berhak.</p>
           </div>
-          <button onClick={() => setEditor({ open: true, material: null })} className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shrink-0">
-            <Plus className="w-4 h-4" /> Tambah Materi
-          </button>
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <RefreshButton onClick={() => { setLoading(true); load(); }} loading={loading} />
+            <button onClick={() => setEditor({ open: true, material: null })} className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shrink-0">
+              <Plus className="w-4 h-4" /> Tambah Materi
+            </button>
+          </div>
         </div>
 
         {summary && (
@@ -141,12 +147,17 @@ export default function LearningMaterialPage() {
               <thead className="bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100">
                 <tr><th className="p-4">Materi</th><th className="p-4">Mapel / Bab</th><th className="p-4">Jenis</th><th className="p-4 text-center">Dipakai</th><th className="p-4 text-center">Status</th><th className="p-4 text-center">Aksi</th></tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
-                {loading ? (
-                  <tr><td colSpan={6} className="p-6 text-center text-gray-400">Memuat materi...</td></tr>
-                ) : rows.length === 0 ? (
-                  <tr><td colSpan={6} className="p-6 text-center text-gray-400">Belum ada materi pada filter ini.</td></tr>
-                ) : pageRows.map((m) => {
+              {loading ? (
+                <TableLoading colSpan={6} message="Memuat materi..." />
+              ) : rows.length === 0 ? (
+                <TableEmpty
+                  colSpan={6}
+                  title="Belum ada materi"
+                  description="Belum ada materi pada filter ini."
+                />
+              ) : (
+                <tbody className="divide-y divide-gray-50">
+                {pageRows.map((m) => {
                   const type = MATERIAL_TYPES[m.material_type];
                   const openable = m.file_path || m.video_url || m.external_url;
                   return (
@@ -175,7 +186,8 @@ export default function LearningMaterialPage() {
                     </tr>
                   );
                 })}
-              </tbody>
+                </tbody>
+              )}
             </table>
           </div>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />

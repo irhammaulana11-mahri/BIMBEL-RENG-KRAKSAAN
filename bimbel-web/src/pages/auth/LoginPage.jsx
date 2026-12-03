@@ -144,7 +144,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="max-w-lg mx-auto w-full">
+          <div className="max-w-[600px] mx-auto w-full">
             <LoginMiniGames />
           </div>
         </div>

@@ -1,4 +1,6 @@
-import { LoaderCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 
 export default function MiniDataTable({
   columns = [],
@@ -24,22 +26,17 @@ export default function MiniDataTable({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 text-sm">
-            {loading ? (
-              <tr>
-                <td colSpan={columns.length} className="py-12 text-center text-blue-600">
-                  <LoaderCircle className="h-7 w-7 animate-spin mx-auto mb-2" />
-                  <span className="text-xs font-semibold text-gray-400">Memuat data...</span>
-                </td>
-              </tr>
-            ) : data.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} className="py-12 text-center text-gray-400 italic text-xs">
-                  {emptyMessage}
-                </td>
-              </tr>
-            ) : (
-              data.map((row, rowIndex) => (
+          {loading ? (
+            <TableLoading colSpan={Math.max(columns.length, 1)} message="Memuat data..." />
+          ) : data.length === 0 ? (
+            <TableEmpty
+              colSpan={Math.max(columns.length, 1)}
+              title="Belum ada data"
+              description={emptyMessage}
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-100 text-sm">
+              {data.map((row, rowIndex) => (
                 <tr key={row.id || rowIndex} className="hover:bg-blue-50/30 transition-colors group">
                   {columns.map((col, colIndex) => (
                     <td
@@ -50,9 +47,9 @@ export default function MiniDataTable({
                     </td>
                   ))}
                 </tr>
-              ))
-            )}
-          </tbody>
+              ))}
+            </tbody>
+          )}
         </table>
       </div>
 

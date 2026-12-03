@@ -9,7 +9,10 @@ import { useConfirm } from "@/components/ui/confirmation";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 import RestoreBackupModal from "../../../components/admin/settings/RestoreBackupModal";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -169,6 +172,7 @@ export default function BackupPage() {
         description="Cadangan database dan berkas (materi, bukti bayar, gambar website). Atur backup otomatis berkala dan pulihkan data bila terjadi masalah."
         actions={
           <div className="flex flex-wrap gap-2 shrink-0">
+            <RefreshButton onClick={() => { setLoading(true); load(); }} loading={loading} />
             <input ref={fileInput} type="file" accept=".zip" className="hidden" onChange={(e) => handleUpload(e.target.files?.[0])} />
             <Button variant="secondary" disabled={!!upload || !!busy} onClick={() => fileInput.current?.click()}>
               {upload ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
@@ -313,12 +317,17 @@ export default function BackupPage() {
                 <th className="p-4 text-center">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-xs">
-              {loading ? (
-                <tr><td colSpan={7} className="p-6 text-center text-gray-400 font-bold">Memuat riwayat backup...</td></tr>
-              ) : rows.length === 0 ? (
-                <tr><td colSpan={7} className="p-10 text-center text-gray-400 font-bold">Belum ada backup. Klik "Backup Sekarang" untuk membuat yang pertama.</td></tr>
-              ) : pageRows.map((b) => (
+            {loading ? (
+              <TableLoading colSpan={7} message="Memuat riwayat backup..." />
+            ) : rows.length === 0 ? (
+              <TableEmpty
+                colSpan={7}
+                title="Belum ada riwayat backup"
+                description='Klik "Backup Sekarang" untuk membuat backup pertama.'
+              />
+            ) : (
+              <tbody className="divide-y divide-gray-100 text-xs">
+              {pageRows.map((b) => (
                 <tr key={b.id} className="hover:bg-slate-50/80">
                   <td className="p-4">
                     <p className="font-bold text-gray-900">{fmt(b.started_at)}</p>
@@ -357,7 +366,8 @@ export default function BackupPage() {
                   </td>
                 </tr>
               ))}
-            </tbody>
+              </tbody>
+            )}
           </table>
         </div>
         <TablePagination pagination={pagination} onPageChange={onPageChange} label="backup" />

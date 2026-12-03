@@ -7,6 +7,7 @@ import QuestionManager from "../../../components/admin/academic/exam/QuestionMan
 import ExamResultList from "../../../components/admin/academic/exam/ExamResultList";
 import ConfirmationModal from "../../../components/ui/confirmation/ConfirmationModal";
 import Toast from "../../../components/ui/Toast";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import { useToast } from "../../../hooks/useToast";
 import { getSubjects } from "@/services/admin/subjectService";
 import {
@@ -150,13 +151,16 @@ export default function ExamPage() {
             <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Ujian</h1>
             <p className="text-gray-500">Kelola master ujian, bank soal, dan penilaian hasil ujian online siswa</p>
           </div>
-          <button
-            onClick={handleAdd}
-            className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs self-start md:self-auto shrink-0"
-          >
-            <Plus className="w-5 h-5" />
-            Buat Ujian Baru
-          </button>
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <RefreshButton onClick={() => { setLoading(true); fetchExams(); }} loading={loading} />
+            <button
+              onClick={handleAdd}
+              className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs"
+            >
+              <Plus className="w-5 h-5" />
+              Buat Ujian Baru
+            </button>
+          </div>
         </div>
 
         {/* Row Kumpulan Stat Cards (Standar Baru) */}

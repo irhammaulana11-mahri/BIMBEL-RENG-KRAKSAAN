@@ -6,6 +6,8 @@ import ReversalPanel from "./ReversalPanel";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 
 export default function PaymentTab({ period, onNotify, onPendingChange }) {
   const [payments, setPayments] = useState([]);
@@ -59,12 +61,17 @@ export default function PaymentTab({ period, onNotify, onPendingChange }) {
           <thead className="bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100">
             <tr><th className="p-4">Pembayaran</th><th className="p-4">Siswa</th><th className="p-4">Metode</th><th className="p-4 text-right">Nominal</th><th className="p-4 text-center">Status</th><th className="p-4 text-right">Aksi</th></tr>
           </thead>
-          <tbody className="divide-y divide-gray-50">
-            {loading ? (
-              <tr><td colSpan={6} className="p-6 text-center text-gray-400">Memuat pembayaran...</td></tr>
-            ) : payments.length === 0 ? (
-              <tr><td colSpan={6} className="p-8 text-center text-gray-400">{status === "PENDING" ? "Tidak ada bukti pembayaran yang menunggu verifikasi." : "Belum ada pembayaran."}</td></tr>
-            ) : payments.map(p => (
+          {loading ? (
+            <TableLoading colSpan={6} message="Memuat pembayaran..." />
+          ) : payments.length === 0 ? (
+            <TableEmpty
+              colSpan={6}
+              title={status === "PENDING" ? "Tidak ada pembayaran menunggu" : "Belum ada pembayaran"}
+              description={status === "PENDING" ? "Tidak ada bukti pembayaran yang menunggu verifikasi." : "Belum ada data pembayaran pada periode ini."}
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-50">
+            {payments.map(p => (
               <tr key={p.id} className="hover:bg-gray-50/50">
                 <td className="p-4">
                   <p className="font-bold text-gray-900">{p.payment_no}</p>
@@ -87,7 +94,8 @@ export default function PaymentTab({ period, onNotify, onPendingChange }) {
                 </td>
               </tr>
             ))}
-          </tbody>
+            </tbody>
+          )}
         </table>
       </div>
 

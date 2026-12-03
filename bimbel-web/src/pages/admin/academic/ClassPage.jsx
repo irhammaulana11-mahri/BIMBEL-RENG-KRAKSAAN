@@ -1,8 +1,9 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Layers, Laptop, Home, Building2, Plus, Search, RotateCcw, RefreshCw } from "lucide-react";
+import { Layers, Laptop, Home, Building2, Plus, Search } from "lucide-react";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import ClassTable from "../../../components/admin/academic/classes/ClassTable";
 import ClassPreview from "../../../components/admin/academic/classes/ClassPreview";
 import ClassWizardModal from "../../../components/admin/academic/classes/ClassWizardModal";
@@ -257,12 +258,7 @@ export default function ClassPage() {
           </div>
 
           <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-200/70 justify-end">
-            <button onClick={() => setFilters(DEFAULT_CLASS_FILTER)} className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors shadow-2xs cursor-pointer" title="Reset Filter">
-              <RotateCcw size={16} />
-            </button>
-            <Button type="button" size="sm" onClick={handleRefreshAll} disabled={loading}>
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
-            </Button>
+            <RefreshButton onClick={handleRefreshAll} loading={loading} />
           </div>
         </div>
 

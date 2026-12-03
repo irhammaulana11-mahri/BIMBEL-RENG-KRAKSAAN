@@ -1,6 +1,8 @@
 import { assetUrl } from "@/config/env";
 import { Pencil, Trash2, MapPin, Calendar, Image } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function ActivityTable({ data, loading, onEdit, onDelete }) {
@@ -30,27 +32,17 @@ export default function ActivityTable({ data, loading, onEdit, onDelete }) {
             <th className="px-6 py-4.5 text-center w-36">Aksi Kerja</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
-          {loading && (
-            <tr>
-              <td colSpan={6} className="py-12 text-center text-gray-500">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                  Memuat matriks album dokumentasi...
-                </div>
-              </td>
-            </tr>
-          )}
-
-          {!loading && data.length === 0 && (
-            <tr>
-              <td colSpan={6} className="py-12 text-center text-gray-400 italic">
-                Belum ada records dokumentasi kegiatan terbit.
-              </td>
-            </tr>
-          )}
-
-          {!loading && pageRows.map((item) => (
+        {loading ? (
+          <TableLoading colSpan={6} message="Memuat dokumentasi kegiatan..." />
+        ) : !data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={6}
+            title="Belum ada data Kegiatan"
+            description="Belum ada dokumentasi kegiatan yang dipublikasikan."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
+          {pageRows.map((item) => (
             <tr key={item.id} className="hover:bg-gray-50/40 transition-colors">
               <td className="px-6 py-4">
                 <div className="relative rounded-xl overflow-hidden bg-slate-100 border border-gray-100 w-40 h-24 shrink-0 flex items-center justify-center">
@@ -113,7 +105,8 @@ export default function ActivityTable({ data, loading, onEdit, onDelete }) {
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

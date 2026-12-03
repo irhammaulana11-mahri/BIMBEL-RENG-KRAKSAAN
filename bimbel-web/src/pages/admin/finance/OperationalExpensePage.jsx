@@ -10,6 +10,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah, formatPeriod, currentPeriod } from "@/utils/format";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 
 export default function OperationalExpensePage() {
   const [period, setPeriod] = useState(currentPeriod());
@@ -84,6 +85,7 @@ export default function OperationalExpensePage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white font-semibold text-slate-700 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20" />
+            <RefreshButton onClick={() => { setLoading(true); fetchAll(); }} loading={loading} />
             <Button onClick={() => setModal({ open: true, data: null })}>
               <Plus className="w-4 h-4" /> Catat Kas Keluar
             </Button>

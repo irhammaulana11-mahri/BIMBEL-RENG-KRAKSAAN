@@ -3,6 +3,7 @@ import { Search, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import MaterialItem from "@/components/student/MaterialItem";
 import { getStudentMaterials } from "@/services/student/learningService";
 import { getApiErrorMessage } from "@/utils/apiError";
+import RefreshButton from "@/components/ui/RefreshButton";
 
 export default function StudentMaterialPage() {
   const [data, setData] = useState({ subjects: [], total: 0, subject_options: [] });
@@ -11,17 +12,19 @@ export default function StudentMaterialPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadMaterials = () => {
     setLoading(true);
-    const timer = setTimeout(() => {
-      getStudentMaterials(filters)
-        .then((res) => {
-          setData({ subjects: [], total: 0, subject_options: [], ...res.data.data });
-          setError("");
-        })
-        .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat materi.")))
-        .finally(() => setLoading(false));
-    }, 300);
+    getStudentMaterials(filters)
+      .then((res) => {
+        setData({ subjects: [], total: 0, subject_options: [], ...res.data.data });
+        setError("");
+      })
+      .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat materi.")))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(loadMaterials, 300);
     return () => clearTimeout(timer);
   }, [filters]);
 
@@ -30,9 +33,12 @@ export default function StudentMaterialPage() {
 
   return (
     <div className="page-card space-y-6 animate-in fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-gray-950 tracking-tight">Materi Belajar</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Materi dari mapel di kelas Anda, tersusun per bab. Tanda hijau berarti materi sudah dibahas di kelas.</p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Materi Belajar</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Materi dari mapel di kelas Anda, tersusun per bab. Tanda hijau berarti materi sudah dibahas di kelas.</p>
+        </div>
+        <RefreshButton onClick={loadMaterials} loading={loading} className="self-start md:self-auto shrink-0" />
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">

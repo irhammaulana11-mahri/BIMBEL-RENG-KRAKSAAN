@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { Search, BookOpen, FileText, ClipboardCheck, Plus, RotateCcw, RefreshCw, Layers } from "lucide-react";
+import { Search, BookOpen, FileText, ClipboardCheck, Plus, Layers } from "lucide-react";
 import SubjectModal from "../../../components/admin/master/subject/SubjectModal";
 import SubjectPreview from "../../../components/admin/master/subject/SubjectPreview";
 import SubjectTable from "../../../components/admin/master/subject/SubjectTable";
@@ -10,6 +10,7 @@ import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import useDebounce from "@/hooks/useDebounce";
 import { useConfirm } from "@/components/ui/confirmation";
 
@@ -211,8 +212,7 @@ export default function SubjectPage() {
           </div>
           
           <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-200/70 justify-end">
-            <button onClick={() => setFilters({keyword:"", status:"", education_level_id:""})} className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-colors shadow-2xs cursor-pointer" title="Reset Filter"><RotateCcw size={16}/></button>
-            <Button type="button" size="sm" onClick={() => loadData()} disabled={loading}><RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh</Button>
+            <RefreshButton onClick={() => loadData()} loading={loading} />
           </div>
         </div>
 

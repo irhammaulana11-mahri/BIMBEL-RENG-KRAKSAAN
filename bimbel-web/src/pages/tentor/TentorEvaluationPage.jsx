@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, PenLine, CheckCircle2, Award, Clock, FileDown, Users } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 import { downloadFile } from "@/utils/download";
 import ExamResultDetailModal from "@/components/exam/ExamResultDetailModal";
 import { useToast } from "@/hooks/useToast";
@@ -62,9 +63,12 @@ export default function TentorEvaluationPage() {
   return (
     <div className="page-card space-y-6 animate-in fade-in">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div>
-        <h1 className="text-3xl font-black text-gray-950 tracking-tight">Evaluasi Murid</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Hasil ujian online siswa pada sesi Anda. Nilai essay agar hasil tampil ke siswa.</p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Evaluasi Murid</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Hasil ujian online siswa pada sesi Anda. Nilai essay agar hasil tampil ke siswa.</p>
+        </div>
+        <RefreshButton onClick={() => { setLoading(true); fetchResults(); }} loading={loading} className="self-start md:self-auto shrink-0" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

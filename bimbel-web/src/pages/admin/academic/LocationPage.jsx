@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { MapPin, CheckCircle2, Plus, Search, RotateCcw, RefreshCw, Layers } from "lucide-react";
+import { MapPin, CheckCircle2, Plus, Search, Layers } from "lucide-react";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import LocationTable from "../../../components/admin/academic/location/LocationTable";
 import LocationPreview from "../../../components/admin/academic/location/LocationPreview";
@@ -49,11 +50,6 @@ export default function LocationPage() {
       total: 0,
       lastPage: 1,
   });
-
-  const handleResetFilter = () => {
-    setFilters(DEFAULT_LOCATION_FILTER);
-    setPagination((prev) => ({ ...prev, page: 1 }));
-  };
 
   const query = useMemo(() => ({
     keyword,
@@ -221,22 +217,7 @@ export default function LocationPage() {
           </div>
 
           <div className="flex items-center gap-2 justify-end">
-            <button
-              type="button"
-              onClick={handleResetFilter}
-              className="p-2 text-gray-500 hover:text-gray-900 bg-white border border-gray-200 hover:bg-gray-50 rounded-xl shadow-2xs cursor-pointer"
-              title="Reset Filter"
-            >
-              <RotateCcw size={16} />
-            </button>
-            <button
-              type="button"
-              onClick={handleRefreshAll}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-2xs cursor-pointer"
-            >
-              <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
-            </button>
+            <RefreshButton onClick={handleRefreshAll} loading={loading} />
           </div>
         </div>
 

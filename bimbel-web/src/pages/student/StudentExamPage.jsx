@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PlayCircle, Clock, CalendarClock, Award, Hourglass, FileText } from "lucide-react";
 import Toast from "@/components/ui/Toast";
+import RefreshButton from "@/components/ui/RefreshButton";
 import { useToast } from "@/hooks/useToast";
 import { getStudentExams, startStudentExam, getApiErrorMessage } from "@/services/exam/examService";
 
@@ -58,9 +59,12 @@ export default function StudentExamPage() {
     <div className="page-card space-y-8 animate-in fade-in">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
 
-      <div>
-        <h1 className="text-3xl font-black text-gray-950 tracking-tight">Ujian & Hasil</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Kerjakan ujian yang sedang dibuka dan lihat hasil ujian Anda.</p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Ujian & Hasil</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Kerjakan ujian yang sedang dibuka dan lihat hasil ujian Anda.</p>
+        </div>
+        <RefreshButton onClick={() => { setLoading(true); fetchExams(); }} loading={loading} className="self-start md:self-auto shrink-0" />
       </div>
 
       {/* UJIAN TERSEDIA */}

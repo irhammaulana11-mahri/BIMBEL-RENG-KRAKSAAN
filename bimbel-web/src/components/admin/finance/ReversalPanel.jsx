@@ -5,6 +5,8 @@ import { getReversals, approveReversal, rejectReversal, REVERSAL_STATUS } from "
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 
 const MIN_NOTE = 10;
 
@@ -50,12 +52,17 @@ export default function ReversalPanel({ onNotify, onChanged }) {
           <thead className="bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100">
             <tr><th className="p-4">Pembayaran</th><th className="p-4">Alasan</th><th className="p-4 text-right">Nominal</th><th className="p-4 text-center">Status</th><th className="p-4 text-right">Aksi</th></tr>
           </thead>
-          <tbody className="divide-y divide-gray-50">
-            {loading ? (
-              <tr><td colSpan={5} className="p-6 text-center text-gray-400">Memuat reversal...</td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={5} className="p-8 text-center text-gray-400">Tidak ada reversal.</td></tr>
-            ) : rows.map(r => (
+          {loading ? (
+            <TableLoading colSpan={5} message="Memuat reversal..." />
+          ) : rows.length === 0 ? (
+            <TableEmpty
+              colSpan={5}
+              title="Belum ada reversal"
+              description="Tidak ada pengajuan pembatalan pembayaran pada filter ini."
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-50">
+            {rows.map(r => (
               <tr key={r.id} className="hover:bg-gray-50/50 align-top">
                 <td className="p-4">
                   <p className="font-bold text-gray-900">{r.payment_no}</p>
@@ -83,7 +90,8 @@ export default function ReversalPanel({ onNotify, onChanged }) {
                 </td>
               </tr>
             ))}
-          </tbody>
+            </tbody>
+          )}
         </table>
       </div>
 

@@ -5,8 +5,11 @@ import { formatScore, formatPercent } from "@/services/academic/progressReportSe
 import { PredicateBadge } from "@/components/report/ReportCardView";
 import { getApiErrorMessage } from "@/utils/apiError";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 
 export default function TentorStudentPage() {
   const [rows, setRows] = useState([]);
@@ -16,19 +19,21 @@ export default function TentorStudentPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadStudents = () => {
     setLoading(true);
-    const timer = setTimeout(() => {
-      getTentorStudents(filters)
-        .then((res) => {
-          setRows(res.data.data || []);
-          setClasses(res.data.classes || []);
-          setSummary(res.data.summary);
-          setError("");
-        })
-        .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat data murid.")))
-        .finally(() => setLoading(false));
-    }, 300);
+    getTentorStudents(filters)
+      .then((res) => {
+        setRows(res.data.data || []);
+        setClasses(res.data.classes || []);
+        setSummary(res.data.summary);
+        setError("");
+      })
+      .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat data murid.")))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(loadStudents, 300);
     return () => clearTimeout(timer);
   }, [filters]);
 
@@ -37,9 +42,12 @@ export default function TentorStudentPage() {
 
   return (
     <div className="page-card space-y-6 animate-in fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-gray-950 tracking-tight">Siswa Saya</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Siswa di kelas yang Anda ajar. Kehadiran dihitung dari sesi yang Anda ajar; nilai dari ujian mapel Anda yang sudah dinilai.</p>
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Siswa Saya</h1>
+          <p className="text-sm text-gray-500 mt-0.5">Siswa di kelas yang Anda ajar. Kehadiran dihitung dari sesi yang Anda ajar; nilai dari ujian mapel Anda yang sudah dinilai.</p>
+        </div>
+        <RefreshButton onClick={loadStudents} loading={loading} className="self-start md:self-auto shrink-0" />
       </div>
 
       {summary && (
@@ -76,12 +84,17 @@ export default function TentorStudentPage() {
               <th className="p-4">Ujian Terakhir</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 text-xs font-semibold">
-            {loading ? (
-              <tr><td colSpan={5} className="p-6 text-center text-gray-400">Memuat siswa...</td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={5} className="p-6 text-center text-gray-400">{filters.keyword || filters.class_id ? "Tidak ada siswa yang cocok." : "Belum ada siswa di kelas yang Anda ajar."}</td></tr>
-            ) : pageRows.map((st) => (
+          {loading ? (
+            <TableLoading colSpan={5} message="Memuat siswa..." />
+          ) : rows.length === 0 ? (
+            <TableEmpty
+              colSpan={5}
+              title="Belum ada data Siswa"
+              description={filters.keyword || filters.class_id ? "Tidak ada siswa yang cocok dengan filter." : "Belum ada siswa di kelas yang Anda ajar."}
+            />
+          ) : (
+            <tbody className="divide-y divide-gray-100 text-xs font-semibold">
+            {pageRows.map((st) => (
               <tr key={`${st.class_id}-${st.student_id}`} className="hover:bg-slate-50">
                 <td className="p-4">
                   <div className="flex items-center gap-3">
@@ -114,7 +127,8 @@ export default function TentorStudentPage() {
                 </td>
               </tr>
             ))}
-          </tbody>
+            </tbody>
+          )}
         </table>
       </div>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />

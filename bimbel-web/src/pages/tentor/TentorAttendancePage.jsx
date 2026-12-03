@@ -6,6 +6,7 @@ import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
 import { CalendarCheck2, ClipboardX } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 
 const formatMinutes = (minutes) => {
   if (!minutes || minutes <= 0) return "0 menit";
@@ -31,12 +32,16 @@ export default function TentorAttendancePage() {
   const [logs, setLogs] = useState([]);
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
 
-  useEffect(() => {
+  const loadLogs = () => {
     setLoading(true);
     getMyAttendances({ month })
       .then(res => setLogs(res.data?.data || []))
       .catch(() => setLogs([]))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadLogs();
   }, [month]);
 
   const activeSession = logs.find(l => l.session_status === "IN_PROGRESS");
@@ -55,9 +60,12 @@ export default function TentorAttendancePage() {
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Absensi & Kehadiran</h1>
           <p className="text-sm text-gray-500 mt-0.5">Riwayat kehadiran Anda di setiap sesi KBM. Check-in tercatat saat sesi dimulai, check-out saat sesi diselesaikan.</p>
         </div>
-        <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-xl px-3 py-2 shadow-sm">
-          <Calendar size={16} className="text-gray-400" />
-          <input type="month" value={month} onChange={e => setMonth(e.target.value)} className="text-xs font-bold text-gray-700 outline-none bg-transparent" />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-xl px-3 py-2 shadow-sm">
+            <Calendar size={16} className="text-gray-400" />
+            <input type="month" value={month} onChange={e => setMonth(e.target.value)} className="text-xs font-bold text-gray-700 outline-none bg-transparent" />
+          </div>
+          <RefreshButton onClick={loadLogs} loading={loading} />
         </div>
       </div>
 

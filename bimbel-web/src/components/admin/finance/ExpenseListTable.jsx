@@ -1,6 +1,8 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { formatRupiah } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function ExpenseListTable({ data, loading, onEdit, onDelete }) {
@@ -13,12 +15,17 @@ export default function ExpenseListTable({ data, loading, onEdit, onDelete }) {
         <thead className="bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100">
           <tr><th className="p-4">Tanggal</th><th className="p-4">Kategori</th><th className="p-4">Keterangan</th><th className="p-4 text-right">Nominal</th><th className="p-4 text-center">Aksi</th></tr>
         </thead>
-        <tbody className="divide-y divide-gray-50">
-          {loading ? (
-            <tr><td colSpan={5} className="p-6 text-center text-gray-400">Memuat pengeluaran...</td></tr>
-          ) : data.length === 0 ? (
-            <tr><td colSpan={5} className="p-6 text-center text-gray-400">Belum ada pengeluaran operasional pada periode ini.</td></tr>
-          ) : pageRows.map(item => (
+        {loading ? (
+          <TableLoading colSpan={5} message="Memuat pengeluaran..." />
+        ) : !data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={5}
+            title="Belum ada pengeluaran"
+            description="Belum ada pengeluaran operasional pada periode ini."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50">
+          {pageRows.map(item => (
             <tr key={item.id} className="hover:bg-gray-50/50">
               <td className="p-4 text-gray-600">{item.expense_date}</td>
               <td className="p-4"><span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold">{item.category_label}</span></td>
@@ -35,7 +42,8 @@ export default function ExpenseListTable({ data, loading, onEdit, onDelete }) {
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

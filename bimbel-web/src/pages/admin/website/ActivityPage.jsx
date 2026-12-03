@@ -10,6 +10,7 @@ import ActivityModal from "../../../components/admin/website/activity/ActivityMo
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 
 
 export default function BannersPage() {
@@ -68,9 +69,12 @@ export default function BannersPage() {
         title="Manajemen Kegiatan"
         description="Kelola dokumentasi agenda bimbel, rilis berita kegiatan, serta galeri foto interaktif publik."
         actions={
-          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
-            <Plus className="w-4 h-4" /> Tambah Kegiatan
-          </Button>
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <RefreshButton onClick={loadData} loading={loading} />
+            <Button onClick={handleCreate}>
+              <Plus className="w-4 h-4" /> Tambah Kegiatan
+            </Button>
+          </div>
         }
       />
 

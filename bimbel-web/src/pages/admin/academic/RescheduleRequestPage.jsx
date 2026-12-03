@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, X, Users } from "lucide-react";
 import Toast from "../../../components/ui/Toast";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import { useToast } from "../../../hooks/useToast";
 import { getRescheduleRequests, approveRescheduleRequest, rejectRescheduleRequest } from "@/services/academic/requestService";
 import { REQUEST_STATUS, formatSessionDate } from "@/services/parent/parentService";
@@ -42,9 +43,12 @@ export default function RescheduleRequestPage() {
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Pengajuan Pindah Jadwal</h1>
-          <p className="text-gray-500">Usulan pindah jadwal sesi dari orang tua dan tentor. Persetujuan memindahkan sesi untuk seluruh siswa kelas.</p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Pengajuan Pindah Jadwal</h1>
+            <p className="text-gray-500">Usulan pindah jadwal sesi dari orang tua dan tentor. Persetujuan memindahkan sesi untuk seluruh siswa kelas.</p>
+          </div>
+          <RefreshButton onClick={() => { setLoading(true); load(); }} loading={loading} className="self-start md:self-auto shrink-0" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

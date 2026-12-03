@@ -10,6 +10,7 @@ import ArticleModal from "../../../components/admin/website/article/ArticleModal
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 
 
 export default function ArticlePage() {
@@ -66,9 +67,12 @@ export default function ArticlePage() {
         title="Manajemen Artikel"
         description="Kelola publikasi materi edukasi, info seputar UTBK/SNBT, dan rilis berita resmi bimbel."
         actions={
-          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
-            <Plus className="w-4 h-4" /> Tambah Artikel
-          </Button>
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <RefreshButton onClick={loadData} loading={loading} />
+            <Button onClick={handleCreate}>
+              <Plus className="w-4 h-4" /> Tambah Artikel
+            </Button>
+          </div>
         }
       />
 

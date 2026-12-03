@@ -3,6 +3,7 @@ import { Check, X, Phone, Mail, Hourglass, UserCheck, UserX, XCircle } from "luc
 import PremiumStatCard from "../../../components/ui/StatCard";
 import api from "@/api/axios";
 import Toast from "../../../components/ui/Toast";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import { useToast } from "../../../hooks/useToast";
 import { getStudentRegistrations, approveStudentRegistration, rejectStudentRegistration } from "@/services/academic/requestService";
 import { REQUEST_STATUS } from "@/services/parent/parentService";
@@ -43,9 +44,12 @@ export default function StudentRegistrationPage() {
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-        <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Pendaftaran Anak</h1>
-          <p className="text-gray-500">Pendaftaran anak baru yang diajukan orang tua dari portal. Persetujuan membuat data siswa (NIS otomatis) dan bisa langsung menempatkan ke kelas.</p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Pendaftaran Anak</h1>
+            <p className="text-gray-500">Pendaftaran anak baru yang diajukan orang tua dari portal. Persetujuan membuat data siswa (NIS otomatis) dan bisa langsung menempatkan ke kelas.</p>
+          </div>
+          <RefreshButton onClick={() => { setLoading(true); load(); }} loading={loading} className="self-start md:self-auto shrink-0" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

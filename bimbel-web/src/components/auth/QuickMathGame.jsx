@@ -9,11 +9,17 @@ const TOPICS = [
   { id: "muldiv", label: "× / ÷" },
 ];
 
+const DIFFICULTIES = [
+  { id: "easy", label: "Mudah", basePoints: 10 },
+  { id: "medium", label: "Sedang", basePoints: 12 },
+  { id: "hard", label: "Sulit", basePoints: 15 },
+];
+
 function randInt(min, max) {
   return Math.floor(Math.random() * (max - min + 1)) + min;
 }
 
-function generateQuestion(topic, level) {
+function generateQuestion(topic, difficulty, level) {
   const ops =
     topic === "addsub"
       ? ["+", "-"]
@@ -21,59 +27,94 @@ function generateQuestion(topic, level) {
         ? ["×", "÷"]
         : ["+", "-", "×", "÷"];
   const op = ops[randInt(0, ops.length - 1)];
-  const maxBase = Math.min(12 + level * 4, 45);
 
-  let a, b, answer;
-  if (op === "+") {
-    a = randInt(4, maxBase);
-    b = randInt(3, maxBase);
+  const addCap =
+    difficulty === "easy"
+      ? Math.min(15 + level * 2, 25)
+      : difficulty === "medium"
+        ? Math.min(35 + level * 4, 65)
+        : Math.min(60 + level * 6, 120);
+  const mulMin = difficulty === "easy" ? 2 : difficulty === "medium" ? 3 : 6;
+  const mulCap =
+    difficulty === "easy"
+      ? 9
+      : difficulty === "medium"
+        ? Math.min(12 + Math.floor(level / 2), 15)
+        : Math.min(16 + Math.floor(level / 2), 20);
+
+  let prompt, answer;
+
+  if (difficulty === "hard" && topic === "mix" && Math.random() < 0.35) {
+    const x = randInt(3, 12);
+    const y = randInt(2, 9);
+    const z = randInt(4, 25);
+    if (Math.random() < 0.5) {
+      prompt = `${x} × ${y} + ${z}`;
+      answer = x * y + z;
+    } else {
+      const base = x * y;
+      const sub = randInt(2, Math.min(20, base - 1));
+      prompt = `${x} × ${y} − ${sub}`;
+      answer = base - sub;
+    }
+  } else if (op === "+") {
+    const a = randInt(difficulty === "easy" ? 2 : 10, addCap);
+    const b = randInt(difficulty === "easy" ? 2 : 8, addCap);
+    prompt = `${a} + ${b}`;
     answer = a + b;
   } else if (op === "-") {
-    b = randInt(3, Math.max(10, Math.floor(maxBase * 0.8)));
-    a = b + randInt(2, maxBase);
+    const b = randInt(difficulty === "easy" ? 2 : 8, Math.max(12, Math.floor(addCap * 0.75)));
+    const a = b + randInt(2, addCap);
+    prompt = `${a} − ${b}`;
     answer = a - b;
   } else if (op === "×") {
-    const cap = Math.min(9 + Math.floor(level / 2), 15);
-    a = randInt(2, cap);
-    b = randInt(2, cap);
+    const a = randInt(mulMin, mulCap);
+    const b = randInt(mulMin, mulCap);
+    prompt = `${a} × ${b}`;
     answer = a * b;
   } else {
-    const cap = Math.min(9 + Math.floor(level / 2), 14);
-    b = randInt(2, cap);
-    answer = randInt(2, cap);
-    a = b * answer;
+    const b = randInt(mulMin, mulCap);
+    answer = randInt(mulMin, mulCap);
+    const a = b * answer;
+    prompt = `${a} ÷ ${b}`;
   }
 
+  const spread = difficulty === "easy" ? 6 : difficulty === "medium" ? 10 : 16;
   const choices = new Set([answer]);
   while (choices.size < 4) {
-    const offset = randInt(-8, 8);
+    const offset = randInt(-spread, spread);
     const candidate = answer + (offset === 0 ? 1 : offset);
     if (candidate >= 0) choices.add(candidate);
   }
 
   const shuffled = Array.from(choices).sort(() => Math.random() - 0.5);
-  return { prompt: `${a} ${op} ${b}`, answer, choices: shuffled };
+  return { prompt, answer, choices: shuffled };
 }
 
 export default function QuickMathGame() {
   const [topic, setTopic] = useState("mix");
+  const [difficulty, setDifficulty] = useState("easy");
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(
     () => Number(localStorage.getItem(BEST_SCORE_KEY)) || 0
   );
-  const [question, setQuestion] = useState(() => generateQuestion("mix", 0));
+  const [question, setQuestion] = useState(() =>
+    generateQuestion("mix", "easy", 0)
+  );
   const [picked, setPicked] = useState(null);
   const [timedMode, setTimedMode] = useState(false);
   const [timeLeft, setTimeLeft] = useState(30);
   const [finished, setFinished] = useState(false);
 
   const nextQuestion = useCallback(
-    (nextScore, nextTopic = topic) => {
-      setQuestion(generateQuestion(nextTopic, Math.floor(nextScore / 30)));
+    (nextScore, nextTopic = topic, nextDiff = difficulty) => {
+      setQuestion(
+        generateQuestion(nextTopic, nextDiff, Math.floor(nextScore / 35))
+      );
       setPicked(null);
     },
-    [topic]
+    [topic, difficulty]
   );
 
   useEffect(() => {
@@ -86,15 +127,20 @@ export default function QuickMathGame() {
     return () => clearTimeout(id);
   }, [timedMode, timeLeft, finished]);
 
-  const handleRestart = (nextTopic = topic, isTimed = timedMode) => {
+  const handleRestart = (
+    nextTopic = topic,
+    nextDiff = difficulty,
+    isTimed = timedMode
+  ) => {
     setTopic(nextTopic);
+    setDifficulty(nextDiff);
     setTimedMode(isTimed);
     setScore(0);
     setStreak(0);
     setTimeLeft(30);
     setFinished(false);
     setPicked(null);
-    setQuestion(generateQuestion(nextTopic, 0));
+    setQuestion(generateQuestion(nextTopic, nextDiff, 0));
   };
 
   const handleAnswer = (choice) => {
@@ -103,7 +149,9 @@ export default function QuickMathGame() {
 
     const correct = choice === question.answer;
     const nextStreak = correct ? streak + 1 : 0;
-    const points = correct ? 10 + Math.min(streak, 5) * 2 : 0;
+    const base =
+      DIFFICULTIES.find((d) => d.id === difficulty)?.basePoints || 10;
+    const points = correct ? base + Math.min(streak, 5) * 2 : 0;
     const nextScore = score + points;
 
     setStreak(nextStreak);
@@ -119,7 +167,7 @@ export default function QuickMathGame() {
   };
 
   return (
-    <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-md p-6 shadow-2xl space-y-5">
+    <div className="rounded-3xl bg-white/[0.06] border border-white/15 backdrop-blur-md p-6 sm:p-7 shadow-2xl space-y-4">
       {/* Header Game */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -139,7 +187,7 @@ export default function QuickMathGame() {
 
         <button
           type="button"
-          onClick={() => handleRestart(topic, !timedMode)}
+          onClick={() => handleRestart(topic, difficulty, !timedMode)}
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold border transition-colors cursor-pointer ${
             timedMode
               ? "bg-amber-400/20 border-amber-300/40 text-amber-200"
@@ -152,36 +200,58 @@ export default function QuickMathGame() {
         </button>
       </div>
 
-      {/* Topic Pills + Scoreboard */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          {TOPICS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => handleRestart(t.id, timedMode)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
-                topic === t.id
-                  ? "bg-brand-500 text-white"
-                  : "bg-white/10 text-slate-300 hover:bg-white/15"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      {/* Topic + Difficulty + Scoreboard */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
+            {TOPICS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => handleRestart(t.id, difficulty, timedMode)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                  topic === t.id
+                    ? "bg-brand-500 text-white"
+                    : "bg-white/10 text-slate-300 hover:bg-white/15"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3 text-xs font-bold">
+            <span className="text-slate-200">Skor: {score}</span>
+            {streak > 1 && (
+              <span className="inline-flex items-center gap-0.5 text-amber-300">
+                <Flame className="w-3.5 h-3.5" />x{streak}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1 text-emerald-300">
+              <Trophy className="w-3.5 h-3.5" />
+              {best}
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-bold">
-          <span className="text-slate-200">Skor: {score}</span>
-          {streak > 1 && (
-            <span className="inline-flex items-center gap-0.5 text-amber-300">
-              <Flame className="w-3.5 h-3.5" />x{streak}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1 text-emerald-300">
-            <Trophy className="w-3.5 h-3.5" />
-            {best}
+        <div className="flex items-center gap-1.5">
+          <span className="text-[11px] text-slate-400 font-semibold mr-1">
+            Level:
           </span>
+          {DIFFICULTIES.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => handleRestart(topic, d.id, timedMode)}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                difficulty === d.id
+                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {d.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -193,11 +263,12 @@ export default function QuickMathGame() {
           </p>
           <p className="text-3xl font-black text-white">Skor {score}</p>
           <p className="text-xs text-slate-300">
-            Rekor terbaik Anda: <strong className="text-emerald-300">{best}</strong>
+            Rekor terbaik Anda:{" "}
+            <strong className="text-emerald-300">{best}</strong>
           </p>
           <button
             type="button"
-            onClick={() => handleRestart(topic, true)}
+            onClick={() => handleRestart(topic, difficulty, true)}
             className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 hover:bg-brand-600 px-4 py-2 text-xs font-bold text-white transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -206,16 +277,16 @@ export default function QuickMathGame() {
         </div>
       ) : (
         <div className="space-y-3.5">
-          <div className="rounded-2xl bg-slate-900/70 border border-white/10 py-6 px-4 text-center">
+          <div className="rounded-2xl bg-slate-900/70 border border-white/10 py-7 px-5 text-center">
             <span className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
               Berapa hasilnya?
             </span>
-            <p className="text-3xl sm:text-4xl font-black tracking-tight text-white mt-1">
+            <p className="text-4xl font-black tracking-tight text-white mt-1.5">
               {question.prompt} = ?
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 gap-3">
             {question.choices.map((choice) => {
               const isPicked = picked === choice;
               const isCorrect = choice === question.answer;
@@ -238,7 +309,7 @@ export default function QuickMathGame() {
                   type="button"
                   disabled={picked !== null}
                   onClick={() => handleAnswer(choice)}
-                  className={`py-3 rounded-xl border text-base font-extrabold transition-all cursor-pointer disabled:cursor-default ${btnStyle}`}
+                  className={`py-3.5 rounded-xl border text-lg font-extrabold transition-all cursor-pointer disabled:cursor-default ${btnStyle}`}
                 >
                   {choice}
                 </button>

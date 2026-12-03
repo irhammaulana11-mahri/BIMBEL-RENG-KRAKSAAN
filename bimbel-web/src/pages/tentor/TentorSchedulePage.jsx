@@ -8,6 +8,7 @@ import { APP_ROUTES } from "../../components/constants/routes";
 import SessionDetailDrawer from "../../components/tentor/SessionDetailDrawer"; // Komponen terpisah
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
 import Toast from "../../components/ui/Toast";
+import RefreshButton from "../../components/ui/RefreshButton";
 import { useToast } from "../../hooks/useToast";
 import { REQUEST_STATUS, formatSessionDate, dateOffset } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -162,9 +163,12 @@ export default function TentorSchedulePage() {
       <div className="p-6 md:p-8">
         
         {/* HEADER */}
-        <div className="mb-6">
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Jadwal Mengajar</h1>
-          <p className="text-sm text-gray-500 mt-1">Daftar sesi mengajar yang telah dijadwalkan untuk Anda.</p>
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Jadwal Mengajar</h1>
+            <p className="text-sm text-gray-500 mt-1">Daftar sesi mengajar yang telah dijadwalkan untuk Anda.</p>
+          </div>
+          <RefreshButton onClick={fetchSchedules} loading={loading} className="self-start md:self-auto shrink-0" />
         </div>
 
         {/* 🟢 TOOLBAR: TABS & FILTERS */}

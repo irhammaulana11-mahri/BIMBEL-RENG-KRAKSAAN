@@ -1,4 +1,5 @@
 import { Pencil, Trash2, HelpCircle, ClipboardList, Clock, Send, Archive, CalendarClock } from "lucide-react";
+import TableEmpty from "@/components/ui/table/TableEmpty";
 
 const STATUS_BADGE = {
   DRAFT: "bg-gray-100 text-gray-600",
@@ -22,13 +23,15 @@ export default function ExamTable({ data, onEdit, onDelete, onManageQuestions, o
             <th className="p-6 text-center">Action</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
-          {data.length === 0 ? (
-            <tr>
-              <td colSpan="6" className="p-6 text-center text-gray-400">Belum ada modul kuis / ujian yang dibuat.</td>
-            </tr>
-          ) : (
-            data.map((exam) => (
+        {!data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={6}
+            title="Belum ada modul ujian"
+            description="Belum ada modul kuis atau ujian yang dibuat."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
+          {data.map((exam) => (
               <tr key={exam.id} className="hover:bg-gray-50/50 transition-colors">
                 {/* Kolom 1: Judul & Jadwal */}
                 <td className="p-6">
@@ -103,9 +106,9 @@ export default function ExamTable({ data, onEdit, onDelete, onManageQuestions, o
                   </div>
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
+            ))}
+          </tbody>
+        )}
       </table>
     </div>
   );

@@ -10,6 +10,7 @@ import TestimonialModal from "../../../components/admin/website/testimonial/Test
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 
 
 export default function TestimonialPage() {
@@ -68,9 +69,12 @@ export default function TestimonialPage() {
         title="Manajemen Testimoni"
         description="Kelola ulasan tingkat kepuasan, kisah sukses alumni, dan apresiasi wali murid untuk kredibilitas brand publik."
         actions={
-          <Button onClick={handleCreate} className="self-start md:self-auto shrink-0">
-            <Plus className="w-4 h-4" /> Tambah Testimoni
-          </Button>
+          <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
+            <RefreshButton onClick={loadData} loading={loading} />
+            <Button onClick={handleCreate}>
+              <Plus className="w-4 h-4" /> Tambah Testimoni
+            </Button>
+          </div>
         }
       />
 

@@ -1,5 +1,14 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { Flame, RotateCcw, Trophy, Sparkles } from "lucide-react";
+
+const DIFFICULTIES = [
+  { id: "all", label: "Semua" },
+  { id: "easy", label: "Mudah" },
+  { id: "medium", label: "Sedang" },
+  { id: "hard", label: "Sulit" },
+];
+
+const POINTS_BY_DIFF = { easy: 10, medium: 12, hard: 15 };
 
 function pickRandomQuestion(questions, excludePrompt) {
   const pool =
@@ -18,29 +27,49 @@ export default function QuizMiniGame({
   storageKey,
   questions,
 }) {
+  const [difficulty, setDifficulty] = useState("all");
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(
     () => Number(localStorage.getItem(storageKey)) || 0
   );
+
+  const pool = useMemo(
+    () =>
+      difficulty === "all"
+        ? questions
+        : questions.filter((q) => q.level === difficulty),
+    [questions, difficulty]
+  );
+
   const [question, setQuestion] = useState(() =>
     pickRandomQuestion(questions, null)
   );
   const [picked, setPicked] = useState(null);
 
   const nextQuestion = useCallback(
-    (currentPrompt) => {
-      setQuestion(pickRandomQuestion(questions, currentPrompt));
+    (currentPrompt, activePool = pool) => {
+      setQuestion(pickRandomQuestion(activePool, currentPrompt));
       setPicked(null);
     },
-    [questions]
+    [pool]
   );
+
+  const handleChangeDifficulty = (nextDiff) => {
+    setDifficulty(nextDiff);
+    const nextPool =
+      nextDiff === "all"
+        ? questions
+        : questions.filter((q) => q.level === nextDiff);
+    setPicked(null);
+    setQuestion(pickRandomQuestion(nextPool, null));
+  };
 
   const handleRestart = () => {
     setScore(0);
     setStreak(0);
     setPicked(null);
-    setQuestion(pickRandomQuestion(questions, null));
+    setQuestion(pickRandomQuestion(pool, null));
   };
 
   const handleAnswer = (choice) => {
@@ -49,7 +78,8 @@ export default function QuizMiniGame({
 
     const correct = choice === question.answer;
     const nextStreak = correct ? streak + 1 : 0;
-    const points = correct ? 10 + Math.min(streak, 5) * 2 : 0;
+    const base = POINTS_BY_DIFF[question.level] || 10;
+    const points = correct ? base + Math.min(streak, 5) * 2 : 0;
     const nextScore = score + points;
 
     setStreak(nextStreak);
@@ -60,7 +90,7 @@ export default function QuizMiniGame({
     }
 
     setTimeout(() => {
-      nextQuestion(question.prompt);
+      nextQuestion(question.prompt, pool);
     }, 520);
   };
 
@@ -93,10 +123,24 @@ export default function QuizMiniGame({
         </button>
       </div>
 
-      <div className="flex items-center justify-between text-xs font-bold">
-        <span className="px-2.5 py-1 rounded-full bg-white/10 text-slate-200">
-          {question.tag || "Soal Acak"}
-        </span>
+      {/* Filter Kesulitan & Skor */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {DIFFICULTIES.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              onClick={() => handleChangeDifficulty(d.id)}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                difficulty === d.id
+                  ? "bg-emerald-500/25 border-emerald-400/50 text-emerald-200"
+                  : "bg-white/5 border-white/10 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
         <div className="flex items-center gap-3">
           <span className="text-slate-200">Skor: {score}</span>
           {streak > 1 && (
@@ -111,13 +155,21 @@ export default function QuizMiniGame({
         </div>
       </div>
 
-      <div className="rounded-2xl bg-slate-900/70 border border-white/10 py-5 px-4 text-center">
-        <p className="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-snug">
+      <div className="rounded-2xl bg-slate-900/70 border border-white/10 py-6 px-5 text-center space-y-2">
+        <div className="flex items-center justify-center gap-2">
+          <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-bold uppercase tracking-wider text-blue-200">
+            {question.tag || "Soal Acak"}
+          </span>
+          <span className="text-[10px] font-semibold text-slate-400">
+            ({pool.length} soal)
+          </span>
+        </div>
+        <p className="text-xl font-extrabold tracking-tight text-white leading-snug">
           {question.prompt}
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2.5">
+      <div className="grid grid-cols-2 gap-3">
         {question.choices.map((choice) => {
           const isPicked = picked === choice;
           const isCorrect = choice === question.answer;
@@ -140,7 +192,7 @@ export default function QuizMiniGame({
               type="button"
               disabled={picked !== null}
               onClick={() => handleAnswer(choice)}
-              className={`py-2.5 px-3 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer disabled:cursor-default ${btnStyle}`}
+              className={`py-3 px-3.5 rounded-xl border text-sm font-bold transition-all cursor-pointer disabled:cursor-default ${btnStyle}`}
             >
               {choice}
             </button>

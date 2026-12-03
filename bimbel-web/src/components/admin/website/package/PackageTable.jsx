@@ -1,6 +1,8 @@
 import { PACKAGE_CLASS_TYPES } from "./packageTypes";
 import { Pencil, Trash2, Palette } from "lucide-react";
 import TablePagination from "@/components/ui/table/TablePagination";
+import TableEmpty from "@/components/ui/table/TableEmpty";
+import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 
 export default function PackageTable({ data, loading, onEdit, onDelete }) {
@@ -30,27 +32,17 @@ export default function PackageTable({ data, loading, onEdit, onDelete }) {
             <th className="px-6 py-4.5 text-center w-36">Aksi Kerja</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
-          {loading && (
-            <tr>
-              <td colSpan="7" className="py-12 text-center text-gray-400">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                  Memetakan tarif katalog produk belajar...
-                </div>
-              </td>
-            </tr>
-          )}
-
-          {!loading && data.length === 0 && (
-            <tr>
-              <td colSpan="7" className="py-12 text-center text-gray-400 italic">
-                Belum ada records master paket program bimbingan belajar.
-              </td>
-            </tr>
-          )}
-
-          {!loading && pageRows.map((item) => (
+        {loading ? (
+          <TableLoading colSpan={7} message="Memuat daftar paket program..." />
+        ) : !data || data.length === 0 ? (
+          <TableEmpty
+            colSpan={7}
+            title="Belum ada data Paket Program"
+            description="Belum ada master paket program bimbingan belajar terdaftar."
+          />
+        ) : (
+          <tbody className="divide-y divide-gray-50 text-base text-gray-700 font-medium">
+          {pageRows.map((item) => (
             <tr key={item.id} className="hover:bg-gray-50/40 transition-colors">
               {/* Nama Paket + Aksen warna representatif */}
               <td className="px-6 py-5">
@@ -117,7 +109,8 @@ export default function PackageTable({ data, loading, onEdit, onDelete }) {
               </td>
             </tr>
           ))}
-        </tbody>
+          </tbody>
+        )}
       </table>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
     </div>

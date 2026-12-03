@@ -14,6 +14,7 @@ import { getParentExamResults } from "@/services/parent/parentService";
 import { formatScore } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import PremiumStatCard from "../../components/ui/StatCard";
+import RefreshButton from "../../components/ui/RefreshButton";
 
 export default function ExamPage() {
   const [results, setResults] = useState([]);
@@ -23,7 +24,7 @@ export default function ExamPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadResults = () => {
     setLoading(true);
     getParentExamResults({ student_id: childFilter || undefined })
       .then((res) => {
@@ -32,6 +33,10 @@ export default function ExamPage() {
       })
       .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat hasil ujian.")))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadResults();
   }, [childFilter]);
 
   const gradedResults = useMemo(
@@ -72,6 +77,7 @@ export default function ExamPage() {
               {children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           )}
+          <RefreshButton onClick={loadResults} loading={loading} />
         </div>
       </div>
 

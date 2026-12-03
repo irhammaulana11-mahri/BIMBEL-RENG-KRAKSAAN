@@ -11,6 +11,7 @@ import {
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
 import LocationRequestList from "../../components/shared/LocationRequestList";
+import RefreshButton from "../../components/ui/RefreshButton";
 
 const RANGES = [
   { value: "week", label: "7 Hari" },
@@ -129,6 +130,7 @@ export default function ParentSchedulePage() {
                 {children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             )}
+            <RefreshButton onClick={() => { setLoading(true); load(); }} loading={loading} />
           </div>
         </div>
 

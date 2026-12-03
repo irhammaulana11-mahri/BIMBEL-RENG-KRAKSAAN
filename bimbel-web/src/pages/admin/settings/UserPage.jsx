@@ -3,6 +3,7 @@ import { Plus, Search, Pencil, KeyRound, Power, Trash2, Copy, ChevronLeft, Chevr
 import Toast from "../../../components/ui/Toast";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import Badge from "../../../components/ui/Badge";
 import ModalShell from "../../../components/ui/ModalShell";
 import StatCard from "../../../components/ui/StatCard";
@@ -129,9 +130,12 @@ export default function UserPage() {
         title="Manajemen Akun"
         description="Akun login seluruh pengguna: aktif/nonaktif, reset password, staf Admin, dan akun login siswa."
         actions={
-          <Button onClick={() => setModal({ open: true, user: null })} size="lg">
-            <Plus className="w-4 h-4" /> Tambah Akun
-          </Button>
+          <div className="flex items-center gap-2 shrink-0">
+            <RefreshButton onClick={() => { setLoading(true); load(); }} loading={loading} />
+            <Button onClick={() => setModal({ open: true, user: null })} size="lg">
+              <Plus className="w-4 h-4" /> Tambah Akun
+            </Button>
+          </div>
         }
       />
 

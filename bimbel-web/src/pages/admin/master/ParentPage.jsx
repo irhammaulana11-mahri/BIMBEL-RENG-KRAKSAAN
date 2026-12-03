@@ -1,13 +1,13 @@
 import { useEffect, useState,useMemo, useCallback } from "react";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { Search, Users, UserCheck, ShieldAlert,RotateCcw,RefreshCw, } from "lucide-react";
+import { Search, Users, UserCheck, ShieldAlert } from "lucide-react";
 import { getParents, updateParent, deleteParent } from "../../../services/admin/parentService";
 import ParentModal from "../../../components/admin/master/parent/ParentModal";
 import ParentPreview from "../../../components/admin/master/parent/ParentPreview";
 import ParentTable from "../../../components/admin/master/parent/ParentTable";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
-import Button from "../../../components/ui/Button";
+import RefreshButton from "../../../components/ui/RefreshButton";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import useDebounce from "@/hooks/useDebounce";
@@ -91,16 +91,6 @@ export default function ParentPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-
-  // Reset Filter ke Default
-  const handleResetFilter = () => {
-    setFilters(DEFAULT_LEAD_FILTER);
-    setPagination((prev) => ({
-        ...prev,
-        page: 1,
-    }));
-  };
 
 
   useEffect(() => {
@@ -221,26 +211,7 @@ export default function ParentPage() {
 
           {/* SISI KANAN: UTILITY BUTTONS (Reset & Refresh) */}
         <div className="flex items-center gap-2 border-t lg:border-t-0 pt-2 lg:pt-0 border-slate-200/70 justify-end">
-          {/* Tombol Reset */}
-          <button
-            type="button"
-            onClick={handleResetFilter}
-            className="p-2 text-slate-500 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all shadow-2xs cursor-pointer"
-            title="Reset Seluruh Filter"
-          >
-            <RotateCcw size={16} />
-          </button>
-
-          {/* Tombol Refresh */}
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={loading}
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
-            <span>Refresh</span>
-          </Button>
+          <RefreshButton onClick={handleRefresh} loading={loading} />
         </div>
       </div>
 
