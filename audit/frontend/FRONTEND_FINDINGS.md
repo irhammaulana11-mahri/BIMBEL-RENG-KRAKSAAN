@@ -6,7 +6,7 @@
 | FE-001 | MEDIUM | Routing / Performance | Belum ada code splitting (`React.lazy`); bundle JS ~2 MB | CLOSED | `src/routes/` |
 | FE-002 | MEDIUM | Routing / Security | `/preview/document` di luar `ProtectedRoute` & belum ada rute 404 | CLOSED | `src/routes/index.jsx` |
 | FE-003 | MEDIUM | API Integration | Axios belum mengatur `timeout` & fallback `429`/`500` | CLOSED | `src/api/axios.js` |
-| FE-004 | MEDIUM | Security / Auth | Token Sanctum disimpan di `localStorage` | RETEST | `src/services/auth/authStorage.js` |
+| FE-004 | MEDIUM | Security / Auth | Token Sanctum disimpan di `localStorage` | CLOSED | `src/services/auth/authStorage.js` |
 | FE-005 | MEDIUM | Public / Error Handling | `ArticleDetailPage` tidak punya `try/catch` saat fetch | CLOSED | `src/pages/public/ArticleDetailPage.jsx` |
 | FE-006 | LOW | Code Quality / Build | `npm run lint` gagal (temuan bawaan); `vite.config.js` & unused vars | CLOSED | `bimbel-web/src/` |
 | FE-007 | LOW | UI Consistency / Deps | ~20 halaman Admin masih memakai wrapper `p-6` ganda | CLOSED | `src/pages/admin/` |
@@ -44,7 +44,7 @@
 
 ### FE-004 — Penyimpanan token Bearer di `localStorage`
 - Severity: MEDIUM
-- Status: RETEST
+- Status: CLOSED
 - Modul: Security / Auth
 - Lokasi file dan baris: `bimbel-web/src/services/auth/authStorage.js:11-16`
 - Jenis pemeriksaan: STATIC
@@ -55,6 +55,7 @@
 - Perbaikan: header `Content-Security-Policy` di `docs/SERVER-SETUP.md` bagian C6.
 - Uji lokal 2026-12-03 (Chrome headless, build produksi, data dummy): 52 halaman publik dan portal admin/orang tua/tentor/siswa tanpa pelanggaran;
   script inline dan koneksi ke domain asing diblokir. Belum diuji: interaksi (modal peta, pratinjau PDF), dan penerapan di server. RETEST.
+- Retest server 2026-12-03 (pemilik): header CSP terkirim oleh Nginx; uji klik dengan Console browser tanpa pesan pelanggaran Content Security Policy. **CLOSED**; token tetap di `localStorage` sebagai risiko yang diterima.
 
 ### FE-005 — `ArticleDetailPage` tidak memiliki penanganan error (`try/catch`)
 - Severity: MEDIUM

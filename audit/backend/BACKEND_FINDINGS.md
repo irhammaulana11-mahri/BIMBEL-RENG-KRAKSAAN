@@ -10,7 +10,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-004 | MEDIUM | BACKEND | `SafeDelete` hanya menangani SQLSTATE 23503; PostgreSQL 18.6 melaporkan FK RESTRICT sebagai 23001 → HTTP 500 alih-alih 422 | CLOSED | 01 |
 | BE-002 | LOW | BACKEND | 18 berkas migration berekstensi ganda `.php.php` | CLOSED | 01, 04 |
 | BE-003 | INFO | SECURITY | Tidak ada Policy/Gate; kepemilikan data dicek di Service, perlu diverifikasi per endpoint | CLOSED | 01, 02 |
-| BE-005 | LOW | SECURITY | Batas login hanya per email+IP: satu IP bisa mencoba 5 kata sandi per email untuk email sebanyak apa pun (password spraying) | RETEST | 03 |
+| BE-005 | LOW | SECURITY | Batas login hanya per email+IP: satu IP bisa mencoba 5 kata sandi per email untuk email sebanyak apa pun (password spraying) | CLOSED | 03 |
 | BE-006 | LOW | SECURITY | Setelah kata sandi benar, akun dengan profil nonaktif mendapat pesan berbeda → membuktikan kredensial benar; hitungan gagal sudah di-reset | CLOSED | 03 |
 | BE-007 | INFO | SECURITY | Setiap login membuat token baru tanpa mencabut yang lama; token kedaluwarsa menumpuk sampai dibersihkan penjadwal | CLOSED | 03 |
 | BE-008 | MEDIUM | SECURITY | Restore menerima berkas apa pun di folder upload (manifest tanpa checksum berkas), dan Nginx di panduan mengeksekusi `*.php` di bawah `public/storage` → jalur eksekusi kode lewat backup berbahaya | CLOSED | 08 |
@@ -30,7 +30,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
 | DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | CLOSED | 05 |
 | DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | CLOSED | 05 |
-| DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | RETEST | 05 |
+| DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | CLOSED | 05 |
 | DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | CLOSED | 04 |
 | DB-005 | INFO | DATABASE | Akun database aplikasi punya CREATEDB dan memiliki semua schema (kelanjutan DB-01 audit lama) | CLOSED (diterima pemilik) | 04 |
 
@@ -119,7 +119,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Keputusan pemilik 2026-12-03: satu akun database diterima, tidak ada perubahan. Tinjau ulang bila server dipakai bersama aplikasi lain.
 
 ### BE-005 — Batas login tidak membatasi password spraying
-- Severity: LOW · Status: RETEST · Area: SECURITY · Jenis: STATIC
+- Severity: LOW · Status: CLOSED · Area: SECURITY · Jenis: STATIC
 - Lokasi: `AuthController::login` — kunci `login:sha1(email|ip)`, 5 percobaan/60 detik.
 - Bukti: kode membaca kunci per kombinasi email+IP saja; tidak ada batas per IP maupun global. Sesuai keputusan D-07 audit lama (test `at01–at03`).
 - Dampak: penyerang dari satu IP dapat mencoba satu-dua kata sandi umum terhadap banyak email tanpa terkunci. Risiko rendah karena jumlah akun kecil
@@ -127,6 +127,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
   `CF-Connecting-IP` (lihat catatan deploy).
 - Rekomendasi: tambah batas per IP (mis. 20 gagal/menit) di samping per email+IP. Tidak diubah pada audit awal.
 - Perbaikan 2026-12-03: batas 50 gagal/60 detik per IP (`LoginHardeningTest`, suite 260/260). RETEST: pastikan IP asli terbaca di Nginx server; bila tidak, batas ini berlaku untuk semua pengguna sekaligus.
+- Retest server 2026-12-03 (pemilik): `access.log` Nginx mencatat alamat publik pengunjung, bukan `127.0.0.1`, sehingga batas per IP berlaku per pengunjung. **CLOSED**.
 
 ### BE-006 — Pesan berbeda untuk profil nonaktif
 - Severity: LOW · Status: CLOSED · Area: SECURITY · Jenis: STATIC
@@ -167,7 +168,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Retest server 2026-12-03 (dijalankan pemilik): `php artisan migrate:status` menampilkan `2026_12_04_000000_drop_class_subjects_package_subject_id` berstatus `[2] Ran`. **CLOSED**.
 
 ### DB-008 — Efek samping hapus yang tidak terlihat
-- Severity: INFO · Status: RETEST · Area: DATABASE · Jenis: STATIC
+- Severity: INFO · Status: CLOSED · Area: DATABASE · Jenis: STATIC
 - Bukti: `ParentController::destroy` menghapus profil dan akun orang tua; FK CASCADE menghapus `parent_students` dan `student_registration_requests`
   tanpa pesan. Pengaman hapus `exams`/`payrolls`/`curriculums` hanya di aplikasi (tidak ada FK penahan).
 - Dampak: siswa bisa tersisa tanpa orang tua (query "siswa tanpa orang tua" mendeteksinya); jalur DB langsung (SQL manual/restore parsial) melewati pengaman.
@@ -175,6 +176,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Pembaruan 2026-12-03: dialog hapus orang tua kini menyebut jumlah siswa yang kehilangan tautan dan riwayat pengajuan yang ikut terhapus (belum diklik-uji). Pengaman exams/payrolls/curriculums tetap di aplikasi. RETEST.
 - Audit integrasi 2026-12-03: setelah orang tua dihapus, halaman Data Siswa error 500 (`../integration/CROSS_AUDIT_FINDINGS.md` INT-001).
 - Keputusan pemilik 2026-12-03: hapus orang tua ditolak bila ada anak yang akan tertinggal tanpa orang tua, sehingga tautan tidak lagi hilang diam-diam. Pesan dan dialog web belum diklik-uji.
+- Retest server 2026-12-03 (uji klik pemilik): hapus orang tua ditolak dan pesan menyebut nama anak. Pengaman exams/payrolls/curriculums tetap di aplikasi. **CLOSED**.
 
 ### DB-009 — Backup dari database dev tidak bisa dipulihkan di instalasi baru
 - Severity: MEDIUM · Status: **CLOSED** · Area: DATABASE · Jenis: RUNTIME (database uji)

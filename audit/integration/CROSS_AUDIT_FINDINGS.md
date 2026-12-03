@@ -4,7 +4,7 @@ Audit integrasi 2026-12-03, commit `51ee13a`, mode baca saja (kode tidak diubah)
 
 | ID | Area | Ringkasan | Dampak | Severity | Status |
 |---|---|---|---|---|---|
-| INT-001 | Siswa (web ↔ API) | Siswa tanpa orang tua membuat daftar, detail, dan ubah siswa error 500 | Halaman Data Siswa tidak bisa dipakai | HIGH | RETEST |
+| INT-001 | Siswa (web ↔ API) | Siswa tanpa orang tua membuat daftar, detail, dan ubah siswa error 500 | Halaman Data Siswa tidak bisa dipakai | HIGH | CLOSED |
 | INT-002 | Kurikulum | Jenjang kosong lolos validasi tetapi ditolak database (500) | Pesan error mentah, data tidak tersimpan | LOW | CLOSED |
 | INT-003 | Mata pelajaran | Web mengirim `is_active=1`, server membaca `status` | Jenjang nonaktif ikut tampil di pilihan | LOW | CLOSED |
 | INT-004 | Lead | Mengosongkan tanggal filter mengirim `date=daily` | Daftar lead gagal dimuat (422) | LOW | CLOSED |
@@ -13,7 +13,7 @@ Audit integrasi 2026-12-03, commit `51ee13a`, mode baca saja (kode tidak diubah)
 ## Detail
 
 ### INT-001 — Siswa tanpa orang tua merusak halaman Data Siswa
-- Severity: HIGH · Status: RETEST · Jenis: AUTOMATED (test sementara di `bimbel_test`)
+- Severity: HIGH · Status: CLOSED · Jenis: AUTOMATED (test sementara di `bimbel_test`)
 - Alur: Admin menghapus orang tua, lalu membuka Data Siswa.
 - Bukti backend: `app/Http/Resources/Admin/StudentResource.php:14-15`: `$parent = $this->parents->first(); $user = $parent->user;` (baris lain sudah memakai `?->`).
 - Reproduksi: `DELETE /api/admin/parents/{id}` → 200, lalu `GET /api/admin/students` → **500** `Attempt to read property "user" on null`;
@@ -25,6 +25,7 @@ Audit integrasi 2026-12-03, commit `51ee13a`, mode baca saja (kode tidak diubah)
 - Perbaikan 2026-12-03: `$parent?->user`. Retest: `IntegrationFindingsTest` (sebelumnya 500; kini daftar, detail, ubah 200), suite lulus. RETEST: perbarui server.
 - Keputusan pemilik 2026-12-03: hapus orang tua ditolak bila ada anak yang akan tertinggal tanpa orang tua (`ParentDeletionService`).
   "Ganti orang tua" di form ubah siswa tidak dibuat; siswa yang sudah terlanjur tanpa orang tua hanya bisa ditautkan lewat database.
+- Retest server 2026-12-03 (pemilik, setelah server diperbarui): halaman Data Siswa tampil tanpa error; hapus orang tua yang akan meninggalkan anak ditolak. Keberadaan siswa tanpa orang tua di data server tidak dihitung; kasus itu dibuktikan `IntegrationFindingsTest`. **CLOSED**.
 
 ### INT-002 — Kurikulum tanpa jenjang menghasilkan 500
 - Severity: LOW · Status: CLOSED · Jenis: AUTOMATED
