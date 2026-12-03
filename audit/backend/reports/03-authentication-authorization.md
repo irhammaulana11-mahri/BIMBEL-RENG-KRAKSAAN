@@ -47,13 +47,36 @@ Pengguna A mencoba data milik B; status harus 403/404 (422 hanya bila ditolak se
 
 Test lama yang masih berlaku: IDOR tagihan/PDF/pembayaran/pindah jadwal orang tua, sesi/absensi tentor, ID acak, UUID tidak valid.
 
+## Perluasan IDOR: rapor, koreksi absensi, antar-kelas (2026-12-03)
+Jenis: **STATIC** (membaca controller/service) dan **AUTOMATED** (`tests/Feature/Audit/CrossScopeIdorTest.php`, 9 test, 98 asersi, `bimbel_test`).
+Dua keluarga/kelas terpisah penuh (mapel, materi, ujian, rapor terbit). Setiap penolakan disertai kontrol positif atas data sendiri.
+**Hasil: PASS — tidak ditemukan celah pada cakupan ini.**
+
+| Area | Yang diuji | Hasil |
+|---|---|---|
+| Rapor orang tua | daftar, detail, semester, semester/detail; `student_id` anak lain; kelas anak lain | Hanya anak sendiri; filter anak lain → daftar **kosong** (bukan semua data); detail → 404 |
+| Rapor siswa | daftar, detail, semester/detail; menyisipkan `student_id` | Hanya milik sendiri; 404/422 |
+| Catatan rapor tentor | kelas lain, mapel yang tidak diajar, siswa luar kelas | 403 / 403 / 422 "tidak terdaftar"; tidak ada baris tersimpan |
+| Koreksi absensi | sesi tentor lain, siswa luar kelas, daftar tentor lain, jalur approve admin | 403 / 422 / tidak terlihat / 403; tidak ada koreksi terbentuk |
+| Absensi langsung | siswa luar kelas, sesi tentor lain | 422 / 403-404 |
+| Materi & ujian siswa | daftar, filter `subject_id` mapel lain, unduh berkas, mulai ujian kelas lain | Tidak terlihat; 403/404; tidak ada hasil ujian terbentuk |
+| Tentor antar-kelas | daftar siswa (`class_id` lain), jadwal, hasil ujian (termasuk `keyword`), detail hasil | Hanya milik sendiri |
+| Aktivitas sesi tentor | memasang materi/ujian mapel lain, menambah di sesi tentor lain | 422 pada `activityable_id` / 403-404 |
+| Filter orang tua | `student_id` anak lain pada tagihan, hasil ujian, jadwal | Tidak ada data anak lain |
+
+Uji kontrol (mutation), dikembalikan setelahnya: (1) irisan `student_id` dengan anak sendiri dibuang, (2) cek mengajar kelas-mapel dibuang,
+(3) filter mapel pada materi siswa dibuang, (4) cek pengampu sesi pada koreksi dibuang → keempatnya terdeteksi.
+
+Catatan desain (bukan temuan): tentor dapat melihat hasil ujian bila ia pembuat ujiannya **atau** pengampu sesi aktivitasnya; tentor dapat memasang
+ujian bermapel sama yang ditujukan untuk kelas lain ke sesinya (hanya dibatasi mapel). Perlu konfirmasi pemilik apakah itu diinginkan.
+
 ## NOT TESTED (belum dicakup)
-- Endpoint admin: semua admin setara; IDOR tidak relevan, tetapi pembagian `admin` vs `super_admin` hanya diuji untuk backup. Endpoint lain berperan `admin,super_admin` sama.
-- IDOR pada: rapor (`progress-reports/{id}` orang tua/siswa), koreksi absensi tentor, catatan perkembangan tentor, profil, `student/materials` (filter kelas), `tentor/students`, ekspor hasil ujian tentor.
-- Ownership **antar kelas** untuk tentor (tentor mengakses kelas yang bukan miliknya) dan siswa antar-kelas pada materi.
-- Mass assignment dan validasi per endpoint (BE-A05).
-- Race condition login/token; CSRF/CORS (CORS sudah punya test lama; token bearer tidak memakai cookie).
-- Pengujian terhadap server sungguhan: `NOT TESTED`.
+- Pembagian `admin` vs `super_admin` di luar backup (endpoint lain memang berperan sama).
+- Tentor yang mengajar dua kelas dengan mapel berbeda (kombinasi silang), siswa yang ikut lebih dari satu kelas, orang tua dengan lebih dari satu anak.
+- Akses setelah siswa dipindah/dikeluarkan dari kelas (data historis).
+- Ujian lewat mode aktivitas sesi (`session_activity_id` milik kelas lain), slip/ekspor PDF-CSV hasil ujian tentor.
+- Lokasi absensi tentor/permintaan pindah lokasi untuk sesi orang lain (hanya pembatalan yang diuji sebelumnya).
+- Server sungguhan: `NOT TESTED`.
 
 ## Temuan
 BE-005 (LOW), BE-006 (LOW), BE-007 (INFO). Lihat BACKEND_FINDINGS.md.

@@ -11,7 +11,7 @@ Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, 
 | BE-A01 | Inventarisasi Laravel | PASS (inventaris) | reports/01 | Mutu per modul belum dinilai |
 | BE-A02 | Routes dan API | IN PROGRESS | reports/02 | 341 route diinventarisasi; uji negatif NOT TESTED |
 | BE-A03 | Authentication | PASS (yang diuji) | reports/03 | Throttle ada di controller; catatan BE-005/006/007 |
-| BE-A04 | Authorization/IDOR | PASS (cakupan terbatas) | reports/03 | 322 route tanpa token, 1.034 permintaan lintas-peran, IDOR 3 portal; sisanya NOT TESTED |
+| BE-A04 | Authorization/IDOR | PASS (cakupan terbatas) | reports/03 | Matriks route, IDOR 3 portal, rapor, koreksi absensi, antar-kelas; sisa NOT TESTED di reports/03 |
 | BE-A05 | Validation/transactions/errors | PASS dengan temuan LOW/INFO | reports/02 | BE-009 s.d. BE-013 CLOSED; BE-014/015 terbuka |
 | DB-A01 | Schema dan tabel | PASS (inventaris) | reports/04 | 75 tabel, 7 schema |
 | DB-A02 | PK/FK/constraints | PASS (inventaris + tinjauan CASCADE) | reports/04, 05 | 42 CASCADE ditinjau (DB-003 CLOSED); celah unik DB-006 |
@@ -82,9 +82,13 @@ BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test
 - BE-009 s.d. BE-013 **CLOSED** (`1db5969`).
 - Batas: perilaku web/Android terhadap 404/422 baru tidak diklik-uji; keamanan `data: null` di web diperiksa statis.
 
+## Sesi 9 (2026-12-03): perluasan BE-A04
+- `CrossScopeIdorTest` (9 test, 98 asersi; belum di-commit): rapor, koreksi absensi, antar-kelas. **Tidak ditemukan celah.** Empat uji kontrol terdeteksi.
+- Dua catatan desain menunggu konfirmasi pemilik (lihat reports/03). Tidak ada perubahan kode aplikasi.
+
 ## Langkah berikutnya (menunggu persetujuan)
-1. BE-014 (atomisitas) dan BE-015.
-2. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.
-3. Perluas BE-A04: IDOR rapor, koreksi absensi, kepemilikan lintas-kelas.
+1. Commit `CrossScopeIdorTest` dan dokumen audit.
+2. BE-014 (atomisitas) dan BE-015.
+3. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.
 4. BE-A06: `composer audit` / `npm audit` (butuh izin kirim daftar paket ke layanan luar).
 5. DB-A05: EXPLAIN pada data berukuran realistis.
