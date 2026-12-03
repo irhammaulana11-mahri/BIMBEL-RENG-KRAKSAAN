@@ -10,8 +10,8 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-004 | MEDIUM | BACKEND | `SafeDelete` hanya menangani SQLSTATE 23503; PostgreSQL 18.6 melaporkan FK RESTRICT sebagai 23001 → HTTP 500 alih-alih 422 | CLOSED | 01 |
 | BE-002 | LOW | BACKEND | 18 berkas migration berekstensi ganda `.php.php` | OPEN | 01, 04 |
 | BE-003 | INFO | SECURITY | Tidak ada Policy/Gate; kepemilikan data dicek di Service, perlu diverifikasi per endpoint | OPEN (verifikasi fase 2) | 01, 02 |
-| BE-005 | LOW | SECURITY | Batas login hanya per email+IP: satu IP bisa mencoba 5 kata sandi per email untuk email sebanyak apa pun (password spraying) | OPEN | 03 |
-| BE-006 | LOW | SECURITY | Setelah kata sandi benar, akun dengan profil nonaktif mendapat pesan berbeda → membuktikan kredensial benar; hitungan gagal sudah di-reset | OPEN | 03 |
+| BE-005 | LOW | SECURITY | Batas login hanya per email+IP: satu IP bisa mencoba 5 kata sandi per email untuk email sebanyak apa pun (password spraying) | RETEST | 03 |
+| BE-006 | LOW | SECURITY | Setelah kata sandi benar, akun dengan profil nonaktif mendapat pesan berbeda → membuktikan kredensial benar; hitungan gagal sudah di-reset | CLOSED | 03 |
 | BE-007 | INFO | SECURITY | Setiap login membuat token baru tanpa mencabut yang lama; token kedaluwarsa menumpuk sampai dibersihkan penjadwal | OPEN | 03 |
 | BE-008 | MEDIUM | SECURITY | Restore menerima berkas apa pun di folder upload (manifest tanpa checksum berkas), dan Nginx di panduan mengeksekusi `*.php` di bawah `public/storage` → jalur eksekusi kode lewat backup berbahaya | RETEST (kode & panduan selesai; blok Nginx belum diterapkan di server) | 08 |
 | DB-009 | MEDIUM | DATABASE | Backup dari database dev (memuat 4 catatan migration lama) ditolak pada instalasi baru: "Backup berasal dari versi aplikasi yang lebih baru" → rute pindah server terblokir | CLOSED | 08 |
@@ -28,7 +28,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
 | DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | OPEN | 04 |
 | DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
-| DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | OPEN | 05 |
+| DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | RETEST | 05 |
 | DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | OPEN | 05 |
 | DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | OPEN | 05 |
 | DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | OPEN | 04 |
@@ -113,20 +113,22 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
   diperlukan aplikasi; verifikasi sebelum dicabut.
 
 ### BE-005 — Batas login tidak membatasi password spraying
-- Severity: LOW · Status: OPEN · Area: SECURITY · Jenis: STATIC
+- Severity: LOW · Status: RETEST · Area: SECURITY · Jenis: STATIC
 - Lokasi: `AuthController::login` — kunci `login:sha1(email|ip)`, 5 percobaan/60 detik.
 - Bukti: kode membaca kunci per kombinasi email+IP saja; tidak ada batas per IP maupun global. Sesuai keputusan D-07 audit lama (test `at01–at03`).
 - Dampak: penyerang dari satu IP dapat mencoba satu-dua kata sandi umum terhadap banyak email tanpa terkunci. Risiko rendah karena jumlah akun kecil
   dan tidak ada pendaftaran terbuka, tetapi lebih relevan bila daftar email orang tua bocor. Di belakang Cloudflare Tunnel, IP asli bergantung pada
   `CF-Connecting-IP` (lihat catatan deploy).
 - Rekomendasi: tambah batas per IP (mis. 20 gagal/menit) di samping per email+IP. Tidak diubah pada audit awal.
+- Perbaikan 2026-12-03: batas 50 gagal/60 detik per IP (`LoginHardeningTest`, suite 260/260). RETEST: pastikan IP asli terbaca di Nginx server; bila tidak, batas ini berlaku untuk semua pengguna sekaligus.
 
 ### BE-006 — Pesan berbeda untuk profil nonaktif
-- Severity: LOW · Status: OPEN · Area: SECURITY · Jenis: STATIC
+- Severity: LOW · Status: CLOSED · Area: SECURITY · Jenis: STATIC
 - Lokasi: `AuthController::login` — `RateLimiter::clear` dipanggil sebelum cek `canAccessApp()`; pesan "Akun Anda sedang tidak aktif".
 - Bukti: urutan kode. Tidak diuji sebagai skenario penyerang.
 - Dampak: penyerang yang menebak kata sandi benar untuk akun siswa/tentor yang dinonaktifkan mendapat konfirmasi lewat pesan berbeda, dan hitungan gagal direset.
 - Rekomendasi: gunakan pesan umum yang sama atau reset hitungan hanya setelah semua cek lolos. Dampak nyata kecil.
+- Perbaikan dan retest 2026-12-03: profil nonaktif mendapat status dan isi respons yang sama dengan password salah, dan dihitung gagal (`LoginHardeningTest`, suite 260/260).
 
 ### BE-007 — Token lama tidak dicabut saat login baru
 - Severity: INFO · Status: OPEN · Area: SECURITY · Jenis: STATIC + RUNTIME read-only
@@ -134,13 +136,14 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Dampak: tabel membesar bila penjadwal tidak berjalan; tidak ada kebocoran. Perilaku sebagian disengaja (login multi-perangkat).
 
 ### DB-006 — Keunikan pasangan dan user_id tidak dijaga database
-- Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: RUNTIME read-only
+- Severity: LOW · Status: RETEST · Area: DATABASE · Jenis: RUNTIME read-only
 - Lokasi: `academic.class_students`, `master.parent_students`, `academic.schedule_students`, `master.tentor_subjects` (hanya PK `id`);
   `master.students.user_id`, `master.tentors.user_id`, `master.parents.user_id` (tanpa UNIQUE).
 - Bukti: `pg_index` hanya memuat PK `id` untuk tabel pasangan; tidak ada indeks unik pada `user_id`. Dev: 0 duplikat (data sangat kecil).
 - Dampak: duplikasi bergantung pada kode. Pasangan ganda menggandakan hitungan/daftar kelas; satu akun dengan dua profil membuat `Tentor::where('user_id')->first()`
   memilih profil sembarang (ambigu untuk honor dan kepemilikan). Tagihan tetap terlindungi (unik per siswa+kelas+periode), absensi juga unik.
 - Rekomendasi: jalankan query duplikat di salinan data nyata dulu; bila bersih, tambahkan UNIQUE (migration baru, diuji naik/turun).
+- Perbaikan 2026-12-03: migration `2026_12_03_000000_add_unique_pair_constraints` (7 constraint; berhenti bila ada data ganda), uji naik/turun di `UniquePairConstraintTest`. Dev: 0 duplikat. RETEST: belum dijalankan pada database server.
 
 ### DB-007 — `package_subject_id` tanpa FK dan bermakna ganda
 - Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: STATIC + RUNTIME read-only

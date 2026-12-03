@@ -238,12 +238,17 @@ sudo systemctl restart php8.5-fpm
 ### C6. Nginx (hanya untuk tunnel, tidak terbuka ke jaringan)
 
 **IP asli pengguna** — semua koneksi datang dari `cloudflared` di server sendiri (127.0.0.1); IP pengunjung
-asli dikirim Cloudflare di header `CF-Connecting-IP`. Wajib agar batas 5 gagal login berlaku **per pengguna**:
+asli dikirim Cloudflare di header `CF-Connecting-IP`. **Wajib** agar batas gagal login (5 per email+IP, 50 per IP)
+berlaku per pengunjung. Tanpa ini semua pengunjung terbaca 127.0.0.1, sehingga 50 kali salah password dari siapa pun
+mengunci login **seluruh pengguna** selama satu menit:
 
 ```bash
 printf "set_real_ip_from 127.0.0.1;\nset_real_ip_from ::1;\nreal_ip_header CF-Connecting-IP;\n" \
   | sudo tee /etc/nginx/conf.d/cloudflare-realip.conf
 ```
+
+Setelah Nginx dimuat ulang, buka situs dari HP lalu cek `sudo tail -n 5 /var/log/nginx/access.log`: alamat di awal
+baris harus alamat publik pengunjung, bukan `127.0.0.1`.
 
 **Situs** — buat `/etc/nginx/sites-available/bimbel`:
 

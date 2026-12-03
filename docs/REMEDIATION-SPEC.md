@@ -223,6 +223,10 @@ dokumen ini, berhenti dan laporkan, jangan menebak.
 - Peluruhan dan konfigurasi memakai cache store aplikasi (saat ini `database`). Pastikan IP asli terbaca bila
   di belakang proxy (`trustProxies`, lihat H.1 baseline).
 - Klien menampilkan pesan 429 dari server.
+- **Tambahan 2026-12-03 (disetujui pemilik, BE-005 & BE-006):**
+  - Batas kedua per IP lintas email: **50 gagal / 60 detik** (`login-ip:` + `sha1(ip)`). Login berhasil tidak
+    menghapus hitungan IP. Batas per email lintas IP tetap tidak diterapkan.
+  - Profil siswa/tentor yang nonaktif dijawab persis seperti password salah dan dihitung sebagai percobaan gagal.
 
 ### D-08 · FK `academic.schedules`: RESTRICT/NO ACTION
 

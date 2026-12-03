@@ -216,6 +216,23 @@ lama satu kali sebelum memasang versi rilis.
 
 ## Memperbarui server yang sudah berjalan
 
+**Sekali saja, sebelum pembaruan yang memuat migration `add_unique_pair_constraints`:** pastikan tidak ada data
+ganda. Jalankan di server; semua angka harus `0`:
+
+```bash
+sudo -u postgres psql -d <nama_database> <<'SQL'
+select 'class_students' as data, count(*) from (select 1 from academic.class_students group by class_id, student_id having count(*)>1) x
+union all select 'schedule_students', count(*) from (select 1 from academic.schedule_students group by schedule_id, student_id having count(*)>1) x
+union all select 'parent_students', count(*) from (select 1 from master.parent_students group by parent_id, student_id having count(*)>1) x
+union all select 'tentor_subjects', count(*) from (select 1 from master.tentor_subjects group by tentor_id, subject_id having count(*)>1) x
+union all select 'students.user_id', count(*) from (select 1 from master.students where user_id is not null group by user_id having count(*)>1) x
+union all select 'tentors.user_id', count(*) from (select 1 from master.tentors where user_id is not null group by user_id having count(*)>1) x
+union all select 'parents.user_id', count(*) from (select 1 from master.parents where user_id is not null group by user_id having count(*)>1) x;
+SQL
+```
+
+Bila ada yang bukan `0`, rapikan datanya dulu. Migration menolak berjalan dan tidak menghapus apa pun.
+
 Cara otomatis (menarik kode, backup, migrasi, cache, build web, muat ulang PHP-FPM, cek `/up`):
 
 ```bash
