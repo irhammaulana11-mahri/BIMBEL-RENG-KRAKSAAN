@@ -19,10 +19,16 @@ class CurriculumRequest extends FormRequest {
             'title'              => ['required', 'string', 'max:200'],
             'description'        => ['nullable', 'string'],
             'education_level'    => ['nullable', 'string', 'max:20'],
-            'education_level_id' => ['bail', 'nullable', 'uuid', Rule::exists(EducationLevel::class, 'id')],
+            'education_level_id' => ['bail', 'required', 'uuid', Rule::exists(EducationLevel::class, 'id')],
             'semester'           => ['nullable', 'integer', 'min:1', 'max:8'],
             'order_no'           => ['required', 'integer'],
             'is_active'          => ['boolean'],
+        ];
+    }
+
+    public function messages(): array {
+        return [
+            'education_level_id.required' => 'Jenjang wajib diisi. Lengkapi jenjang pada mata pelajarannya terlebih dahulu.',
         ];
     }
 }

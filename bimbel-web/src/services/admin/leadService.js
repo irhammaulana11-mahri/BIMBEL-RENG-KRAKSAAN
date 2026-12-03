@@ -6,7 +6,7 @@ export const getLeads = (params = {}) => {
         keyword: params.keyword || "",
         status: params.status || "",
         period: params.period || "month",
-        date: params.date || "daily",
+        date: params.date || "",
         page: params.page || 1,
         per_page: params.perPage || 10,
     };

@@ -14,7 +14,7 @@ export default function SubjectModal({ open, onClose, data, onSubmit, loading })
 
   useEffect(() => {
     // Ambil opsi Jenjang Pendidikan secara dinamis dari API
-    api.get('/admin/education-levels?is_active=1&per_page=100')
+    api.get('/admin/education-levels?status=1&per_page=100')
        .then(res => setEducationLevels(res.data.data))
        .catch(err => console.error(err));
   }, []);
@@ -74,6 +74,11 @@ export default function SubjectModal({ open, onClose, data, onSubmit, loading })
               <label className="text-[11px] font-bold text-gray-700 uppercase">Jenjang Pendidikan (Education Level) *</label>
               <select required value={formData.education_level_id} onChange={(e) => setFormData({ ...formData, education_level_id: e.target.value })} className="w-full mt-1 rounded-xl border border-gray-200 px-3 py-2 text-sm font-bold text-gray-900 bg-white focus:border-blue-500">
                 <option value="">-- Pilih Jenjang --</option>
+                {/* Jenjang mapel ini sudah dinonaktifkan: tetap tampil agar tidak terganti tanpa sengaja */}
+                {data?.education_level_id === formData.education_level_id && formData.education_level_id
+                  && !educationLevels.some(lvl => lvl.id === formData.education_level_id) && (
+                  <option value={formData.education_level_id}>{data.education_level_name || "Jenjang saat ini"} (nonaktif)</option>
+                )}
                 {educationLevels.map(lvl => (
                   <option key={lvl.id} value={lvl.id}>{lvl.display_name}</option>
                 ))}

@@ -10,9 +10,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class StudentResource extends JsonResource {
     public function toArray(Request $request): array {
-        // $this->parent->user?->email;
+        // Siswa bisa tanpa orang tua, mis. setelah akun orang tuanya dihapus
         $parent = $this->parents->first();
-        $user = $parent->user;
+        $user = $parent?->user;
          return [
             'id' => $this->id,
             'full_name' => $this->full_name,

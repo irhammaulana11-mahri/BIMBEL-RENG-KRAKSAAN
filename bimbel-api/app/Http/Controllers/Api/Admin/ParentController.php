@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Models\Admin\ParentModel;
 use App\Models\Admin\User;
-use App\Support\SafeDelete;
+use App\Services\Parent\ParentDeletionService;
 use App\Http\Controllers\Controller;
 use App\Services\Student\FamilyAddressService;
 use App\Http\Requests\Admin\ParentRequest;
@@ -84,12 +84,8 @@ class ParentController extends Controller {
     }
 
     // Akun login orang tua ikut dihapus; data anak tetap ada
-    public function destroy(ParentModel $parent) {
-        SafeDelete::run(function () use ($parent) {
-            $user = $parent->user;
-            $parent->delete();
-            $user?->delete();
-        }, 'Akun orang tua masih terhubung dengan data lain sehingga tidak dapat dihapus.');
+    public function destroy(ParentModel $parent, ParentDeletionService $deletion) {
+        $deletion->delete($parent);
 
         return response()->json(['message' => 'Data orang tua berhasil dihapus.']);
     }

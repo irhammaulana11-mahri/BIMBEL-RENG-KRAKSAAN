@@ -171,6 +171,8 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Dampak: siswa bisa tersisa tanpa orang tua (query "siswa tanpa orang tua" mendeteksinya); jalur DB langsung (SQL manual/restore parsial) melewati pengaman.
 - Rekomendasi: tampilkan jumlah data terkait sebelum hapus; pertahankan penjaga aplikasi dan dokumentasikan.
 - Pembaruan 2026-12-03: dialog hapus orang tua kini menyebut jumlah siswa yang kehilangan tautan dan riwayat pengajuan yang ikut terhapus (belum diklik-uji). Pengaman exams/payrolls/curriculums tetap di aplikasi. RETEST.
+- Audit integrasi 2026-12-03: setelah orang tua dihapus, halaman Data Siswa error 500 (`../integration/CROSS_AUDIT_FINDINGS.md` INT-001).
+- Keputusan pemilik 2026-12-03: hapus orang tua ditolak bila ada anak yang akan tertinggal tanpa orang tua, sehingga tautan tidak lagi hilang diam-diam. Pesan dan dialog web belum diklik-uji.
 
 ### DB-009 — Backup dari database dev tidak bisa dipulihkan di instalasi baru
 - Severity: MEDIUM · Status: **CLOSED** · Area: DATABASE · Jenis: RUNTIME (database uji)

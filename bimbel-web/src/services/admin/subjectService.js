@@ -23,7 +23,7 @@ export const getSubject = async (id) => {
 
 
 export const getEducationLevels = async () => {
-  const response = await api.get('/admin/education-levels?is_active=1&per_page=100');
+  const response = await api.get('/admin/education-levels?status=1&per_page=100');
   return response.data.data;
 };
 

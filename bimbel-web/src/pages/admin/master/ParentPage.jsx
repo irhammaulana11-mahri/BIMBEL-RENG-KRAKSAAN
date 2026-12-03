@@ -143,13 +143,11 @@ export default function ParentPage() {
   };
 
   const handleDelete = async (id) => {
-      const target = parents.find((p) => p.id === id);
-      const children = target?.students_count ?? 0;
       const ok = await confirm.delete({
         title: "Hapus Data Orang Tua / Wali",
-        // Sebutkan akibat yang tidak terlihat: tautan anak dan riwayat pengajuan ikut terhapus
+        // Server menolak bila ada anak yang akan tertinggal tanpa orang tua; riwayat pengajuan ikut terhapus
         message: "Data Orang Tua / Wali dan akun loginnya akan dihapus permanen."
-          + (children > 0 ? ` ${children} siswa akan kehilangan tautan ke orang tua ini.` : "")
+          + " Orang tua yang masih menjadi satu-satunya wali seorang siswa tidak dapat dihapus."
           + " Riwayat pengajuan pendaftaran anak dari akun ini ikut terhapus."
       });
   
