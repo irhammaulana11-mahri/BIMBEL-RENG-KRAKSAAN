@@ -163,6 +163,10 @@ for n in "${NAMES[@]}"; do
   old="${OLD[$n]}"
   if [ "$old" != "${NEW[$n]}" ] && $SUDO test -d "$old"; then
     $SUDO mv "$old" "$old.dipindah-$STAMP"
+    # .gitignore milik repository ikut pindah; kembalikan agar git status tetap bersih (update-*.sh menolak bila tidak)
+    if git -C "$APP_DIR" ls-files --error-unmatch "$old/.gitignore" >/dev/null 2>&1; then
+      git -C "$APP_DIR" checkout -q -- "$old/.gitignore"
+    fi
     warn "Folder lama disingkirkan: $old.dipindah-$STAMP (hapus manual setelah yakin)."
   fi
 done
