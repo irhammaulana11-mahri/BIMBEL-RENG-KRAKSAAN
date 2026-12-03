@@ -40,8 +40,8 @@ return [
 
     // Folder berkas yang ikut di-backup bila "sertakan berkas" aktif (nama di arsip => path)
     'directories' => [
-        'private' => storage_path('app/private'),
-        'public'  => storage_path('app/public'),
+        'private' => env('UPLOAD_PRIVATE_PATH', storage_path('app/private')),
+        'public'  => env('UPLOAD_PUBLIC_PATH', storage_path('app/public')),
     ],
 
     // Backup otomatis yang disimpan sebelum pemulihan (yang lebih lama dihapus)

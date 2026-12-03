@@ -202,6 +202,19 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 
 > Bila Anda mengisi `SEED_ADMIN_PASSWORD`, kosongkan lagi setelah seeding lalu `php artisan config:cache`.
 
+**Folder upload & backup di `/srv/data/bimbel`** (di luar folder kode, seperti proyek lain di server). Jalankan sekali,
+setelah `migrate`/`storage:link` di atas:
+
+```bash
+cd /var/www/bimbel
+./scripts/setup-data-dir.sh --dry-run   # lihat dulu apa yang akan diubah
+./scripts/setup-data-dir.sh
+```
+
+Skrip membuat `/srv/data/bimbel/{private,public,backups}` (grup `www-data`, folder privat & backup tertutup untuk
+pengguna lain), menyalin isi lama bila ada, mengisi `UPLOAD_PRIVATE_PATH`, `UPLOAD_PUBLIC_PATH`, dan `BACKUP_PATH`
+di `.env`, lalu menautkan ulang `public/storage`. Ketiga folder harus satu filesystem karena pemulihan backup memakai `rename`.
+
 ### C4. Frontend (`bimbel-web`)
 
 ```bash
@@ -402,7 +415,7 @@ Setelah semua lulus, lanjutkan ke **APK rilis Android** ([DEPLOY.md](DEPLOY.md) 
 
   ```cron
   # crontab pengguna admin (crontab -e): salin arsip backup ke disk eksternal pukul 23.30
-  30 23 * * * rsync -a /var/www/bimbel/bimbel-api/storage/app/backups/ /media/backup-eksternal/bimbel/
+  30 23 * * * rsync -a /srv/data/bimbel/backups/ /media/backup-eksternal/bimbel/
   ```
 
 **Memperbarui aplikasi** (setelah ada commit baru di `main`):

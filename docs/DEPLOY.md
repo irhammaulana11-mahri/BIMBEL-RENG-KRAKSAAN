@@ -110,8 +110,11 @@ membersihkan token login kedaluwarsa setiap hari.
   Pemulihan ditolak bila versinya belum memuat perbaikan keamanan `\restrict`
   (minimal 17.6 / 16.10 / 15.14 / 14.19 / 13.22); perbarui dengan `sudo apt upgrade postgresql-client-16`.
   Lokasi lain dapat diatur lewat `BACKUP_PG_DUMP`, `BACKUP_PG_RESTORE`, `BACKUP_PSQL` di `.env`.
-- **Lokasi arsip:** `storage/app/backups` (tidak bisa diakses dari web). Ubah lewat `BACKUP_PATH`,
-  sebaiknya ke disk lain dari database. Unduh salinan secara berkala ke luar server.
+- **Lokasi arsip:** bawaan `storage/app/backups` (tidak bisa diakses dari web); di server produksi
+  `/srv/data/bimbel/backups` lewat `BACKUP_PATH`. Folder upload ikut dipindah lewat `UPLOAD_PRIVATE_PATH`
+  (berkas materi & bukti transfer) dan `UPLOAD_PUBLIC_PATH` (gambar website); semuanya disiapkan oleh
+  `scripts/setup-data-dir.sh`. **Folder backup dan kedua folder upload harus satu filesystem**, karena pemulihan
+  memasang hasil ekstrak dengan `rename`. Unduh salinan secara berkala ke luar server.
 - **Unggah backup** dari server lain dibatasi `upload_max_filesize` dan `post_max_size` PHP
   (serta `client_max_body_size` Nginx). Naikkan sesuai ukuran arsip, mis. `512M`.
 - **Proses panjang:** backup & pemulihan berjalan setelah respons dikirim. Pastikan

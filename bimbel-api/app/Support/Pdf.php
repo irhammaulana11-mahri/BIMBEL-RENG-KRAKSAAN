@@ -23,7 +23,7 @@ class Pdf {
         $profile = CompanyProfile::first();
         $logo = null;
         if ($profile?->logo_url) {
-            $path = storage_path('app/public/' . ltrim(str_replace('/storage/', '', parse_url($profile->logo_url, PHP_URL_PATH) ?? ''), '/'));
+            $path = rtrim(config('filesystems.disks.public.root'), '/') . '/' . ltrim(str_replace('/storage/', '', parse_url($profile->logo_url, PHP_URL_PATH) ?? ''), '/');
             if (is_file($path)) {
                 $logo = 'data:' . mime_content_type($path) . ';base64,' . base64_encode(file_get_contents($path));
             }

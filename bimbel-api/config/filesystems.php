@@ -10,7 +10,7 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            'root' => env('UPLOAD_PRIVATE_PATH', storage_path('app/private')),
             'serve' => true,
             'throw' => false,
             'report' => false,
@@ -18,7 +18,7 @@ return [
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
+            'root' => env('UPLOAD_PUBLIC_PATH', storage_path('app/public')),
             'url' => rtrim(env('APP_URL', 'http://127.0.0.1:8001'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
@@ -42,7 +42,7 @@ return [
 
 
     'links' => [
-        public_path('storage') => storage_path('app/public'),
+        public_path('storage') => env('UPLOAD_PUBLIC_PATH', storage_path('app/public')),
     ],
 
 ];

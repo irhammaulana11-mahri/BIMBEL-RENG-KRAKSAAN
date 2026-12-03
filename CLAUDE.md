@@ -69,6 +69,9 @@ rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK
   memerlukan `pg_dump/pg_restore/psql` dan cron `schedule:run`. Middleware `BlockDuringRestore` memblokir API saat pemulihan.
 - **Berkas**: gambar website di disk publik (`storage:link`); berkas materi di disk privat
   (`storage/app/private/materials`), hanya lewat `GET /api/materials/{id}/file` dengan otorisasi per peran.
+  Lokasi folder upload dan backup dapat dipindah lewat `UPLOAD_PRIVATE_PATH`, `UPLOAD_PUBLIC_PATH`, `BACKUP_PATH`
+  (produksi: `/srv/data/bimbel/*`, lihat `scripts/setup-data-dir.sh`); jangan menulis `storage_path('app/...')` langsung,
+  pakai `config('filesystems.disks.*.root')`. Ketiganya harus satu filesystem (pemulihan memakai `rename`).
 - **Rapor AI** (opsional): SDK `anthropic-ai/sdk`, aktif hanya bila `ANTHROPIC_API_KEY` diisi; nama anak disamarkan, NIS/sekolah tidak dikirim.
 - Waktu bisnis memakai WIB lewat `app/Support/LocalTime.php`; notifikasi dalam aplikasi (tabel `notifications`, tanpa push).
 
