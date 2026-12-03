@@ -17,7 +17,7 @@ Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, 
 | DB-A02 | PK/FK/constraints | PASS (inventaris + tinjauan CASCADE) | reports/04, 05 | 42 CASCADE ditinjau (DB-003 CLOSED); celah unik DB-006 |
 | DB-A03 | Relasi dan integritas data | PASS (terbatas: data dev ±1 baris/tabel) | reports/05, 05-data-integrity-queries.sql | 75 pemeriksaan, 0 masalah; ulangi di salinan data nyata |
 | DB-A04 | Migration/seeder | IN PROGRESS | reports/04 | Migrate pada DB kosong terbukti jalan; suite hijau setelah BE-001 (RETEST) |
-| DB-A05 | Index/query performance | NOT STARTED | | Data dev nyaris kosong; EXPLAIN belum bermakna (DB-001) |
+| DB-A05 | Index/query performance | IN PROGRESS | | Indeks FK diukur dengan data dummy (`reports/06`, DB-001); N+1, join, dan query berat belum |
 | BE-A06 | Security/dependencies | WARNING | reports/07 | BE-016 CLOSED, BE-017 (npm dev) terbuka; pub belum diaudit |
 | DB-A06 | Backup/restore | PASS; DB-009 CLOSED, BE-008 CLOSED | reports/08 | Restore 16→18, bolak-balik dengan hash, uji negatif; perbaikan e835375, f05bfbe |
 

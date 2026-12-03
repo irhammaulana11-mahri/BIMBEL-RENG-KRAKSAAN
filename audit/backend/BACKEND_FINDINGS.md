@@ -25,7 +25,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | CLOSED | 02 |
 | BE-016 | MEDIUM | SECURITY | 14 advisori Composer (laravel/framework, 4 paket symfony); tambalan 5 paket tersedia tanpa naik versi mayor | CLOSED | 07 |
 | BE-017 | LOW | SECURITY | Advisori npm pada alat build/lint (web 10, api 6); dependensi produksi 0 | CLOSED | 07 |
-| DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
+| DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | CLOSED | 04, 06 |
 | DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | CLOSED (diterima pemilik) | 04 |
 | DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
 | DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | CLOSED | 05 |
@@ -84,7 +84,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Retest 2026-12-03: `PortalOwnershipCoverageTest` membaca router dan menguji setiap route portal ber-ID dengan data milik pengguna lain (jawaban wajib 403/404, data tidak berubah). Route baru tanpa pemetaan membuat test gagal. Policy/Gate tidak ditambahkan.
 
 ### DB-001 — FK tanpa indeks pada kolom awal
-- Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: RUNTIME (read-only)
+- Severity: LOW · Status: **CLOSED** (diterima pemilik tanpa indeks baru) · Area: DATABASE · Jenis: RUNTIME (read-only)
 - Lokasi: 55 FK, contoh `academic.attendances` (fk_att_schedule, fk_att_student), `academic.class_students` (fk_class_student_*),
   `finance.payments` (fk_payments_received_by), `master.parent_students` (fk_ps_*).
 - Bukti: query katalog: FK yang kolom pertamanya bukan kolom awal indeks mana pun. **Heuristik**: indeks komposit yang memuat kolom FK
@@ -92,6 +92,8 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Dampak: pada data besar, `DELETE`/`UPDATE` induk dan join dapat lambat. Dengan data dev saat ini tidak terukur.
 - Rekomendasi: verifikasi per FK, ukur dengan `EXPLAIN` pada data uji berukuran realistis sebelum menambah indeks.
 - Keputusan pemilik 2026-12-03: belum menambah indeks; ukur dulu dengan data dummy berukuran realistis. Tetap OPEN.
+- Pengukuran 2026-12-03 (`reports/06`): data dummy ±5 tahun; pencarian terlama pada tabel yang benar-benar dipakai ±10 ms. Usulan: tutup tanpa indeks baru. Menunggu keputusan pemilik; tetap OPEN.
+- Keputusan pemilik 2026-12-04: ditutup tanpa indeks baru. Ukur ulang bila ada tabel yang jauh melampaui perkiraan atau halaman terasa lambat.
 
 ### DB-002 — Catatan migration tanpa berkas
 - Severity: INFO · Status: **CLOSED** (diterima pemilik) · Area: DATABASE
