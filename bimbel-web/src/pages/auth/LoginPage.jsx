@@ -275,7 +275,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md shadow-blue-600/20 flex items-center justify-center gap-2"
+              className="w-full bg-brand-500 hover:bg-brand-600 disabled:opacity-60 text-white py-3.5 rounded-xl text-sm font-bold transition-all shadow-md shadow-brand-500/20 flex items-center justify-center gap-2 cursor-pointer"
             >
               {loading ? (
                 <>
@@ -299,7 +299,7 @@ export default function LoginPage() {
               Calon siswa baru?{" "}
               <Link
                 to="/register"
-                className="font-bold text-blue-600 hover:underline"
+                className="font-bold text-brand-600 hover:underline"
               >
                 Daftar Program Bimbel
               </Link>

@@ -21,6 +21,18 @@ class _ParentRegistrationScreenState extends State<ParentRegistrationScreen> {
   }
 
   Future<void> _cancel(Map r) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Batalkan Pendaftaran'),
+        content: Text('Batalkan pengajuan pendaftaran untuk ${text(r['full_name'])}?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Tidak')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Batalkan')),
+        ],
+      ),
+    );
+    if (ok != true) return;
     try {
       final res = await api.patch('/parent/student-registrations/${r['id']}/cancel');
       if (mounted) showSnack(context, text(res['message'], 'Pengajuan dibatalkan.'));
@@ -32,19 +44,32 @@ class _ParentRegistrationScreenState extends State<ParentRegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Pendaftaran Anak')),
+      appBar: subPageAppBar(context, 'Pendaftaran Anak'),
       floatingActionButton: FloatingActionButton.extended(onPressed: _openForm, icon: const Icon(Icons.person_add_alt), label: const Text('Daftarkan anak')),
       body: AsyncView<List>(
         key: _key,
         load: () async => (await api.get('/parent/student-registrations'))['data'],
         builder: (context, items, _) => ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(14),
-              child: Text('Pendaftaran ditinjau Admin. Setelah disetujui, email & password login anak dikirim ke notifikasi Anda.',
-                  style: TextStyle(fontSize: 13)),
+          Container(
+            margin: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF047857).withValues(alpha: .08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFF047857).withValues(alpha: .22)),
             ),
+            child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.info_outline, color: Color(0xFF047857), size: 20),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Pendaftaran ditinjau Admin. Setelah disetujui, email & password login anak dikirim ke notifikasi Anda.',
+                  style: TextStyle(fontSize: 13),
+                ),
+              ),
+            ]),
           ),
           if (items.isEmpty) const EmptyState('Belum ada pengajuan pendaftaran.', icon: Icons.child_care),
           for (final r in items)
@@ -61,7 +86,7 @@ class _ParentRegistrationScreenState extends State<ParentRegistrationScreen> {
                     text(r['education_level']?['name']),
                     if (r['package'] != null) text(r['package']['name']),
                     if (r['school_name'] != null) text(r['school_name']),
-                  ].join(' • '), style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                  ].join(' • '), style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
                   if (r['student'] != null) Text('Terdaftar: NIS ${text(r['student']['nis'])}', style: TextStyle(fontSize: 13, color: Colors.green.shade700)),
                   if (r['review_note'] != null) Text('Catatan Admin: ${r['review_note']}', style: const TextStyle(fontSize: 13)),
                   if (r['status'] == 'PENDING')

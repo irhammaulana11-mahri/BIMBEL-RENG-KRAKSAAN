@@ -16,6 +16,7 @@ class TentorHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return const PortalShell(
       portalName: 'Tentor',
+      accentColor: Color(0xFF465FFF),
       tabs: [
         PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
         PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab()),
@@ -172,6 +173,7 @@ class _ScheduleTabState extends State<_ScheduleTab> {
             builder: (context, sessions, reload) => ListView(
               padding: const EdgeInsets.all(12),
               children: [
+                const ScheduleLegend(),
                 if (sessions.isEmpty) const EmptyState('Tidak ada sesi.', icon: Icons.event_busy),
                 for (final s in sessions)
                   SessionCard(
@@ -206,20 +208,32 @@ class _GradingTab extends StatefulWidget {
 
 class _GradingTabState extends State<_GradingTab> {
   String _status = 'SUBMITTED';
+  String? _selectedMonth;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'SUBMITTED', label: Text('Perlu dinilai')),
-              ButtonSegment(value: 'GRADED', label: Text('Sudah dinilai')),
-            ],
-            selected: {_status},
-            onSelectionChanged: (v) => setState(() => _status = v.first),
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              ),
+              segments: const [
+                ButtonSegment(value: 'SUBMITTED', label: Text('Perlu dinilai', maxLines: 1, softWrap: false)),
+                ButtonSegment(value: 'GRADED', label: Text('Sudah dinilai', maxLines: 1, softWrap: false)),
+              ],
+              selected: {_status},
+              onSelectionChanged: (v) => setState(() {
+                _status = v.first;
+                _selectedMonth = null;
+              }),
+            ),
           ),
         ),
         Expanded(
@@ -229,6 +243,16 @@ class _GradingTabState extends State<_GradingTab> {
             builder: (context, res, reload) {
               final results = res['data'] as List? ?? [];
               final sum = res['summary'] as Map? ?? {};
+              final counts = <String, int>{};
+              for (final r in results) {
+                final k = monthKeyFrom(r['submitted_at']);
+                if (k != null) counts[k] = (counts[k] ?? 0) + 1;
+              }
+              final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+              final activeMonth = _selectedMonth;
+              final filtered = activeMonth == null
+                  ? results
+                  : results.where((r) => monthKeyFrom(r['submitted_at']) == activeMonth).toList();
               return ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
@@ -243,25 +267,41 @@ class _GradingTabState extends State<_GradingTab> {
                     ),
                     StatCard(label: 'Siswa', value: '${sum['students'] ?? 0}', icon: Icons.people_outline, color: Colors.blue),
                   ]),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: results.isEmpty
-                          ? null
-                          : () => openPrivateFile(context, '/tentor/exam-results/export?status=$_status', 'Rekap Evaluasi'),
-                      icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-                      label: const Text('Export PDF'),
+                  const SectionTitle('Daftar jawaban'),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        if (months.isNotEmpty)
+                          MonthFilterButton(
+                            selected: activeMonth,
+                            totalCount: results.length,
+                            unitLabel: 'jawaban',
+                            options: [
+                              for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
+                            ],
+                            onSelected: (v) => setState(() => _selectedMonth = v),
+                          ),
+                        const Spacer(),
+                        OutlinedButton.icon(
+                          onPressed: results.isEmpty
+                              ? null
+                              : () => openPrivateFile(context, '/tentor/exam-results/export?status=$_status', 'Rekap Evaluasi'),
+                          icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                          label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
                     ),
                   ),
-                  if (results.isEmpty) const EmptyState('Tidak ada jawaban ujian.', icon: Icons.rate_review_outlined),
-                  for (final r in results)
+                  if (filtered.isEmpty) const EmptyState('Tidak ada jawaban ujian.', icon: Icons.rate_review_outlined),
+                  for (final r in filtered)
                     Card(
                       child: ListTile(
                         title: Text(text(r['student_name'])),
-                        subtitle: Text('${text(r['exam_title'])}\n${text(r['class_name'])} • ${text(r['submitted_at'])}'),
+                        subtitle: Text('${text(r['exam_title'])}\n${text(r['class_name'])} • ${tanggal(r['submitted_at'])}'),
                         isThreeLine: true,
                         trailing: r['status'] == 'GRADED'
-                            ? Text('${r['score']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))
+                            ? ScoreBadge(score: r['score'], total: r['total_score'])
                             : StatusChip(r['status']),
                         onTap: () async {
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => _GradeScreen(r['id'])));
@@ -409,8 +449,15 @@ class _GradeScreenState extends State<_GradeScreen> {
 |--------------------------------------------------------------------------
 */
 
-class _HonorTab extends StatelessWidget {
+class _HonorTab extends StatefulWidget {
   const _HonorTab();
+
+  @override
+  State<_HonorTab> createState() => _HonorTabState();
+}
+
+class _HonorTabState extends State<_HonorTab> {
+  String? _selectedPeriod;
 
   @override
   Widget build(BuildContext context) {
@@ -420,6 +467,21 @@ class _HonorTab extends StatelessWidget {
         final est = d['estimate'] ?? {};
         final totals = d['totals'] ?? {};
         final history = d['history'] as List? ?? [];
+        final periodCounts = <String, int>{};
+        final periodLabels = <String, String>{};
+        for (final h in history) {
+          final rawLabel = text(h['period_label'], '');
+          final k = monthKeyFromIndoPeriod(rawLabel);
+          if (k != null) {
+            periodCounts[k] = (periodCounts[k] ?? 0) + 1;
+            periodLabels[k] = rawLabel;
+          }
+        }
+        final periods = periodCounts.keys.toList()..sort((a, b) => b.compareTo(a));
+        final activePeriod = _selectedPeriod;
+        final filtered = activePeriod == null
+            ? history
+            : history.where((h) => monthKeyFromIndoPeriod(h['period_label']) == activePeriod).toList();
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
@@ -433,32 +495,59 @@ class _HonorTab extends StatelessWidget {
               ),
               StatCard(label: 'Menunggu transfer', value: rupiah(totals['awaiting']), icon: Icons.hourglass_bottom, color: Colors.orange),
               StatCard(
-                label: 'Estimasi ${text(est['period_label'], '')} (${est['total_sessions'] ?? 0} sesi)',
+                label: 'Estimasi (${est['total_sessions'] ?? 0} sesi)',
                 value: rupiah(est['total_amount']),
                 icon: Icons.trending_up,
                 color: Colors.purple,
               ),
             ]),
-            const SectionTitle('Riwayat honor'),
-            if (history.isEmpty) const EmptyState('Belum ada riwayat honor.', icon: Icons.payments_outlined),
-            for (final h in history)
+            SectionTitle(
+              'Riwayat honor',
+              trailing: periods.isEmpty
+                  ? null
+                  : MonthFilterButton(
+                      selected: activePeriod,
+                      totalCount: history.length,
+                      unitLabel: 'periode',
+                      options: [
+                        for (final p in periods) MonthOption(p, periodLabels[p] ?? p, periodCounts[p] ?? 0),
+                      ],
+                      onSelected: (v) => setState(() => _selectedPeriod = v),
+                    ),
+            ),
+            if (filtered.isEmpty) const EmptyState('Belum ada riwayat honor.', icon: Icons.payments_outlined),
+            for (final h in filtered)
               Card(
                 child: ExpansionTile(
-                  title: Text(text(h['period_label'])),
+                  title: Text(text(h['period_label']), style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text('${h['total_sessions']} sesi • ${text(h['payroll_no'])}'),
                   trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(rupiah(h['total_amount']), style: const TextStyle(fontWeight: FontWeight.bold)),
-                      Text(
-                        h['transfer'] == null
-                            ? text(h['payroll_status'])
-                            : h['transfer']['receipt_status'] == null
-                                ? 'Ditransfer • perlu konfirmasi'
-                                : 'Ditransfer',
-                        style: const TextStyle(fontSize: 12),
-                      ),
+                      Text(rupiah(h['total_amount']), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      if (h['transfer'] == null)
+                        StatusChip(h['payroll_status'])
+                      else
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                          decoration: BoxDecoration(
+                            color: (h['transfer']['receipt_status'] == null ? Colors.orange : Colors.green).withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: (h['transfer']['receipt_status'] == null ? Colors.orange : Colors.green).withValues(alpha: .28),
+                            ),
+                          ),
+                          child: Text(
+                            h['transfer']['receipt_status'] == null ? 'Perlu konfirmasi' : 'Diterima',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: h['transfer']['receipt_status'] == null ? Colors.orange : Colors.green,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                   children: [
@@ -609,13 +698,17 @@ class _ProfileTab extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
+            ProfileHeaderCard(
+              name: text(p['name']),
+              subtitle: text(p['email']),
+              badge: p['specialization'] != null ? '${p['specialization']} • Tentor' : 'Tentor',
+              accent: const Color(0xFF465FFF),
+            ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    InfoRow('Nama', text(p['name'])),
-                    InfoRow('Email', text(p['email'])),
                     InfoRow('No. HP', text(p['phone'])),
                     InfoRow('Spesialisasi', text(p['specialization'])),
                     InfoRow('Pendidikan', text(p['education'])),
@@ -652,30 +745,33 @@ class _ProfileTab extends StatelessWidget {
                   child: ListTile(title: Text(text(c['name'])), trailing: Text('${c['students_count'] ?? 0} siswa')),
                 ),
             ],
-            const SizedBox(height: 12),
+            const SectionTitle('Layanan & Akademik'),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.trending_up),
-                title: const Text('Perkembangan Nilai'),
-                subtitle: const Text('Catatan perkembangan siswa untuk rapor'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TentorProgressScreen())),
-              ),
+              child: Column(children: [
+                ProfileMenuTile(
+                  icon: Icons.trending_up,
+                  title: 'Perkembangan Nilai',
+                  subtitle: 'Catatan perkembangan siswa untuk rapor',
+                  accent: const Color(0xFF465FFF),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TentorProgressScreen())),
+                ),
+                const Divider(height: 1),
+                ProfileMenuTile(
+                  icon: Icons.assignment_outlined,
+                  title: 'Pengajuan saya',
+                  subtitle: 'Pindah jadwal & lokasi les sementara',
+                  accent: const Color(0xFF465FFF),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen('/tentor'))),
+                ),
+              ]),
             ),
+            const SectionTitle('Keamanan Akun'),
             Card(
-              child: ListTile(
-                leading: const Icon(Icons.assignment_outlined),
-                title: const Text('Pengajuan saya'),
-                subtitle: const Text('Pindah jadwal & lokasi les sementara'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen('/tentor'))),
-              ),
-            ),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: const Text('Ganti password'),
-                trailing: const Icon(Icons.chevron_right),
+              child: ProfileMenuTile(
+                icon: Icons.lock_outline,
+                title: 'Ganti password',
+                subtitle: 'Perbarui kata sandi akun Anda',
+                accent: const Color(0xFF465FFF),
                 onTap: () => showChangePassword(context, (body) => api.put('/tentor/password', body)),
               ),
             ),

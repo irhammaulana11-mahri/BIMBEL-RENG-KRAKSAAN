@@ -14,7 +14,7 @@ class ParentHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PortalShell(portalName: 'Orang Tua', tabs: [
+    return const PortalShell(portalName: 'Orang Tua', accentColor: Color(0xFF047857), tabs: [
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab()),
       PortalTab('Tagihan', Icons.receipt_long_outlined, ParentBillingTab(), links: ['/parent/billing']),
@@ -46,17 +46,17 @@ class _DashboardTab extends StatelessWidget {
           StatGrid([
             StatCard(label: 'Anak terdaftar', value: '${sum['children_count'] ?? 0}', icon: Icons.family_restroom),
             StatCard(
-                label: 'Kehadiran ${text(sum['attendance_period'], '')}',
+                label: 'Hadir ${text(sum['attendance_period'], '')}'.trim(),
                 value: '${sum['attendance_percentage'] ?? 0}%',
                 icon: Icons.fact_check_outlined,
                 color: Colors.green),
             StatCard(
-                label: '${sum['open_invoices_count'] ?? 0} tagihan belum lunas',
+                label: 'Tagihan (${sum['open_invoices_count'] ?? 0})',
                 value: rupiah(sum['outstanding']),
                 icon: Icons.account_balance_wallet_outlined,
                 color: Colors.red),
             StatCard(
-                label: 'Pengajuan menunggu',
+                label: 'Pengajuan',
                 value: '${sum['pending_requests'] ?? 0}',
                 icon: Icons.pending_actions_outlined,
                 color: Colors.orange),
@@ -148,15 +148,16 @@ class _ScheduleTabState extends State<_ScheduleTab> {
             return res['data'];
           },
           builder: (context, sessions, reload) => ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+            const ScheduleLegend(),
             if (sessions.isEmpty) const EmptyState('Tidak ada sesi pada minggu ini.', icon: Icons.event_busy),
             for (final s in sessions)
               SessionCard(s,
                   footer: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     for (final c in s['children'] as List? ?? [])
                       Row(children: [
-                        Expanded(child: Text(text(c['name']), style: const TextStyle(fontSize: 13))),
-                        StatusChip(c['attendance_status'] ?? 'BELUM'),
+                        Expanded(child: Text(text(c['name']), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+                        StatusChip(c['attendance_status'] ?? 'BELUM', prefix: 'Absen: '),
                       ]),
                     if (s['note'] != null) Text('Catatan: ${s['note']}', style: const TextStyle(fontSize: 13)),
                     if (s['my_request'] != null)
@@ -328,37 +329,86 @@ class _ResultCard extends StatelessWidget {
   const _ResultCard(this.r);
 
   @override
-  Widget build(BuildContext context) => Card(
-        child: ExpansionTile(
-          title: Text(text(r['exam_title'])),
-          subtitle: Text('${text(r['student_name'])} • ${text(r['subject_name'])}\n${text(r['submitted_at'])}'),
-          trailing: r['score'] != null
-              ? Text('${r['score']}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))
-              : StatusChip(r['status']),
-          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          children: [
-            InfoRow('Nilai', r['score'] != null ? '${r['score']} / ${r['total_score']}' : 'Menunggu penilaian'),
-            if (r['total_correct'] != null)
-              InfoRow('Jawaban', 'Benar ${r['total_correct']} • Salah ${r['total_wrong']} • Kosong ${r['total_unanswered']}'),
-            if (r['class_name'] != null) InfoRow('Kelas', text(r['class_name'])),
-            if (r['duration_minutes'] != null) InfoRow('Durasi', '${r['duration_minutes']} menit'),
-            if (r['feedback'] != null) InfoRow('Catatan tentor', text(r['feedback'])),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    final submitted = r['submitted_at'] != null ? tanggal(r['submitted_at']) : '-';
+    return Card(
+      child: ExpansionTile(
+        title: Text(text(r['exam_title']), style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${text(r['student_name'])} • ${text(r['subject_name'])}\n$submitted'),
+        trailing: r['score'] != null
+            ? ScoreBadge(score: r['score'], total: r['total_score'])
+            : StatusChip(r['status']),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        children: [
+          InfoRow('Nilai', r['score'] != null ? '${r['score']} / ${r['total_score']}' : 'Menunggu penilaian'),
+          if (r['total_correct'] != null)
+            InfoRow('Jawaban', 'Benar ${r['total_correct']} • Salah ${r['total_wrong']} • Kosong ${r['total_unanswered']}'),
+          if (r['class_name'] != null) InfoRow('Kelas', text(r['class_name'])),
+          if (r['duration_minutes'] != null) InfoRow('Durasi', '${r['duration_minutes']} menit'),
+          if (r['feedback'] != null) InfoRow('Catatan tentor', text(r['feedback'])),
+        ],
+      ),
+    );
+  }
 }
 
-class _GradesTab extends StatelessWidget {
+class _GradesTab extends StatefulWidget {
   const _GradesTab();
+
+  @override
+  State<_GradesTab> createState() => _GradesTabState();
+}
+
+class _GradesTabState extends State<_GradesTab> {
+  String? _selectedMonth;
 
   @override
   Widget build(BuildContext context) {
     return AsyncView<List>(
       load: () async => (await api.get('/parent/exam-results'))['data'],
-      builder: (context, results, _) => ListView(padding: const EdgeInsets.all(12), children: [
-        if (results.isEmpty) const EmptyState('Belum ada hasil ujian.', icon: Icons.grade_outlined),
-        for (final r in results) _ResultCard(r),
-      ]),
+      builder: (context, results, _) {
+        final counts = <String, int>{};
+        for (final r in results) {
+          final k = monthKeyFrom(r['submitted_at']);
+          if (k != null) counts[k] = (counts[k] ?? 0) + 1;
+        }
+        final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+        final filtered = _selectedMonth == null
+            ? results
+            : results.where((r) => monthKeyFrom(r['submitted_at']) == _selectedMonth).toList();
+        final gradedScores = filtered
+            .map((r) => num.tryParse('${r['score']}'))
+            .whereType<num>()
+            .toList();
+        final avg = gradedScores.isEmpty
+            ? '-'
+            : (gradedScores.reduce((a, b) => a + b) / gradedScores.length).toStringAsFixed(1);
+        return ListView(padding: const EdgeInsets.all(12), children: [
+          if (results.isNotEmpty) ...[
+            StatGrid([
+              StatCard(label: 'Total ujian', value: '${filtered.length}', icon: Icons.assignment_turned_in_outlined, color: const Color(0xFF047857)),
+              StatCard(label: 'Rata-rata nilai', value: avg, icon: Icons.emoji_events_outlined, color: const Color(0xFF465FFF)),
+            ]),
+            SectionTitle(
+              'Daftar hasil ujian',
+              trailing: months.isEmpty
+                  ? null
+                  : MonthFilterButton(
+                      selected: _selectedMonth,
+                      totalCount: results.length,
+                      unitLabel: 'ujian',
+                      accent: const Color(0xFF047857),
+                      options: [
+                        for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
+                      ],
+                      onSelected: (v) => setState(() => _selectedMonth = v),
+                    ),
+            ),
+          ],
+          if (filtered.isEmpty) const EmptyState('Belum ada hasil ujian.', icon: Icons.grade_outlined),
+          for (final r in filtered) _ResultCard(r),
+        ]);
+      },
     );
   }
 }
@@ -379,12 +429,16 @@ class _ProfileTab extends StatelessWidget {
       builder: (context, p, _) {
         final children = p['children'] as List? ?? [];
         return ListView(padding: const EdgeInsets.all(12), children: [
+          ProfileHeaderCard(
+            name: text(p['full_name']),
+            subtitle: text(p['email']),
+            badge: 'Orang Tua / Wali',
+            accent: const Color(0xFF047857),
+          ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(children: [
-                InfoRow('Nama', text(p['full_name'])),
-                InfoRow('Email', text(p['email'])),
                 InfoRow('No. HP', text(p['phone'])),
                 InfoRow('Hubungan', text(p['relationship'])),
                 InfoRow('Pekerjaan', text(p['occupation'])),
@@ -405,37 +459,44 @@ class _ProfileTab extends StatelessWidget {
                 isThreeLine: true,
               ),
             ),
-          const SizedBox(height: 12),
+          const SectionTitle('Layanan & Akademik'),
           Card(
             child: Column(children: [
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('Rapor perkembangan anak'),
-                trailing: const Icon(Icons.chevron_right),
+              ProfileMenuTile(
+                icon: Icons.description_outlined,
+                title: 'Rapor perkembangan anak',
+                subtitle: 'Lihat evaluasi & catatan bulanan',
+                accent: const Color(0xFF047857),
                 onTap: () => Navigator.push(
                     context, MaterialPageRoute(builder: (_) => const ReportsScreen(basePath: '/parent/progress-reports'))),
               ),
-              ListTile(
-                leading: const Icon(Icons.person_add_alt),
-                title: const Text('Daftarkan anak baru'),
-                subtitle: const Text('Disetujui Admin, akun login anak dikirim ke notifikasi'),
-                trailing: const Icon(Icons.chevron_right),
+              const Divider(height: 1),
+              ProfileMenuTile(
+                icon: Icons.person_add_alt,
+                title: 'Daftarkan anak baru',
+                subtitle: 'Disetujui Admin, akun login anak dikirim ke notifikasi',
+                accent: const Color(0xFF047857),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentRegistrationScreen())),
               ),
-              ListTile(
-                leading: const Icon(Icons.assignment_outlined),
-                title: const Text('Pengajuan saya'),
-                subtitle: const Text('Pindah jadwal & lokasi les sementara'),
-                trailing: const Icon(Icons.chevron_right),
+              const Divider(height: 1),
+              ProfileMenuTile(
+                icon: Icons.assignment_outlined,
+                title: 'Pengajuan saya',
+                subtitle: 'Pindah jadwal & lokasi les sementara',
+                accent: const Color(0xFF047857),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen('/parent'))),
               ),
-              ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: const Text('Ganti password'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showChangePassword(context, (body) => api.put('/parent/password', body)),
-              ),
             ]),
+          ),
+          const SectionTitle('Keamanan Akun'),
+          Card(
+            child: ProfileMenuTile(
+              icon: Icons.lock_outline,
+              title: 'Ganti password',
+              subtitle: 'Perbarui kata sandi akun Anda',
+              accent: const Color(0xFF047857),
+              onTap: () => showChangePassword(context, (body) => api.put('/parent/password', body)),
+            ),
           ),
         ]);
       },

@@ -6,6 +6,7 @@ import { SESSION_STATUS } from "@/services/parent/parentService";
 import { PAYROLL_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
+import useAuth from "@/hooks/useAuth";
 import StatCard from "../../components/ui/StatCard";
 import DashboardHero from "../../components/ui/DashboardHero";
 import Panel from "../../components/ui/DashboardPanel";
@@ -22,6 +23,7 @@ const LEAD_STATUS = {
 };
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -63,7 +65,7 @@ export default function DashboardPage() {
 
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
-        <DashboardHero title="Dashboard Admin" subtitle={`Ringkasan operasional bimbel periode ${data.period}.`}>
+        <DashboardHero title={user?.role?.role_name === "super_admin" ? "Dashboard Super Admin" : "Dashboard Admin"} subtitle={`Ringkasan operasional bimbel periode ${data.period}.`}>
           {pendingTotal > 0 && (
             <a href="#perlu-tindakan" className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors px-4 py-2 text-sm font-bold backdrop-blur">
               <AlertTriangle size={16} /> {pendingTotal} hal perlu tindakan

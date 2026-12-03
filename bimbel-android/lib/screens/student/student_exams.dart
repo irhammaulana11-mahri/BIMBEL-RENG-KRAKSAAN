@@ -31,6 +31,7 @@ class StudentExamsTab extends StatefulWidget {
 
 class _StudentExamsTabState extends State<StudentExamsTab> {
   final _key = GlobalKey<AsyncViewState>();
+  String? _selectedMonth;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +42,15 @@ class _StudentExamsTabState extends State<StudentExamsTab> {
         final available = data['available'] as List? ?? [];
         final upcoming = data['upcoming'] as List? ?? [];
         final history = data['history'] as List? ?? [];
+        final counts = <String, int>{};
+        for (final r in history) {
+          final k = monthKeyFrom(r['submitted_at']);
+          if (k != null) counts[k] = (counts[k] ?? 0) + 1;
+        }
+        final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+        final filteredHistory = _selectedMonth == null
+            ? history
+            : history.where((r) => monthKeyFrom(r['submitted_at']) == _selectedMonth).toList();
         return ListView(padding: const EdgeInsets.all(12), children: [
           const SectionTitle('Bisa dikerjakan sekarang'),
           if (available.isEmpty) const EmptyState('Tidak ada ujian yang sedang dibuka.', icon: Icons.assignment_outlined),
@@ -76,15 +86,29 @@ class _StudentExamsTabState extends State<StudentExamsTab> {
                 ),
               ),
           ],
-          const SectionTitle('Riwayat'),
-          if (history.isEmpty) const EmptyState('Belum ada ujian yang dikumpulkan.'),
-          for (final r in history)
+          SectionTitle(
+            'Riwayat',
+            trailing: months.isEmpty
+                ? null
+                : MonthFilterButton(
+                    selected: _selectedMonth,
+                    totalCount: history.length,
+                    unitLabel: 'ujian',
+                    accent: const Color(0xFF6D28D9),
+                    options: [
+                      for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
+                    ],
+                    onSelected: (v) => setState(() => _selectedMonth = v),
+                  ),
+          ),
+          if (filteredHistory.isEmpty) const EmptyState('Belum ada ujian yang dikumpulkan.'),
+          for (final r in filteredHistory)
             Card(
               child: ListTile(
-                title: Text(text(r['exam_title'])),
-                subtitle: Text('${text(r['subject_name'])} • ${text(r['submitted_at'])}'),
+                title: Text(text(r['exam_title']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${text(r['subject_name'])} • ${r['submitted_at'] != null ? tanggal(r['submitted_at']) : '-'}'),
                 trailing: r['score'] != null
-                    ? Text('${r['score']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold))
+                    ? ScoreBadge(score: r['score'], total: r['total_score'])
                     : StatusChip(r['status']),
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StudentExamResultScreen(r['id']))),
               ),

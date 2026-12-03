@@ -4,31 +4,83 @@ import '../api/api_client.dart';
 import '../widgets/common.dart';
 
 /// Daftar rapor bulanan yang sudah diterbitkan (portal siswa & orang tua).
-class ReportsScreen extends StatelessWidget {
+class ReportsScreen extends StatefulWidget {
   final String basePath;
   const ReportsScreen({super.key, required this.basePath});
 
   @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  String? _selectedPeriod;
+
+  @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Rapor Perkembangan')),
+      appBar: subPageAppBar(context, 'Rapor Perkembangan'),
       body: AsyncView<List>(
-        load: () async => (await api.get(basePath))['data'],
-        builder: (context, reports, _) => ListView(padding: const EdgeInsets.all(12), children: [
-          if (reports.isEmpty) const EmptyState('Belum ada rapor yang diterbitkan.', icon: Icons.description_outlined),
-          for (final r in reports)
-            Card(
-              child: ListTile(
-                title: Text('${label(r['period'])} • ${label(r['class'])}'),
-                subtitle: Text('${label(r['student'])}\n'
-                    'Kehadiran ${r['attendance_percentage'] ?? 0}% • Rata-rata ujian ${text(r['exam_average'])}'),
-                isThreeLine: true,
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => _ReportDetailScreen('$basePath/${r['report_id']}'))),
+        load: () async => (await api.get(widget.basePath))['data'],
+        builder: (context, reports, _) {
+          final counts = <String, int>{};
+          final labels = <String, String>{};
+          for (final r in reports) {
+            final rawPeriod = label(r['period']);
+            final k = monthKeyFromIndoPeriod(rawPeriod);
+            if (k != null) {
+              counts[k] = (counts[k] ?? 0) + 1;
+              labels[k] = rawPeriod;
+            }
+          }
+          final periods = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+          final filtered = _selectedPeriod == null
+              ? reports
+              : reports.where((r) => monthKeyFromIndoPeriod(label(r['period'])) == _selectedPeriod).toList();
+          return ListView(padding: const EdgeInsets.all(12), children: [
+            if (reports.isNotEmpty)
+              SectionTitle(
+                'Daftar rapor',
+                trailing: periods.isEmpty
+                    ? null
+                    : MonthFilterButton(
+                        selected: _selectedPeriod,
+                        totalCount: reports.length,
+                        unitLabel: 'rapor',
+                        accent: scheme.primary,
+                        options: [
+                          for (final p in periods) MonthOption(p, labels[p] ?? formatMonthKey(p), counts[p] ?? 0),
+                        ],
+                        onSelected: (v) => setState(() => _selectedPeriod = v),
+                      ),
               ),
-            ),
-        ]),
+            if (filtered.isEmpty) const EmptyState('Belum ada rapor yang diterbitkan.', icon: Icons.description_outlined),
+            for (final r in filtered)
+              Card(
+                child: ListTile(
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: scheme.primary.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.description_outlined, color: scheme.primary, size: 20),
+                  ),
+                  title: Text('${label(r['period'])} • ${label(r['class'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text('${label(r['student'])}\nKehadiran ${r['attendance_percentage'] ?? 0}%'),
+                  isThreeLine: true,
+                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (r['exam_average'] != null) ScoreBadge(score: r['exam_average']),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right_rounded),
+                  ]),
+                  onTap: () => Navigator.push(
+                      context, MaterialPageRoute(builder: (_) => _ReportDetailScreen('${widget.basePath}/${r['report_id']}'))),
+                ),
+              ),
+          ]);
+        },
       ),
     );
   }
@@ -40,8 +92,9 @@ class _ReportDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Rapor')),
+      appBar: subPageAppBar(context, 'Detail Rapor'),
       body: AsyncView<Map>(
         load: () async => (await api.get(path))['data'],
         builder: (context, r, _) {
@@ -57,7 +110,7 @@ class _ReportDetailScreen extends StatelessWidget {
                   InfoRow('Siswa', label(r['student'])),
                   InfoRow('Kelas', label(r['class'])),
                   InfoRow('Periode', label(r['period'])),
-                  InfoRow('Diterbitkan', text(r['published_at'])),
+                  InfoRow('Diterbitkan', r['published_at'] != null ? tanggal(r['published_at']) : '-'),
                 ]),
               ),
             ),
@@ -73,11 +126,13 @@ class _ReportDetailScreen extends StatelessWidget {
                   icon: Icons.insights_outlined,
                   color: Colors.orange),
             ]),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text('Izin ${att['izin'] ?? 0} • Sakit ${att['sakit'] ?? 0} • Alpa ${att['alpa'] ?? 0}'),
-              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Wrap(spacing: 8, runSpacing: 6, children: [
+                _MiniAttChip('Izin', '${att['izin'] ?? 0}', Colors.orange),
+                _MiniAttChip('Sakit', '${att['sakit'] ?? 0}', Colors.purple),
+                _MiniAttChip('Alpa', '${att['alpa'] ?? 0}', Colors.red),
+              ]),
             ),
             if (r['ai_recommendation'] is Map) ..._recommendation(r['ai_recommendation'] as Map),
             if (general != null && '$general'.isNotEmpty) ...[
@@ -92,7 +147,7 @@ class _ReportDetailScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(14),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(text(s['subject_name']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    Text(text(s['tentor_name']), style: const TextStyle(color: Colors.grey)),
+                    Text(text(s['tentor_name']), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
                     const SizedBox(height: 6),
                     InfoRow('Kehadiran', '${s['hadir']}/${s['held_sessions']} (${s['attendance_percentage'] ?? 0}%)'),
                     InfoRow('Rata-rata ujian', '${text(s['exam_average'])} (${s['exam_count']} ujian)'),
@@ -140,4 +195,24 @@ List<Widget> _recommendation(Map r) {
       ),
     ),
   ];
+}
+
+class _MiniAttChip extends StatelessWidget {
+  final String labelText;
+  final String count;
+  final Color color;
+  const _MiniAttChip(this.labelText, this.count, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: .25)),
+      ),
+      child: Text('$labelText: $count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+    );
+  }
 }

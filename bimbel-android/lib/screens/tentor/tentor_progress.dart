@@ -77,23 +77,34 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Perkembangan Nilai')),
+      appBar: subPageAppBar(context, 'Perkembangan Nilai'),
       body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Row(children: [
-            IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left)),
-            Expanded(
-              child: Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
-                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right)),
-          ]),
+        Card(
+          margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(children: [
+              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+              Expanded(
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(Icons.calendar_month_outlined, size: 16, color: scheme.primary),
+                  const SizedBox(width: 6),
+                  Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
+                      textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                ]),
+              ),
+              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+            ]),
+          ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16),
-          child: Text('Catatan masuk ke rapor bulanan yang diterbitkan Admin.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text(
+            'Catatan masuk ke rapor bulanan yang diterbitkan Admin.',
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
         ),
         Expanded(
           child: AsyncView<List>(
@@ -118,43 +129,86 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
 
     return Card(
       child: ExpansionTile(
+        shape: const Border(),
+        collapsedShape: const Border(),
         initiallyExpanded: true,
-        leading: const Icon(Icons.menu_book_outlined),
+        leading: Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: const Color(0xFF465FFF).withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(Icons.menu_book_outlined, color: Color(0xFF465FFF), size: 20),
+        ),
         title: Text(text(g['subject_name']), style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text('${text(g['class_name'])} • ${students.length} siswa'),
-        trailing: Text('$filled/${students.length}',
-            style: TextStyle(fontWeight: FontWeight.bold, color: complete ? Colors.green : Colors.orange)),
+        trailing: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+          decoration: BoxDecoration(
+            color: (complete ? Colors.green : Colors.orange).withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: (complete ? Colors.green : Colors.orange).withValues(alpha: .28)),
+          ),
+          child: Text(
+            complete ? '$filled/${students.length} lengkap' : '$filled/${students.length} terisi',
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: complete ? Colors.green : Colors.orange),
+          ),
+        ),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         children: [
-          if (students.isEmpty) const Text('Belum ada siswa di kelas ini.', style: TextStyle(color: Colors.grey)),
-          for (final s in students)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(text(s['student_name']), style: const TextStyle(fontWeight: FontWeight.w600))),
-                  if (s['locked'] == true) const Chip(label: Text('Rapor terbit'), avatar: Icon(Icons.lock, size: 14)),
+          if (students.isEmpty)
+            Text('Belum ada siswa di kelas ini.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          for (var i = 0; i < students.length; i++) ...[
+            if (i > 0) Divider(height: 20, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .5)),
+            Builder(builder: (context) {
+              final s = students[i];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(text(s['student_name']), style: const TextStyle(fontWeight: FontWeight.w700))),
+                    if (s['locked'] == true) const Chip(label: Text('Rapor terbit'), avatar: Icon(Icons.lock, size: 14)),
+                  ]),
+                  const SizedBox(height: 2),
+                  Text('Hadir ${s['hadir'] ?? 0}/${s['held_sessions'] ?? 0} • Nilai ${_score(s['exam_average'])} (${s['exam_count'] ?? 0} ujian)',
+                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _controller(group, s),
+                    enabled: s['locked'] != true,
+                    maxLines: 3,
+                    minLines: 2,
+                    maxLength: 2000,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Catatan perkembangan',
+                      hintText: 'Contoh: Sudah paham konsep pecahan, perlu latihan soal cerita.',
+                      hintStyle: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: .6),
+                      ),
+                    ),
+                  ),
+                  if (s['note_by'] != null)
+                    Text('Ditulis oleh ${s['note_by']}', style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ]),
-                Text('Hadir ${s['hadir'] ?? 0}/${s['held_sessions'] ?? 0} • Nilai ${_score(s['exam_average'])} (${s['exam_count'] ?? 0} ujian)',
-                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                TextField(
-                  controller: _controller(group, s),
-                  enabled: s['locked'] != true,
-                  maxLines: 3,
-                  minLines: 2,
-                  maxLength: 2000,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(hintText: 'Contoh: Sudah paham konsep pecahan, perlu latihan soal cerita.'),
-                ),
-                if (s['note_by'] != null) Text('Ditulis oleh ${s['note_by']}', style: const TextStyle(fontSize: 11, color: Colors.grey)),
-              ]),
-            ),
+              );
+            }),
+          ],
           if (students.isNotEmpty)
             FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               onPressed: changed == 0 || _saving == group ? null : () => _save(group, g),
-              icon: const Icon(Icons.save),
-              label: Text(_saving == group ? 'Menyimpan...' : changed > 0 ? 'Simpan $changed catatan' : 'Tersimpan'),
+              icon: Icon(changed == 0 && filled > 0 ? Icons.check_circle_outline : Icons.save_outlined),
+              label: Text(
+                _saving == group
+                    ? 'Menyimpan...'
+                    : changed > 0
+                        ? 'Simpan $changed catatan'
+                        : filled > 0
+                            ? 'Tersimpan'
+                            : 'Simpan catatan',
+              ),
             ),
         ],
       ),

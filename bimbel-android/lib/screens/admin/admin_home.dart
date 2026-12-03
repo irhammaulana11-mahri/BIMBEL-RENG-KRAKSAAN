@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../auth/auth_state.dart';
 import '../../widgets/common.dart';
 import '../../widgets/portal_shell.dart';
 import 'admin_finance.dart';
@@ -12,7 +13,8 @@ class AdminHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PortalShell(portalName: 'Admin', tabs: [
+    final portalLabel = auth.role == 'super_admin' ? 'Super Admin' : 'Admin';
+    return PortalShell(portalName: portalLabel, accentColor: const Color(0xFF465FFF), tabs: const [
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Pembayaran', Icons.payments_outlined, AdminPaymentsTab(), links: ['/admin/finance?tab=payment']),
       PortalTab('Tagihan', Icons.receipt_long_outlined, AdminInvoicesTab()),
@@ -41,7 +43,7 @@ class _DashboardTab extends StatelessWidget {
             StatCard(label: 'Siswa aktif', value: '${stats['active_students'] ?? 0}', icon: Icons.people_outline),
             StatCard(label: 'Tentor aktif', value: '${stats['active_tentors'] ?? 0}', icon: Icons.school_outlined, color: Colors.purple),
             StatCard(
-                label: 'Sesi selesai bulan ini',
+                label: 'Sesi bulan ini',
                 value: '${stats['sessions_done'] ?? 0}/${stats['sessions_month'] ?? 0}',
                 icon: Icons.event_available,
                 color: Colors.green),
@@ -59,7 +61,22 @@ class _DashboardTab extends StatelessWidget {
                 color: Colors.red),
           ]),
           const SectionTitle('Perlu tindakan'),
-          if (inbox.isEmpty) const EmptyState('Tidak ada pekerjaan tertunda.', icon: Icons.task_alt),
+          if (inbox.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(children: [
+                  Icon(Icons.check_circle_outline, color: Color(0xFF10B981), size: 20),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Semua pekerjaan tertunda sudah tuntas.',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
           for (final i in inbox)
             Card(
               child: ListTile(

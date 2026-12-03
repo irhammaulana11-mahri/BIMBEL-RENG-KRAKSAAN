@@ -159,23 +159,38 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
             for (final a in activities)
               Card(
                 child: ListTile(
-                  title: Text(text(a['title'])),
+                  title: Text(text(a['title']), style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text([
                     _activityLabels[a['type']] ?? text(a['type']),
                     if (a['start_time'] != null) '${a['start_time']} - ${text(a['end_time'])}',
                     if (a['reference_title'] != null) a['reference_title'],
                     if (a['type'] == 'EXAM') '${a['exam_submitted'] ?? 0} terkumpul • ${a['exam_pending'] ?? 0} perlu dinilai',
+                    if (running && a['status'] == 'IN_PROGRESS') 'Sedang berjalan',
                   ].join(' • ')),
                   trailing: running && a['status'] == 'READY'
-                      ? IconButton(
-                          tooltip: 'Mulai',
-                          icon: const Icon(Icons.play_circle_outline),
+                      ? FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF465FFF).withValues(alpha: .12),
+                            foregroundColor: const Color(0xFF465FFF),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 16),
+                          label: const Text('Mulai', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                           onPressed: _busy ? null : () => _action(() => api.patch('$_base/activities/${a['id']}/start')),
                         )
                       : running && a['status'] == 'IN_PROGRESS'
-                          ? IconButton(
-                              tooltip: 'Selesai',
-                              icon: const Icon(Icons.check_circle_outline),
+                          ? FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Colors.green.withValues(alpha: .14),
+                                foregroundColor: Colors.green.shade800,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              icon: const Icon(Icons.check_circle_outline, size: 16),
+                              label: const Text('Selesai', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                               onPressed:
                                   _busy ? null : () => _action(() => api.patch('$_base/activities/${a['id']}/complete')),
                             )

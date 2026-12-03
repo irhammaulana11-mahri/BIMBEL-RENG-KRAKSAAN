@@ -12,7 +12,7 @@ class StudentHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PortalShell(portalName: 'Siswa', tabs: [
+    return const PortalShell(portalName: 'Siswa', accentColor: Color(0xFF6D28D9), tabs: [
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab()),
       PortalTab('Ujian', Icons.assignment_outlined, StudentExamsTab()),
@@ -92,6 +92,7 @@ class _ScheduleTabState extends State<_ScheduleTab> {
           load: () async => (await api.get('/student/sessions',
               query: {'from': ymd(_from), 'to': ymd(_from.add(const Duration(days: 6)))}))['data'],
           builder: (context, sessions, _) => ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+            const ScheduleLegend(),
             if (sessions.isEmpty) const EmptyState('Tidak ada sesi pada minggu ini.', icon: Icons.event_busy),
             for (final s in sessions)
               SessionCard(
@@ -122,13 +123,16 @@ class _ProfileTab extends StatelessWidget {
         final classes = p['classes'] as List? ?? [];
         final parents = p['parents'] as List? ?? [];
         return ListView(padding: const EdgeInsets.all(12), children: [
+          ProfileHeaderCard(
+            name: text(p['name']),
+            subtitle: text(p['email']),
+            badge: 'NIS ${text(p['nis'])}',
+            accent: const Color(0xFF6D28D9),
+          ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(children: [
-                InfoRow('Nama', text(p['name'])),
-                InfoRow('NIS', text(p['nis'])),
-                InfoRow('Email', text(p['email'])),
                 InfoRow('No. HP', text(p['phone'])),
                 InfoRow('Sekolah', text(p['school_name'])),
                 InfoRow('Jenjang', text(p['education_level'])),
@@ -148,23 +152,26 @@ class _ProfileTab extends StatelessWidget {
                 child: ListTile(title: Text(text(o['name'])), subtitle: Text('${text(o['relationship'])} • ${text(o['phone'])}')),
               ),
           ],
-          const SizedBox(height: 12),
+          const SectionTitle('Layanan & Akademik'),
           Card(
-            child: Column(children: [
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('Rapor perkembangan'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                    context, MaterialPageRoute(builder: (_) => const ReportsScreen(basePath: '/student/progress-reports'))),
-              ),
-              ListTile(
-                leading: const Icon(Icons.lock_outline),
-                title: const Text('Ganti password'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => showChangePassword(context, (body) => api.put('/student/password', body)),
-              ),
-            ]),
+            child: ProfileMenuTile(
+              icon: Icons.description_outlined,
+              title: 'Rapor perkembangan',
+              subtitle: 'Lihat evaluasi & catatan bulanan Anda',
+              accent: const Color(0xFF6D28D9),
+              onTap: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const ReportsScreen(basePath: '/student/progress-reports'))),
+            ),
+          ),
+          const SectionTitle('Keamanan Akun'),
+          Card(
+            child: ProfileMenuTile(
+              icon: Icons.lock_outline,
+              title: 'Ganti password',
+              subtitle: 'Perbarui kata sandi akun Anda',
+              accent: const Color(0xFF6D28D9),
+              onTap: () => showChangePassword(context, (body) => api.put('/student/password', body)),
+            ),
           ),
         ]);
       },

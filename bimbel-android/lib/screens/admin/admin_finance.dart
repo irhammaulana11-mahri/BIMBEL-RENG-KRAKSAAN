@@ -94,12 +94,23 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
       final d = await showDatePicker(context: context, firstDate: DateTime(2024), lastDate: DateTime.now(), initialDate: _date);
       if (d != null) setState(() { _date = d; _page = 1; });
     } else {
-      // Bulanan: pilih tanggal mana saja di bulan yang diinginkan
-      final d = await showDatePicker(
-        context: context, firstDate: DateTime(2024), lastDate: DateTime.now(), initialDate: _date,
-        initialDatePickerMode: DatePickerMode.year, helpText: 'Pilih bulan',
+      final picked = await showMonthYearPickerDialog(
+        context,
+        selected: DateFormat('yyyy-MM').format(_date),
+        allowAll: false,
+        initialYear: _date.year,
       );
-      if (d != null) setState(() { _date = d; _page = 1; });
+      if (picked != null && picked.isNotEmpty) {
+        final parts = picked.split('-');
+        final y = int.tryParse(parts[0]);
+        final m = parts.length == 2 ? int.tryParse(parts[1]) : null;
+        if (y != null && m != null) {
+          setState(() {
+            _date = DateTime(y, m, 1);
+            _page = 1;
+          });
+        }
+      }
     }
   }
 
@@ -337,6 +348,7 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
   final _search = TextEditingController();
   String _keyword = '';
   bool _overdueOnly = false;
+  String? _selectedPeriod;
 
   @override
   void dispose() {
@@ -400,6 +412,17 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
           builder: (context, res, reload) {
             final invoices = res['data'] as List? ?? [];
             final summary = res['summary'] ?? {};
+            String? invoiceMonth(Map i) =>
+                monthKeyFromYearMonth(i['period_month'], i['period_year']) ?? monthKeyFrom(i['due_date']);
+            final counts = <String, int>{};
+            for (final i in invoices) {
+              final k = invoiceMonth(i as Map);
+              if (k != null) counts[k] = (counts[k] ?? 0) + 1;
+            }
+            final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+            final filtered = _selectedPeriod == null
+                ? invoices
+                : invoices.where((i) => invoiceMonth(i as Map) == _selectedPeriod).toList();
             return ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12), children: [
               StatGrid([
                 StatCard(label: 'Tagihan terbuka', value: '${summary['count'] ?? 0}', icon: Icons.receipt_long_outlined),
@@ -409,9 +432,25 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
                     icon: Icons.account_balance_wallet_outlined,
                     color: Colors.red),
               ]),
-              const SizedBox(height: 8),
-              if (invoices.isEmpty) const EmptyState('Tidak ada tagihan belum lunas.', icon: Icons.task_alt),
-              for (final i in invoices)
+              if (invoices.isNotEmpty)
+                SectionTitle(
+                  'Daftar tagihan',
+                  trailing: months.isEmpty
+                      ? null
+                      : MonthFilterButton(
+                          selected: _selectedPeriod,
+                          totalCount: invoices.length,
+                          unitLabel: 'tagihan',
+                          options: [
+                            for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
+                          ],
+                          onSelected: (v) => setState(() => _selectedPeriod = v),
+                        ),
+                )
+              else
+                const SizedBox(height: 8),
+              if (filtered.isEmpty) const EmptyState('Tidak ada tagihan belum lunas.', icon: Icons.task_alt),
+              for (final i in filtered)
                 Card(
                   child: ListTile(
                     title: Text('${text(i['student_name'])} • ${periode(i['period_month'], i['period_year'])}'),

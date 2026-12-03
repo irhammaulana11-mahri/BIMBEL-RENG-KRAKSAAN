@@ -4,6 +4,7 @@ import { useSidebar } from "../../context/SidebarContext";
 import ThemeToggleButton from "./ThemeToggleButton";
 import { useLocation } from "react-router-dom";
 import NotificationBell from "./NotificationBell";
+import useAuth from "../../hooks/useAuth";
 
 const SEGMENT_LABELS = {
   admin: "Admin",
@@ -45,19 +46,29 @@ const SEGMENT_LABELS = {
   evaluation: "Evaluasi",
 };
 
-function getHeaderBreadcrumb(pathname) {
+const PORTAL_BADGES = {
+  parent: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  student: "bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300",
+};
+
+function getHeaderBreadcrumb(pathname, roleName) {
   const parts = pathname.split("/").filter(Boolean);
   if (parts.length === 0) return null;
-  const portal = SEGMENT_LABELS[parts[0]] || parts[0];
+  const portalKey = parts[0];
+  const portal = portalKey === "admin" && roleName === "super_admin"
+    ? "Super Admin"
+    : (SEGMENT_LABELS[portalKey] || portalKey);
   const section = parts[1] ? (SEGMENT_LABELS[parts[1]] || parts[1].replace(/-/g, " ")) : "Dashboard";
-  return { portal, section };
+  const badgeClass = PORTAL_BADGES[portalKey] || "bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300";
+  return { portal, section, badgeClass };
 }
 
 
 export default function AdminHeader() {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const { pathname } = useLocation();
-  const breadcrumb = getHeaderBreadcrumb(pathname);
+  const { user } = useAuth();
+  const breadcrumb = getHeaderBreadcrumb(pathname, user?.role?.role_name);
 
   const {
   toggleSidebar,
@@ -99,7 +110,7 @@ const handleToggle = () => {
 
           {breadcrumb && (
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-gray-400 min-w-0">
-              <span className="px-2 py-0.5 rounded-md bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-bold uppercase tracking-wider text-[10px] shrink-0">
+              <span className={`px-2 py-0.5 rounded-md font-bold uppercase tracking-wider text-[10px] shrink-0 ${breadcrumb.badgeClass}`}>
                 {breadcrumb.portal}
               </span>
               <span className="text-slate-300 dark:text-gray-600 shrink-0">/</span>

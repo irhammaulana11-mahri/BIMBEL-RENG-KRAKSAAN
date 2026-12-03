@@ -109,8 +109,9 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Pengajuan Saya'),
+        appBar: subPageAppBar(
+          context,
+          'Pengajuan Saya',
           bottom: const TabBar(tabs: [Tab(text: 'Pindah jadwal'), Tab(text: 'Lokasi sementara')]),
         ),
         body: AsyncView<Map>(

@@ -85,7 +85,8 @@ const _statusInfo = <String, (String, Color)>{
 
 class StatusChip extends StatelessWidget {
   final String? status;
-  const StatusChip(this.status, {super.key});
+  final String prefix;
+  const StatusChip(this.status, {super.key, this.prefix = ''});
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +98,37 @@ class StatusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: info.$2.withValues(alpha: .25)),
       ),
-      child: Text(info.$1, style: TextStyle(color: info.$2, fontSize: 11.5, fontWeight: FontWeight.w700)),
+      child: Text('$prefix${info.$1}', style: TextStyle(color: info.$2, fontSize: 11.5, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+/// Pill skor ujian berwarna sesuai capaian (>= 75 hijau, >= 60 oranye, < 60 merah).
+class ScoreBadge extends StatelessWidget {
+  final dynamic score;
+  final dynamic total;
+  const ScoreBadge({super.key, required this.score, this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final numVal = num.tryParse('$score') ?? 0;
+    final Color color = numVal >= 75
+        ? const Color(0xFF10B981)
+        : numVal >= 60
+            ? const Color(0xFFF59E0B)
+            : const Color(0xFFEF4444);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: .28)),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('$score', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color, height: 1.1)),
+        if (total != null)
+          Text('/$total', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color.withValues(alpha: .8))),
+      ]),
     );
   }
 }
@@ -315,8 +346,8 @@ class StatCard extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 label,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
-                maxLines: 1,
+                style: TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ]),
@@ -351,14 +382,150 @@ class InfoRow extends StatelessWidget {
   const InfoRow(this.label, this.value, {super.key});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 130, child: Text(label, style: const TextStyle(color: Colors.grey))),
-          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500))),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SizedBox(width: 120, child: Text(label, style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant))),
+        Expanded(child: Text(value, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600))),
+      ]),
+    );
+  }
 }
+
+/// Kartu identitas profil di bagian atas tab Profil semua portal.
+class ProfileHeaderCard extends StatelessWidget {
+  final String name;
+  final String? subtitle;
+  final String? badge;
+  final Color accent;
+  const ProfileHeaderCard({
+    super.key,
+    required this.name,
+    this.subtitle,
+    this.badge,
+    this.accent = const Color(0xFF465FFF),
+  });
+
+  String _initials(String raw) {
+    final parts = raw.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).toList();
+    if (parts.isEmpty) return 'U';
+    return parts.map((w) => w[0].toUpperCase()).join();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [accent, accent.withValues(alpha: .78)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              _initials(name),
+              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800), overflow: TextOverflow.ellipsis),
+              if (subtitle != null && subtitle!.isNotEmpty && subtitle != '-') ...[
+                const SizedBox(height: 2),
+                Text(subtitle!, style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant), overflow: TextOverflow.ellipsis),
+              ],
+              if (badge != null && badge!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(badge!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent)),
+                ),
+              ],
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// AppBar sub-halaman yang seragam dengan PortalShell (latar bersih + garis batas 1px).
+PreferredSizeWidget subPageAppBar(BuildContext context, String title, {PreferredSizeWidget? bottom}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final bg = dark ? const Color(0xFF111827) : Colors.white;
+  final borderCol = dark ? const Color(0xFF273449) : const Color(0xFFE2E8F0);
+  final fg = dark ? Colors.white : const Color(0xFF0F172A);
+  return AppBar(
+    backgroundColor: bg,
+    foregroundColor: fg,
+    surfaceTintColor: Colors.transparent,
+    title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+    bottom: bottom ??
+        PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: borderCol),
+        ),
+  );
+}
+
+/// Baris menu di halaman Profil dengan wadah ikon berwarna lembut.
+class ProfileMenuTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final Color accent;
+  final VoidCallback onTap;
+  const ProfileMenuTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    this.accent = const Color(0xFF465FFF),
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: .10),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(icon, color: accent, size: 20),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5)),
+      subtitle: subtitle != null ? Text(subtitle!, style: const TextStyle(fontSize: 12)) : null,
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
+    );
+  }
+}
+
+String _classTypeLabel(dynamic type) => switch ('${type ?? ''}'.toUpperCase()) {
+      'PRIVATE' => 'Private',
+      'ONLINE' => 'Online',
+      'REGULER' => 'Reguler',
+      _ => '',
+    };
 
 /// Kartu sesi jadwal yang dipakai ketiga portal.
 class SessionCard extends StatelessWidget {
@@ -371,8 +538,12 @@ class SessionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = session;
+    final scheme = Theme.of(context).colorScheme;
     final place = [s['location_name'] ?? s['location'], s['room_name']].where((e) => e != null && '$e'.isNotEmpty).join(' • ');
     final accent = classTypeColor(s['class_type']);
+    final typeLabel = _classTypeLabel(s['class_type']);
+    final timeRange = '${text(s['start_time'] ?? s['time'])} - ${text(s['end_time'])}';
+
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -381,22 +552,88 @@ class SessionCard extends StatelessWidget {
           decoration: BoxDecoration(border: Border(left: BorderSide(color: accent, width: 5))),
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(
-                child: Text(text(s['subject_name']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(text(s['subject_name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  if (s['class_name'] != null || typeLabel.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                      if (typeLabel.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(typeLabel, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: accent)),
+                        ),
+                      if (s['class_name'] != null)
+                        Text(
+                          text(s['class_name']),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant),
+                        ),
+                    ]),
+                  ],
+                ]),
               ),
+              const SizedBox(width: 8),
               StatusChip(s['status']),
             ]),
-            const SizedBox(height: 6),
-            Text([
-              if (showDate) tanggal(s['session_date']),
-              '${text(s['start_time'] ?? s['time'])} - ${text(s['end_time'])}',
-            ].join('  •  ')),
-            const SizedBox(height: 2),
-            Text(
-              [text(s['class_name']), if (s['tentor_name'] != null) s['tentor_name'], if (place.isNotEmpty) place].join(' • '),
-              style: const TextStyle(color: Colors.grey, fontSize: 13),
-            ),
+            const SizedBox(height: 10),
+            Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: scheme.primary.withValues(alpha: .08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.access_time_rounded, size: 13.5, color: scheme.primary),
+                  const SizedBox(width: 4),
+                  Text(timeRange, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: scheme.primary)),
+                ]),
+              ),
+              if (showDate && s['session_date'] != null)
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.calendar_today_outlined, size: 13, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Text(tanggal(s['session_date']), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w500, color: scheme.onSurface)),
+                ]),
+            ]),
+            if (s['tentor_name'] != null || place.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              if (s['tentor_name'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Row(children: [
+                    Icon(Icons.person_outline, size: 14, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        text(s['tentor_name']),
+                        style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ]),
+                ),
+              if (place.isNotEmpty)
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(
+                    '${s['class_type']}'.toUpperCase() == 'ONLINE' ? Icons.videocam_outlined : Icons.location_on_outlined,
+                    size: 14,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      place,
+                      style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+                    ),
+                  ),
+                ]),
+            ],
             if (s['meeting_url'] != null && '${s['meeting_url']}'.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
@@ -414,6 +651,32 @@ class SessionCard extends StatelessWidget {
   }
 }
 
+/// Legenda ringkas warna jenis kelas (selaras dengan Web).
+class ScheduleLegend extends StatelessWidget {
+  const ScheduleLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const items = [
+      ('Reguler', Color(0xFF3B82F6)),
+      ('Private', Color(0xFF10B981)),
+      ('Online', Color(0xFF8B5CF6)),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+      child: Wrap(spacing: 14, runSpacing: 4, children: [
+        for (final item in items)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: item.$2, shape: BoxShape.circle)),
+            const SizedBox(width: 5),
+            Text(item.$1, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: scheme.onSurfaceVariant)),
+          ]),
+      ]),
+    );
+  }
+}
+
 /// Pilih rentang tanggal jadwal (maks. 62 hari, sesuai batas API).
 class WeekNavigator extends StatelessWidget {
   final DateTime from;
@@ -423,14 +686,51 @@ class WeekNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final to = from.add(const Duration(days: 6));
-    return Row(children: [
-      IconButton(onPressed: () => onChanged(from.subtract(const Duration(days: 7))), icon: const Icon(Icons.chevron_left)),
-      Expanded(
-        child: Text('${tanggal(ymd(from), withDay: false)} - ${tanggal(ymd(to), withDay: false)}',
-            textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w600)),
+    final currentWeek = startOfWeek(DateTime.now());
+    final isCurrentWeek = from.year == currentWeek.year && from.month == currentWeek.month && from.day == currentWeek.day;
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(children: [
+          IconButton(
+            tooltip: 'Minggu sebelumnya',
+            onPressed: () => onChanged(from.subtract(const Duration(days: 7))),
+            icon: const Icon(Icons.chevron_left_rounded),
+          ),
+          Expanded(
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.date_range_outlined, size: 15, color: scheme.primary),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '${tanggal(ymd(from), withDay: false)} - ${tanggal(ymd(to), withDay: false)}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (!isCurrentWeek) ...[
+                const SizedBox(width: 8),
+                ActionChip(
+                  label: const Text('Minggu ini', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  onPressed: () => onChanged(currentWeek),
+                ),
+              ],
+            ]),
+          ),
+          IconButton(
+            tooltip: 'Minggu berikutnya',
+            onPressed: () => onChanged(from.add(const Duration(days: 7))),
+            icon: const Icon(Icons.chevron_right_rounded),
+          ),
+        ]),
       ),
-      IconButton(onPressed: () => onChanged(from.add(const Duration(days: 7))), icon: const Icon(Icons.chevron_right)),
-    ]);
+    );
   }
 }
 
@@ -481,4 +781,295 @@ Future<void> showChangePassword(BuildContext context, Future<void> Function(Map<
       ),
     ),
   );
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| FILTER BULAN (MONTH-YEAR DATE PICKER)
+|--------------------------------------------------------------------------
+*/
+
+const _indoMonthsFull = [
+  'januari', 'februari', 'maret', 'april', 'mei', 'juni',
+  'juli', 'agustus', 'september', 'oktober', 'november', 'desember',
+];
+const _indoMonthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+String? monthKeyFrom(dynamic raw) {
+  final dt = DateTime.tryParse(text(raw, ''));
+  if (dt == null) return null;
+  return '${dt.year}-${dt.month.toString().padLeft(2, '0')}';
+}
+
+String? monthKeyFromYearMonth(dynamic month, dynamic year) {
+  final m = int.tryParse('${month ?? ''}');
+  final y = int.tryParse('${year ?? ''}');
+  if (m == null || y == null || m < 1 || m > 12) return null;
+  return '$y-${m.toString().padLeft(2, '0')}';
+}
+
+String? monthKeyFromIndoPeriod(dynamic raw) {
+  final s = text(raw, '').trim().toLowerCase();
+  final parts = s.split(RegExp(r'\s+'));
+  if (parts.length != 2) return null;
+  final mIdx = _indoMonthsFull.indexOf(parts[0]);
+  final year = int.tryParse(parts[1]);
+  if (mIdx == -1 || year == null) return null;
+  return '$year-${(mIdx + 1).toString().padLeft(2, '0')}';
+}
+
+String formatMonthKey(String key) {
+  final parts = key.split('-');
+  if (parts.length == 2) {
+    final y = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (y != null && m != null) return periode(m, y);
+  }
+  return key;
+}
+
+class MonthOption {
+  const MonthOption(this.value, this.label, this.count);
+  final String value;
+  final String label;
+  final int count;
+}
+
+/// Dialog pemilih Bulan & Tahun bergaya Material Date Picker.
+Future<String?> showMonthYearPickerDialog(
+  BuildContext context, {
+  String? selected,
+  List<MonthOption> options = const [],
+  int? totalCount,
+  String unitLabel = 'data',
+  Color accent = const Color(0xFF465FFF),
+  bool allowAll = true,
+  int? initialYear,
+}) {
+  final countMap = {for (final o in options) o.value: o.count};
+  int startYear = initialYear ?? DateTime.now().year;
+  if (selected != null) {
+    startYear = int.tryParse(selected.split('-').first) ?? startYear;
+  } else if (options.isNotEmpty) {
+    startYear = int.tryParse(options.first.value.split('-').first) ?? startYear;
+  }
+
+  final activeLabel = selected == null
+      ? (totalCount != null ? 'Semua bulan ($totalCount)' : 'Semua bulan')
+      : (options.cast<MonthOption?>().firstWhere((o) => o?.value == selected, orElse: () => null)?.label ??
+          formatMonthKey(selected));
+
+  return showDialog<String?>(
+    context: context,
+    builder: (dlgCtx) {
+      int year = startYear;
+      return StatefulBuilder(
+        builder: (ctx, setDlgState) => Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 340),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+                  color: accent,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'FILTER BULAN',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: .8,
+                          color: Colors.white.withValues(alpha: .8),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        activeLabel,
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        onPressed: () => setDlgState(() => year--),
+                        icon: const Icon(Icons.chevron_left),
+                        tooltip: 'Tahun sebelumnya',
+                      ),
+                      Text('$year', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      IconButton(
+                        onPressed: () => setDlgState(() => year++),
+                        icon: const Icon(Icons.chevron_right),
+                        tooltip: 'Tahun berikutnya',
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+                  child: GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 2.1,
+                    children: [
+                      for (var m = 1; m <= 12; m++)
+                        Builder(builder: (context) {
+                          final key = '$year-${m.toString().padLeft(2, '0')}';
+                          final cnt = countMap[key] ?? 0;
+                          final isSelected = selected == key;
+                          final hasData = cnt > 0;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => Navigator.pop(dlgCtx, key),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? accent
+                                    : hasData
+                                        ? accent.withValues(alpha: .07)
+                                        : null,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? accent
+                                      : hasData
+                                          ? accent.withValues(alpha: .30)
+                                          : Theme.of(ctx).colorScheme.outlineVariant.withValues(alpha: .5),
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    _indoMonthsShort[m - 1],
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: isSelected || hasData ? FontWeight.w700 : FontWeight.w500,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : hasData
+                                              ? accent
+                                              : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (hasData)
+                                    Text(
+                                      '$cnt $unitLabel',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: isSelected ? Colors.white.withValues(alpha: .9) : accent.withValues(alpha: .8),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  child: Row(
+                    mainAxisAlignment: allowAll ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+                    children: [
+                      if (allowAll)
+                        TextButton(
+                          onPressed: () => Navigator.pop(dlgCtx, ''),
+                          child: Text(totalCount != null ? 'Semua bulan ($totalCount)' : 'Semua bulan'),
+                        ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(dlgCtx, null),
+                        child: const Text('Tutup'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class MonthFilterButton extends StatelessWidget {
+  const MonthFilterButton({
+    super.key,
+    required this.selected,
+    required this.totalCount,
+    required this.unitLabel,
+    required this.options,
+    required this.onSelected,
+    this.accent = const Color(0xFF465FFF),
+  });
+
+  final String? selected;
+  final int totalCount;
+  final String unitLabel;
+  final List<MonthOption> options;
+  final ValueChanged<String?> onSelected;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = selected == null
+        ? null
+        : options.cast<MonthOption?>().firstWhere((o) => o?.value == selected, orElse: () => null);
+    final label = selected == null
+        ? 'Semua bulan ($totalCount)'
+        : '${active?.label ?? formatMonthKey(selected!)} (${active?.count ?? 0})';
+    final isFiltered = selected != null;
+
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: isFiltered ? accent.withValues(alpha: .08) : null,
+        foregroundColor: isFiltered ? accent : Theme.of(context).colorScheme.onSurface,
+        side: BorderSide(color: isFiltered ? accent.withValues(alpha: .45) : Theme.of(context).colorScheme.outlineVariant),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      ),
+      onPressed: () async {
+        final picked = await showMonthYearPickerDialog(
+          context,
+          selected: selected,
+          options: options,
+          totalCount: totalCount,
+          unitLabel: unitLabel,
+          accent: accent,
+        );
+        if (picked == null) return;
+        onSelected(picked.isEmpty ? null : picked);
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.calendar_month_outlined, size: 15, color: isFiltered ? accent : Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          const SizedBox(width: 2),
+          const Icon(Icons.keyboard_arrow_down_rounded, size: 17),
+        ],
+      ),
+    );
+  }
 }

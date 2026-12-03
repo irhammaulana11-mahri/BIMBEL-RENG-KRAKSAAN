@@ -16,22 +16,32 @@ class ParentBillingTab extends StatefulWidget {
 
 class _ParentBillingTabState extends State<ParentBillingTab> {
   String _status = 'OPEN';
+  String? _selectedPeriod;
 
   @override
   Widget build(BuildContext context) {
     return Column(children: [
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 'OPEN', label: Text('Belum lunas', maxLines: 1, softWrap: false)),
-            ButtonSegment(value: 'PAID', label: Text('Lunas', maxLines: 1, softWrap: false)),
-            ButtonSegment(value: '', label: Text('Semua', maxLines: 1, softWrap: false)),
-          ],
-          selected: {_status},
-          onSelectionChanged: (v) => setState(() => _status = v.first),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+        child: SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<String>(
+            showSelectedIcon: false,
+            style: SegmentedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+            segments: const [
+              ButtonSegment(value: 'OPEN', label: Text('Belum lunas', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: 'PAID', label: Text('Lunas', maxLines: 1, softWrap: false)),
+              ButtonSegment(value: '', label: Text('Semua', maxLines: 1, softWrap: false)),
+            ],
+            selected: {_status},
+            onSelectionChanged: (v) => setState(() {
+              _status = v.first;
+              _selectedPeriod = null;
+            }),
+          ),
         ),
       ),
       Expanded(
@@ -41,6 +51,18 @@ class _ParentBillingTabState extends State<ParentBillingTab> {
           builder: (context, res, reload) {
             final invoices = res['data'] as List? ?? [];
             final summary = res['summary'] ?? {};
+            final overdueCount = int.tryParse('${summary['overdue_count'] ?? 0}') ?? 0;
+            String? invoiceMonth(Map i) =>
+                monthKeyFromYearMonth(i['period_month'], i['period_year']) ?? monthKeyFrom(i['due_date']);
+            final counts = <String, int>{};
+            for (final i in invoices) {
+              final k = invoiceMonth(i as Map);
+              if (k != null) counts[k] = (counts[k] ?? 0) + 1;
+            }
+            final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+            final filtered = _selectedPeriod == null
+                ? invoices
+                : invoices.where((i) => invoiceMonth(i as Map) == _selectedPeriod).toList();
             return ListView(padding: const EdgeInsets.all(12), children: [
               StatGrid([
                 StatCard(
@@ -53,30 +75,67 @@ class _ParentBillingTabState extends State<ParentBillingTab> {
                     value: '${summary['open_count'] ?? 0}',
                     icon: Icons.receipt_long_outlined,
                     color: Colors.blue),
-                StatCard(
-                    label: 'Jatuh tempo lewat',
-                    value: '${summary['overdue_count'] ?? 0}',
-                    icon: Icons.warning_amber_outlined,
-                    color: Colors.orange),
               ]),
-              const SizedBox(height: 8),
-              if (invoices.isEmpty) const EmptyState('Tidak ada tagihan.', icon: Icons.receipt_long_outlined),
-              for (final i in invoices)
+              if (overdueCount > 0)
+                Container(
+                  margin: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.orange.withValues(alpha: .35)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '$overdueCount tagihan telah melewati jatuh tempo.',
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.deepOrange),
+                      ),
+                    ),
+                  ]),
+                ),
+              if (invoices.isNotEmpty)
+                SectionTitle(
+                  'Daftar tagihan',
+                  trailing: months.isEmpty
+                      ? null
+                      : MonthFilterButton(
+                          selected: _selectedPeriod,
+                          totalCount: invoices.length,
+                          unitLabel: 'tagihan',
+                          accent: const Color(0xFF047857),
+                          options: [
+                            for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
+                          ],
+                          onSelected: (v) => setState(() => _selectedPeriod = v),
+                        ),
+                )
+              else
+                const SizedBox(height: 8),
+              if (filtered.isEmpty) const EmptyState('Tidak ada tagihan.', icon: Icons.receipt_long_outlined),
+              for (final i in filtered)
                 Card(
                   child: ListTile(
                     title: Text('${text(i['student_name'])} • '
-                        '${i['invoice_type'] == 'ADJUSTMENT' ? 'Penyesuaian (koreksi absensi)' : periode(i['period_month'], i['period_year'])}'),
+                        '${i['invoice_type'] == 'ADJUSTMENT' ? 'Penyesuaian (koreksi absensi)' : periode(i['period_month'], i['period_year'])}',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text([
                       '${text(i['invoice_no'])} • ${text(i['class_name'])}',
                       'Jatuh tempo ${tanggal(i['due_date'], withDay: false)}${i['is_overdue'] == true ? ' (lewat)' : ''}',
                       if (i['has_pending_payment'] == true) 'Pembayaran sedang diverifikasi',
                     ].join('\n')),
                     isThreeLine: true,
-                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Text(rupiah(i['status'] == 'PAID' ? i['total_amount'] : i['remaining_amount']),
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      StatusChip(i['status']),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                        Text(rupiah(i['status'] == 'PAID' ? i['total_amount'] : i['remaining_amount']),
+                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 4),
+                        StatusChip(i['status']),
+                      ]),
+                      const SizedBox(width: 4),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey),
                     ]),
                     onTap: () async {
                       await Navigator.push(context, MaterialPageRoute(builder: (_) => InvoiceDetailScreen(i['id'])));
