@@ -5,6 +5,7 @@
 #   private/{materials,payment-proofs,payroll-proofs,refund-proofs}   berkas privat    → UPLOAD_PRIVATE_PATH
 #   public/general                                                    gambar website   → UPLOAD_PUBLIC_PATH
 #   backups                                                           arsip backup     → BACKUP_PATH
+#   apk                                                               APK Android untuk halaman /unduh (scripts/publish-apk.sh)
 #
 # Sumber salinan = lokasi yang sedang dipakai menurut .env (mis. /srv/data/bimbel lama), atau storage/app bila
 # belum diatur. Isinya DISALIN lebih dulu, lalu folder lama diganti namanya (*.dipindah-TANGGAL), tidak dihapus.
@@ -31,7 +32,7 @@ DRY_RUN=0
 
 case "${1:-}" in
   --dry-run) DRY_RUN=1 ;;
-  -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
   "") ;;
   *) echo "Opsi tidak dikenal: $1" >&2; exit 2 ;;
 esac
@@ -76,6 +77,7 @@ for n in "${NAMES[@]}"; do run $SUDO mkdir -p "${NEW[$n]}"; done
 # Subfolder dibuat sekarang agar langsung berizin benar (buatan aplikasi hanya bisa dibuka www-data)
 SUBDIRS=("${NEW[private]}"/{materials,payment-proofs,payroll-proofs,refund-proofs} "${NEW[public]}/general")
 for d in "${SUBDIRS[@]}"; do run $SUDO mkdir -p "$d"; done
+run $SUDO mkdir -p "$DATA_DIR/apk"
 apply_perms() {
   # Pemilik: pengguna ini; grup: web server. setgid agar berkas baru ikut grup web server.
   run $SUDO chown "$USER:$WEB_GROUP" "$DATA_DIR" "${NEW[@]}"
@@ -85,6 +87,8 @@ apply_perms() {
   run $SUDO chown "$USER:$WEB_GROUP" "${SUBDIRS[@]}"
   run $SUDO chmod 2770 "${SUBDIRS[@]:0:4}"
   run $SUDO chmod 2775 "${SUBDIRS[4]}"
+  run $SUDO chown "$USER:$WEB_GROUP" "$DATA_DIR/apk"
+  run $SUDO chmod 2775 "$DATA_DIR/apk"
 }
 apply_perms
 ok "Folder siap"

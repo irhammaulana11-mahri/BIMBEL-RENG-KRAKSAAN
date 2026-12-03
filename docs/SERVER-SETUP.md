@@ -276,6 +276,16 @@ server {
         expires 30d;
         add_header Cache-Control "public, immutable";
     }
+    # APK Android untuk halaman /unduh (diterbitkan scripts/publish-apk.sh). Berkas yang tidak ada → 404.
+    location ^~ /apk/ {
+        alias /srv/data/bimbel-reng-kraksaan/apk/;
+        types {
+            application/vnd.android.package-archive apk;
+            application/json json;
+        }
+        add_header X-Content-Type-Options nosniff always;
+        add_header Cache-Control "no-cache";
+    }
 }
 
 # API (Laravel)
@@ -315,6 +325,11 @@ sudo ln -s /etc/nginx/sites-available/bimbel /etc/nginx/sites-enabled/bimbel
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+**Unduhan aplikasi.** Di server yang sudah terpasang, salin blok `location ^~ /apk/` di atas ke blok
+`bimbel.bolinggo.org`, buat foldernya (`./scripts/setup-data-dir.sh` sudah mencakupnya), lalu muat ulang Nginx.
+Cek setelah APK diterbitkan (DEPLOY.md §6): `curl -s -H "Host: bimbel.bolinggo.org" http://127.0.0.1/apk/aplikasi.json`
+menampilkan JSON, bukan HTML.
 
 **CSP situs.** Di server yang sudah terpasang, salin baris `add_header Content-Security-Policy` di atas ke blok
 `bimbel.bolinggo.org`, lalu `sudo nginx -t && sudo systemctl reload nginx`.

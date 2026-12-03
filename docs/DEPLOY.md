@@ -214,6 +214,19 @@ Sidik jari kunci rilis (SHA-256) untuk memastikan APK resmi:
 APK yang dulu ditandatangani kunci debug tidak bisa diperbarui dengan APK rilis: pengguna perlu uninstall versi
 lama satu kali sebelum memasang versi rilis.
 
+**Menerbitkan ke halaman unduh web** (`https://bimbel.bolinggo.org/unduh`): naikkan `version:` di
+`bimbel-android/pubspec.yaml`, lalu dari komputer pengembang:
+
+```bash
+./scripts/publish-apk.sh --to USER@IP_SERVER      # build, cek tanda tangan, kirim ke server
+./scripts/publish-apk.sh --skip-build --lokal     # coba halaman /unduh di komputer ini
+```
+
+Skrip membangun APK, menolak bila tanda tangannya bukan kunci rilis di atas, menamai berkas sesuai versi,
+membuat `aplikasi.json`, lalu menyalinnya ke `/srv/data/bimbel-reng-kraksaan/apk/`. Server perlu blok Nginx
+`/apk/` (SERVER-SETUP.md C6); sebelum ada, halaman menampilkan "Aplikasi belum tersedia".
+APK lama di folder itu tidak dihapus otomatis.
+
 ## Memperbarui server yang sudah berjalan
 
 **Sekali saja, sebelum pembaruan yang memuat migration `add_unique_pair_constraints`:** pastikan tidak ada data
@@ -233,7 +246,7 @@ SQL
 
 Bila ada yang bukan `0`, rapikan datanya dulu. Migration menolak berjalan dan tidak menghapus apa pun.
 
-**Nginx tidak diperbarui otomatis.** Salin blok `/storage/` dan header `Content-Security-Policy` dari
+**Nginx tidak diperbarui otomatis.** Salin blok `/storage/`, blok `/apk/`, dan header `Content-Security-Policy` dari
 `docs/SERVER-SETUP.md` bagian C6 bila server belum memilikinya.
 
 Cara otomatis (menarik kode, backup, migrasi, cache, build web, muat ulang PHP-FPM, cek `/up`):

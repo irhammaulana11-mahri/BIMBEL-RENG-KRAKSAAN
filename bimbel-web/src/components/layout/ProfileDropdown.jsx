@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Settings, LogOut, UserCircle, KeyRound } from "lucide-react";
+import { Settings, LogOut, UserCircle, KeyRound, Smartphone } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import ChangePasswordModal from "@/components/account/ChangePasswordModal";
 import { updateAdminPassword } from "@/services/admin/userService";
@@ -94,6 +94,18 @@ export default function ProfileDropdown() {
                   Ganti Password
                 </button>
               )}
+
+              <a
+                href="/unduh"
+                target="_blank"
+                rel="noreferrer"
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-colors"
+              >
+                <Smartphone size={16} className="text-brand-500" />
+                Unduh Aplikasi
+              </a>
 
               <hr className="border-gray-100 my-1 mx-1.5" />
 

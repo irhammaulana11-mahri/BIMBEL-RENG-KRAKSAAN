@@ -47,6 +47,7 @@ export default function Footer() {
               <li><a href="#activities">Kegiatan</a></li>
               <li><a href="#articles">Artikel</a></li>
               <li><a href="#faq">FAQ</a></li>
+              <li><a href="/unduh">Unduh Aplikasi Android</a></li>
             </ul>
 
           </div>

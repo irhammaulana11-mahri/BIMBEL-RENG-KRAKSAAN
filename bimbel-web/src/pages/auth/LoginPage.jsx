@@ -311,6 +311,12 @@ export default function LoginPage() {
                 Daftar Program Bimbel
               </Link>
             </p>
+            <p className="text-xs text-slate-500">
+              Pakai HP Android?{" "}
+              <Link to="/unduh" className="font-bold text-brand-600 hover:underline">
+                Unduh Aplikasi
+              </Link>
+            </p>
           </div>
         </div>
       </div>

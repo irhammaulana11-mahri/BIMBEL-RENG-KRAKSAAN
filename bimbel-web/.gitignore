@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# APK hasil scripts/publish-apk.sh --lokal (pratinjau halaman /unduh)
+public/apk/

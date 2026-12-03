@@ -4,6 +4,7 @@ import ArticleDetailPage from "../pages/public/ArticleDetailPage";
 import ActivityListPage from "../pages/public/ActivityListPage";
 import ActivityDetailPage from "../pages/public/ActivityDetailPage";
 import LeadRegisterPage from "../pages/public/LeadRegisterPage";
+import DownloadPage from "../pages/public/DownloadPage";
 
 export const publicRoutes = [
     {index: true,element: <HomePage />,},
@@ -13,5 +14,6 @@ export const publicRoutes = [
     {path: "activities/:id",element: <ActivityDetailPage />,},
     // {path: "about",element: <AboutPage />,},
     {path: "register",element: <LeadRegisterPage />,},
+    {path: "unduh",element: <DownloadPage />,},
 ];
 

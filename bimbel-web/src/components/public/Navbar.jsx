@@ -27,6 +27,7 @@ export default function Navbar() {
     { label: "Artikel", href: "/#articles" },
     { label: "Testimoni", href: "/#testimonials" },
     { label: "Tentang Kami", href: "/#about" },
+    { label: "Aplikasi", href: "/unduh" },
   ];
 
   return (
@@ -51,7 +52,7 @@ export default function Navbar() {
             </div>
           </Link>
 
-          <div className="hidden lg:flex items-center gap-7 mx-auto">
+          <div className="hidden lg:flex items-center gap-4 xl:gap-7 mx-auto">
             {navLinks.map((item) => (
               <a
                 key={item.label}
