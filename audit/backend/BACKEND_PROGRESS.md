@@ -86,9 +86,11 @@ BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test
 - `CrossScopeIdorTest` (9 test, 98 asersi; belum di-commit): rapor, koreksi absensi, antar-kelas. **Tidak ditemukan celah.** Empat uji kontrol terdeteksi.
 - Dua catatan desain menunggu konfirmasi pemilik (lihat reports/03). Tidak ada perubahan kode aplikasi.
 
+## Sesi 10 (2026-12-03): BE-014
+- Diperbaiki (`bf66acc`), 10 test regresi atomisitas; suite 240/240. BE-014 **CLOSED**.
+
 ## Langkah berikutnya (menunggu persetujuan)
-1. Commit `CrossScopeIdorTest` dan dokumen audit.
-2. BE-014 (atomisitas) dan BE-015.
-3. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.
-4. BE-A06: `composer audit` / `npm audit` (butuh izin kirim daftar paket ke layanan luar).
-5. DB-A05: EXPLAIN pada data berukuran realistis.
+1. DB-006 (jalankan query duplikat pada data nyata dulu).
+2. BE-A06: `composer audit` / `npm audit` (butuh izin kirim daftar paket ke layanan luar).
+3. Retest Android (AND-001..003); DB-A05; isi keputusan siap produksi di `integration/`.
+4. Terapkan blok Nginx `/storage/` di server nyata, lalu tutup BE-008.

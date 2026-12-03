@@ -21,7 +21,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-011 | LOW | BACKEND | `POST admin/parents` dan `PUT admin/schedules/{schedule}` menunjuk method yang tidak ada (500) | CLOSED | 02 |
 | BE-012 | LOW | BACKEND | `GET /api/website/company-profiles` (publik, dipakai landing page) 500 bila belum ada profil | CLOSED | 02 |
 | BE-013 | LOW | BACKEND | 10 endpoint daftar menerima `per_page` tanpa batas atas | CLOSED | 02 |
-| BE-014 | LOW | BACKEND | Beberapa penulisan ganda tidak atomik; berkas materi dihapus sebelum database diperbarui | OPEN | 02 |
+| BE-014 | LOW | BACKEND | Beberapa penulisan ganda tidak atomik; berkas materi dihapus sebelum database diperbarui | CLOSED | 02 |
 | BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | OPEN | 02 |
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
 | DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | OPEN | 04 |
@@ -239,11 +239,16 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Referensi commit: `1db5969` (`main`). Ditutup atas persetujuan pemilik; bukti retest di atas.
 
 ### BE-014 — Penulisan ganda tidak atomik
-- Severity: LOW · Status: OPEN · Jenis: STATIC
+- Severity: LOW · Status: **CLOSED** · Jenis: STATIC
 - Bukti: `MaterialController::update`/`destroy` menghapus berkas **sebelum** menulis database (bila penulisan gagal, baris menunjuk berkas yang sudah hilang);
   `ArticleController::store/update` (artikel lalu kategori), `TentorController::update` (tentor lalu akun), `StudentController::update` (siswa lalu alamat keluarga),
   `PasswordService::change` (password lalu token) tanpa transaksi. Alur uang tidak termasuk (sudah transaksional).
 - Rekomendasi: bungkus dengan `DB::transaction`; hapus berkas setelah commit (`DB::afterCommit`).
+- Perbaikan: berkas materi dihapus **setelah** baris tersimpan/terhapus; `DB::transaction` pada artikel+kategori, tentor+akun, siswa+alamat keluarga, ganti password.
+  Pola yang sama di luar teks temuan ikut diperbaiki: `UserController::toggleStatus`/`resetPassword`, `StudentController::toggleStatus`.
+- Retest: `tests/Feature/Regression/AtomicWriteTest.php` (10 test; kegagalan buatan pada langkah kedua). Sebelum perbaikan 9 gagal (temuan terbukti), sesudah 10/10. Suite 240/240.
+- Batas: berkas yang gagal dihapus setelah commit tertinggal sebagai yatim (disengaja, lebih aman daripada hilang); tidak ada pembersihan berkas yatim.
+- Referensi commit: `bf66acc` (`main`). Ditutup atas persetujuan pemilik.
 
 ### BE-015 — Catatan kecil
 - Severity: INFO · Status: OPEN · Jenis: AUTOMATED + STATIC
