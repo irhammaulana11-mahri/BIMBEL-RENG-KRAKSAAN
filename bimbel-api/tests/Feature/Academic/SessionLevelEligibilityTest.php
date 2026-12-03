@@ -97,17 +97,42 @@ class SessionLevelEligibilityTest extends TestCase
             ['type' => $type, 'title' => 'Materi', 'activityable_id' => $materialId, 'start_time' => '15:00', 'end_time' => '15:30']);
     }
 
-    public function test_materi_sejenjang_boleh_dan_jenjang_lain_ditolak_termasuk_review(): void {
+    public function test_materi_sejenjang_boleh_dan_jenjang_lain_ditolak(): void {
         $this->assertContains($this->attachMaterial($this->material('sd1'))->getStatusCode(), [200, 201]);
-        $this->assertContains($this->attachMaterial($this->material('sd1'), 'REVIEW')->getStatusCode(), [200, 201]);
 
         $before = DB::table('academic.session_activities')->count();
-        $smp = $this->material('smp1');
-        foreach (['MATERIAL', 'REVIEW'] as $type) {
-            $res = $this->attachMaterial($smp, $type)->assertStatus(422)->assertJsonValidationErrors('activityable_id');
-            $this->assertStringContainsString('jenjang lain', $res->getContent(), $type);
-        }
+        $res = $this->attachMaterial($this->material('smp1'))->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+        $this->assertStringContainsString('jenjang lain', $res->getContent());
         $this->assertSame($before, DB::table('academic.session_activities')->count());
+    }
+
+    public function test_review_boleh_memakai_materi_jenjang_lain(): void {
+        $this->assertContains($this->attachMaterial($this->material('smp1'), 'REVIEW')->getStatusCode(), [200, 201]);
+    }
+
+    public function test_review_tetap_harus_materi_mapel_yang_sama(): void {
+        $other = $this->insert('master.subjects', ['code' => 'LAIN', 'name' => 'Mapel Lain']);
+        $curriculum = $this->insert('academic.curriculums', ['subject_id' => $other, 'title' => 'Kurikulum mapel lain', 'education_level_id' => $this->f['sd1'], 'is_active' => true]);
+        $material = $this->insert('academic.materials', ['curriculum_id' => $curriculum, 'title' => 'Materi mapel lain', 'is_active' => true]);
+
+        $this->attachMaterial($material, 'REVIEW')->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+    }
+
+    public function test_review_tidak_bisa_dipakai_melompati_batas_dengan_mengubah_jenis(): void {
+        $this->attachMaterial($this->material('smp1'), 'REVIEW')->assertSuccessful();
+        $activity = DB::table('academic.session_activities')->where('activity_type', 'REVIEW')->value('id');
+
+        $this->api('PUT', "/admin/session-activities/$activity", $this->tokenFor($this->f['admin']), ['activity_type' => 'MATERIAL'])
+            ->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+        $this->assertSame('REVIEW', DB::table('academic.session_activities')->where('id', $activity)->value('activity_type'));
+    }
+
+    public function test_daftar_review_memuat_semua_jenjang(): void {
+        $other = $this->material('smp1');
+        $data = $this->api('GET', "/tentor/sessions/{$this->f['ssA']}/reference-data", $this->tokenFor($this->f['tuA']))->assertOk()->json('data');
+
+        $this->assertStringContainsString($other, json_encode($data['review_curriculums']));
+        $this->assertStringNotContainsString($other, json_encode($data['curriculums']));
     }
 
     public function test_daftar_materi_tentor_hanya_kurikulum_sejenjang(): void {

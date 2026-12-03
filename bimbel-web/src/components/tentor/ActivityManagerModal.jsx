@@ -329,9 +329,10 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
         <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Materi yang Direview (Opsional)</label>
         <select value={formData.activityable_id} onChange={(e) => setFormData({...formData, activityable_id: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none bg-white focus:border-indigo-500">
           <option value="">-- Pilih Materi Sebelumnya --</option>
-          {referenceData.curriculums.flatMap(c => c.materials || []).map(m => (
-            <option key={m.id} value={m.id}>{m.title}</option>
-          ))}
+          {/* Review boleh memakai materi jenjang lain, karena itu daftarnya terpisah dari pilihan Materi */}
+          {(referenceData.review_curriculums || referenceData.curriculums).flatMap(c => (c.materials || []).map(m => (
+            <option key={m.id} value={m.id}>{c.title} · {m.title}</option>
+          )))}
         </select>
       </div>
       <div>

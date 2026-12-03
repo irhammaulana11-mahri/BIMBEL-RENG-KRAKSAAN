@@ -179,7 +179,11 @@ class _TentorActivityFormState extends State<TentorActivityForm> {
   }
 
   Widget _detailForm(Map ref) {
-    final allMaterials = [for (final c in ref['curriculums'] as List? ?? []) ...(c['materials'] as List? ?? [])];
+    // Review boleh memakai materi jenjang lain, karena itu daftarnya terpisah dari pilihan Materi
+    final reviewMaterials = [
+      for (final c in (ref['review_curriculums'] ?? ref['curriculums']) as List? ?? [])
+        for (final m in c['materials'] as List? ?? []) {'id': m['id'], 'title': '${c['title']} · ${m['title']}'},
+    ];
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (_reference != null)
         Card(
@@ -197,7 +201,7 @@ class _TentorActivityFormState extends State<TentorActivityForm> {
           decoration: const InputDecoration(labelText: 'Materi yang direview (opsional)'),
           items: [
             const DropdownMenuItem<String>(value: null, child: Text('- Tanpa materi -')),
-            for (final m in allMaterials) DropdownMenuItem(value: '${m['id']}', child: Text(text(m['title']), overflow: TextOverflow.ellipsis)),
+            for (final m in reviewMaterials) DropdownMenuItem(value: '${m['id']}', child: Text(text(m['title']), overflow: TextOverflow.ellipsis)),
           ],
           onChanged: (v) => setState(() => _reviewMaterialId = v),
         ),

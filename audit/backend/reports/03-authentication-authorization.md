@@ -73,9 +73,12 @@ Keputusan desain (dikonfirmasi pemilik 2026-12-03):
   dipasang bila kelas sesi termasuk sasaran atau jenjangnya (`education_level_id`) sama dengan salah satu kelas sasaran; tanpa sasaran atau tanpa data
   jenjang tidak diblokir; aktivitas lama tetap bisa diubah judul/jamnya. Berlaku untuk tentor dan admin, dan daftar pilihan tentor disaring sama.
   Test: `tests/Feature/Academic/SessionLevelEligibilityTest.php`.
-- Materi belajar mengikuti aturan yang sama (diminta pemilik 2026-12-03): jenjang kurikulum harus sama dengan jenjang kelas sesi (termasuk aktivitas
-  `REVIEW` yang merujuk materi); kelas tanpa jenjang tidak diblokir; aktivitas lama tetap bisa diubah; daftar pilihan tentor disaring.
-  Data dev saat diterapkan: 8 kurikulum semuanya berjenjang, 0 aktivitas bermateri yang tidak cocok. Test: 9/9 (ujian dan materi), empat uji kontrol terdeteksi.
+- Materi belajar mengikuti aturan yang sama (diminta pemilik 2026-12-03): jenjang kurikulum harus sama dengan jenjang kelas sesi (aktivitas `REVIEW` **dikecualikan**, lihat bawah); kelas tanpa jenjang tidak diblokir; aktivitas lama tetap bisa diubah; daftar pilihan tentor disaring.
+  Data dev saat diterapkan: 8 kurikulum semuanya berjenjang, 0 aktivitas bermateri yang tidak cocok. Test: `SessionLevelEligibilityTest` 13/13.
+- Pengecualian (diminta pemilik): aktivitas `REVIEW` boleh memakai materi jenjang lain (tetap harus mapel sama); mengubah `REVIEW` menjadi `MATERIAL` tetap
+  diperiksa. API menambah `review_curriculums`; web dan Android memakainya untuk pilihan review (APK lama tetap berjalan dengan daftar sejenjang). Suite 224/224.
+- **Terbuka:** akses berkas materi oleh siswa masih dibatasi jenjang (`MaterialFileService::canAccess`), sehingga siswa bisa melihat aktivitas review lintas
+  jenjang tetapi tidak bisa membuka berkasnya. Menunggu keputusan pemilik.
 
 ## NOT TESTED (belum dicakup)
 - Pembagian `admin` vs `super_admin` di luar backup (endpoint lain memang berperan sama).

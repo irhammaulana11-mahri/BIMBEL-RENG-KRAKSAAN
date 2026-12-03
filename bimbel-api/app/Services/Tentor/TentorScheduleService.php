@@ -253,8 +253,16 @@ class TentorScheduleService {
         ->orderBy('created_at', 'desc')
         ->get();
 
+        // Pilihan materi untuk aktivitas REVIEW: semua jenjang mapel ini
+        $reviewCurriculums = Curriculum::with(['materials' => fn($q) => $q->where('is_active', true)->orderBy('sort_order', 'asc')])
+            ->where('subject_id', $subjectId)
+            ->where('is_active', true)
+            ->orderBy('order_no', 'asc')
+            ->get();
+
         return [
             'curriculums' => $curriculums,
+            'review_curriculums' => $reviewCurriculums,
             'exams' => $exams->map(function($exam) {
                 return [
                     'id' => $exam->id,
