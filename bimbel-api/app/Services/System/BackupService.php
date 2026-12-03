@@ -80,6 +80,13 @@ class BackupService {
                 }
             }
 
+            // Checksum per berkas dihitung dari isi arsip (bukan dari disk), supaya cocok dengan byte yang benar-benar
+            // tersimpan walau berkas berubah selama backup berjalan. Arsip ditutup dulu karena ZipArchive membaca berkas saat close().
+            if (!$zip->close()) throw new RuntimeException('Arsip backup gagal ditulis.');
+            $fileChecksums = $this->hashArchiveFiles($partial);
+            $zip = new ZipArchive();
+            if ($zip->open($partial) !== true) throw new RuntimeException('Arsip backup tidak dapat dibuka kembali.');
+
             $manifest = [
                 'format'        => self::FORMAT,
                 'app'           => config('app.name'),
@@ -87,6 +94,7 @@ class BackupService {
                 'type'          => $backup->type,
                 'include_files' => $backup->include_files,
                 'files'         => $files,
+                'file_checksums' => $fileChecksums,
                 'database'      => [
                     'name'           => config('database.connections.pgsql.database'),
                     'server_version' => DB::selectOne('SHOW server_version')->server_version,
@@ -109,7 +117,7 @@ class BackupService {
                 'status'      => 'SUCCESS',
                 'size_bytes'  => filesize($final),
                 'checksum'    => hash_file('sha256', $final),
-                'manifest'    => collect($manifest)->except('migrations')->all() + [
+                'manifest'    => collect($manifest)->except('migrations', 'file_checksums')->all() + [
                     'migration_count'  => count($manifest['migrations']),
                     'migration_latest' => end($manifest['migrations']) ?: null,
                 ],
@@ -148,7 +156,7 @@ class BackupService {
                 'include_files' => (bool) ($manifest['include_files'] ?? false),
                 'size_bytes'    => filesize($target),
                 'checksum'      => hash_file('sha256', $target),
-                'manifest'      => collect($manifest)->except('migrations')->all() + [
+                'manifest'      => collect($manifest)->except('migrations', 'file_checksums')->all() + [
                     'migration_count'  => count($manifest['migrations'] ?? []),
                     'migration_latest' => collect($manifest['migrations'] ?? [])->last(),
                 ],
@@ -189,6 +197,14 @@ class BackupService {
             throw new RuntimeException('Berkas bukan backup aplikasi ini (manifest atau dump database tidak ada).');
         }
         $checks[] = ['label' => 'Isi arsip', 'ok' => true, 'detail' => 'manifest.json & database.dump ditemukan'];
+
+        try {
+            $entries = $this->safeFileEntries($zip);
+            $checks[] = ['label' => 'Berkas upload', 'ok' => true, 'detail' => $this->assertEntriesMatchManifest($entries, $manifest)];
+        } catch (RuntimeException $e) {
+            $zip->close();
+            throw $e;
+        }
 
         $work = $this->directory() . '/verify-' . $backup->id . '-' . uniqid();
         try {
@@ -309,7 +325,10 @@ class BackupService {
             $zip->extractTo($work, 'database.dump');
             $fileEntries = $restoreFiles ? $this->safeFileEntries($zip) : [];
             if ($fileEntries) $zip->extractTo($work, $fileEntries);
+            $manifest = json_decode((string) $zip->getFromName('manifest.json'), true) ?: [];
             $zip->close();
+            // Sebelum database disentuh: isi berkas harus sama dengan yang dicatat saat backup dibuat
+            $this->assertExtractedFilesMatchManifest($work, $fileEntries, $manifest);
 
             $this->restoreDatabase($work . '/database.dump', $work);
             $databaseDone = true;
@@ -590,9 +609,80 @@ class BackupService {
             if (str_contains($name, '..') || str_contains($name, '\\') || str_contains($name, "\0")) {
                 throw new RuntimeException('Arsip berisi path berkas yang tidak aman.');
             }
+            if (!str_ends_with($name, '/') && self::isExecutableUpload($name)) {
+                throw new RuntimeException('Arsip berisi berkas yang dapat dieksekusi atau berkas konfigurasi tersembunyi (' . Str::limit(basename($name), 60) . '). Pemulihan ditolak.');
+            }
             $entries[] = $name;
         }
         return $entries;
+    }
+
+    /**
+     * Berkas upload tidak pernah boleh berupa skrip atau konfigurasi server: folder upload publik dilayani web server,
+     * sehingga berkas .php di dalamnya bisa dijalankan bila Nginx/Apache tidak memblokirnya (BE-008).
+     * Mencakup ekstensi ganda (foto.php.jpg) dan berkas tersembunyi (.htaccess, .user.ini, .env), kecuali .gitignore/.gitkeep.
+     */
+    public static function isExecutableUpload(string $path): bool {
+        $base = basename($path);
+        // .gitignore/.gitkeep selalu ada di storage/app/* bawaan Laravel dan tidak berpengaruh pada server
+        if (in_array($base, ['.gitignore', '.gitkeep'], true)) return false;
+
+        return str_starts_with($base, '.')
+            || preg_match('/\.(php\d*|phtml|pht|phps|phar|cgi|pl|py|sh|asp|aspx|jsp)(\.|$)/i', $base) === 1;
+    }
+
+    /** Nama berkas (tanpa folder) pada daftar entri. @return list<string> */
+    private function fileNames(array $entries): array {
+        return array_values(array_filter($entries, fn($n) => !str_ends_with($n, '/')));
+    }
+
+    /**
+     * Backup baru mencatat checksum tiap berkas. Entri tambahan atau yang hilang menandakan arsip diubah setelah dibuat.
+     * Backup lama (tanpa catatan itu) hanya dijaga oleh penolakan berkas eksekusi.
+     */
+    private function assertEntriesMatchManifest(array $entries, array $manifest): string {
+        if (!isset($manifest['file_checksums']) || !is_array($manifest['file_checksums'])) {
+            return 'Backup lama: tanpa checksum per berkas (hanya nama berkas diperiksa)';
+        }
+        $names = $this->fileNames($entries);
+        $recorded = array_keys($manifest['file_checksums']);
+        if ($extra = array_diff($names, $recorded)) {
+            throw new RuntimeException('Arsip berisi ' . count($extra) . ' berkas yang tidak tercatat di manifest (arsip diubah setelah dibuat). Pemulihan ditolak.');
+        }
+        if ($missing = array_diff($recorded, $names)) {
+            throw new RuntimeException('Arsip kehilangan ' . count($missing) . ' berkas yang tercatat di manifest (arsip rusak atau dipotong).');
+        }
+        return count($names) . ' berkas cocok dengan manifest';
+    }
+
+    /** Bandingkan isi berkas hasil ekstrak dengan checksum di manifest (backup baru saja). */
+    public function assertExtractedFilesMatchManifest(string $dir, array $entries, array $manifest): void {
+        if (!isset($manifest['file_checksums']) || !is_array($manifest['file_checksums'])) return;
+        foreach ($this->fileNames($entries) as $name) {
+            $expected = $manifest['file_checksums'][$name] ?? null;
+            if ($expected === null || !is_file("$dir/$name") || !hash_equals($expected, hash_file('sha256', "$dir/$name"))) {
+                throw new RuntimeException('Isi berkas di arsip tidak cocok dengan manifest (' . Str::limit(basename($name), 60) . '). Pemulihan dibatalkan, data tidak berubah.');
+            }
+        }
+    }
+
+    /** @return array<string, string> nama entri => sha256 untuk semua berkas di files/ */
+    private function hashArchiveFiles(string $zipPath): array {
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) throw new RuntimeException('Arsip backup tidak dapat dibaca untuk menghitung checksum.');
+        $out = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (!str_starts_with($name, 'files/') || str_ends_with($name, '/')) continue;
+            $ctx = hash_init('sha256');
+            $stream = $zip->getStream($name);
+            while ($stream && !feof($stream)) hash_update($ctx, (string) fread($stream, 1 << 20));
+            if ($stream) fclose($stream);
+            $out[$name] = hash_final($ctx);
+        }
+        $zip->close();
+        ksort($out);
+        return $out;
     }
 
     /** Tukar folder berkas dengan hasil ekstrak; folder lama disimpan sementara dan dikembalikan bila gagal. */

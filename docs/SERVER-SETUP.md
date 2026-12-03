@@ -277,6 +277,13 @@ server {
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }
+    # Folder upload (public/storage → /srv/data/bimbel/public) hanya melayani berkas statis. Tanpa blok ini,
+    # berkas .php yang tertanam di sana (mis. lewat arsip backup berbahaya) akan dijalankan oleh blok .php di bawah.
+    # ^~ membuat Nginx tidak mencoba location regex di luar blok ini; regex di dalamnya menolak semua .php.
+    location ^~ /storage/ {
+        location ~ \.php$ { return 403; }
+        try_files $uri =404;
+    }
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:/run/php/php8.5-fpm.sock;
@@ -295,6 +302,8 @@ sudo ln -s /etc/nginx/sites-available/bimbel /etc/nginx/sites-enabled/bimbel
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+**Cek upload tidak bisa menjalankan PHP:** `echo '<?php echo 1;' > /srv/data/bimbel/public/uji.php && curl -s -o /dev/null -w '%{http_code}\n' -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/storage/uji.php; rm /srv/data/bimbel/public/uji.php` harus mencetak `403`.
 
 **Cek:** `curl -s -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/up | head -3` menampilkan HTML (aplikasi hidup),
 dan `sudo ss -tlnp | grep ':80'` hanya menampilkan `127.0.0.1:80`.
