@@ -75,6 +75,22 @@ class Exam extends Model
             ->withTimestamps();
     }
 
+    /**
+     * Ujian yang boleh dipasang pada sesi kelas tertentu: tanpa kelas sasaran, kelas itu sendiri sasaran, atau
+     * jenjangnya sama dengan jenjang salah satu kelas sasaran. Bila data jenjang tidak ada (kelas sesi atau semua
+     * kelas sasaran), jenjang tidak bisa dibandingkan sehingga tidak diblokir.
+     */
+    public function scopeEligibleForClass($query, ?ClassRoom $class)
+    {
+        if (!$class?->education_level_id) return $query;
+
+        return $query->where(fn($q) => $q
+            ->whereDoesntHave('classes', fn($c) => $c->whereNotNull('academic.classes.education_level_id'))
+            ->orWhereHas('classes', fn($c) => $c->where(fn($w) => $w
+                ->where('academic.classes.id', $class->id)
+                ->orWhere('academic.classes.education_level_id', $class->education_level_id))));
+    }
+
     // Aktivitas sesi yang memakai exam ini
     public function sessionActivities()
     {

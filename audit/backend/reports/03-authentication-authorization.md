@@ -67,8 +67,13 @@ Dua keluarga/kelas terpisah penuh (mapel, materi, ujian, rapor terbit). Setiap p
 Uji kontrol (mutation), dikembalikan setelahnya: (1) irisan `student_id` dengan anak sendiri dibuang, (2) cek mengajar kelas-mapel dibuang,
 (3) filter mapel pada materi siswa dibuang, (4) cek pengampu sesi pada koreksi dibuang → keempatnya terdeteksi.
 
-Catatan desain (bukan temuan): tentor dapat melihat hasil ujian bila ia pembuat ujiannya **atau** pengampu sesi aktivitasnya; tentor dapat memasang
-ujian bermapel sama yang ditujukan untuk kelas lain ke sesinya (hanya dibatasi mapel). Perlu konfirmasi pemilik apakah itu diinginkan.
+Keputusan desain (dikonfirmasi pemilik 2026-12-03):
+- Tentor melihat hasil ujian bila ia pembuat ujiannya **atau** pengampu sesi aktivitasnya: **sesuai keinginan**.
+- Tentor boleh memasang ujian bermapel sama yang dibuat untuk kelas lain, **dengan syarat sejenjang**. Diterapkan: ujian ber-kelas-sasaran hanya bisa
+  dipasang bila kelas sesi termasuk sasaran atau jenjangnya (`education_level_id`) sama dengan salah satu kelas sasaran; tanpa sasaran atau tanpa data
+  jenjang tidak diblokir; aktivitas lama tetap bisa diubah judul/jamnya. Berlaku untuk tentor dan admin, dan daftar pilihan tentor disaring sama.
+  Test: `tests/Feature/Academic/ExamLevelEligibilityTest.php` (5 test, dua uji kontrol terdeteksi); suite 216/216.
+  Materi belajar (bukan ujian) belum dibatasi jenjang kurikulumnya.
 
 ## NOT TESTED (belum dicakup)
 - Pembagian `admin` vs `super_admin` di luar backup (endpoint lain memang berperan sama).

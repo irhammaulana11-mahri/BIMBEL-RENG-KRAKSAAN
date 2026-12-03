@@ -246,6 +246,8 @@ class TentorScheduleService {
         ->where('subject_id', $subjectId)
         ->where('status', 'PUBLISHED')
         ->whereHas('activeQuestions')
+        // Hanya ujian yang sejenjang dengan kelas sesi (sama dengan aturan saat dipasang)
+        ->eligibleForClass($session->schedule?->classroom)
         ->orderBy('created_at', 'desc')
         ->get();
 

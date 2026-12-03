@@ -1,0 +1,86 @@
+<?php
+
+namespace Tests\Feature\Academic;
+
+use Illuminate\Support\Facades\DB;
+use Tests\Concerns\BuildsAuditFixtures;
+use Tests\TestCase;
+
+/**
+ * Ujian hanya boleh dipasang pada sesi bila sejenjang dengan kelas sesi: kelas itu sasaran ujian, atau jenjangnya sama
+ * dengan jenjang kelas sasaran. Ujian tanpa kelas sasaran (atau tanpa data jenjang) tetap boleh dipasang.
+ */
+class ExamLevelEligibilityTest extends TestCase
+{
+    use BuildsAuditFixtures;
+
+    protected function setUp(): void {
+        parent::setUp();
+        $this->buildAuditFixtures();
+        foreach (['sd1' => 'SD 1', 'smp1' => 'SMP 1'] as $k => $name) {
+            $this->f[$k] = $this->insert('master.education_levels', ['level_code' => $k, 'education_level' => $name, 'grade_level' => '1', 'display_name' => $name, 'is_active' => true]);
+        }
+        // Kelas sesi (cA) = SD 1; kelas lain sejenjang dan kelas jenjang berbeda
+        DB::table('academic.classes')->where('id', $this->f['cA'])->update(['education_level_id' => $this->f['sd1']]);
+        $this->f['sameLevel'] = $this->insert('academic.classes', ['name' => 'Kelas SD lain', 'class_type' => 'REGULER', 'education_level_id' => $this->f['sd1'], 'is_active' => true]);
+        $this->f['otherLevel'] = $this->insert('academic.classes', ['name' => 'Kelas SMP', 'class_type' => 'REGULER', 'education_level_id' => $this->f['smp1'], 'is_active' => true]);
+        $this->f['noLevel'] = $this->insert('academic.classes', ['name' => 'Kelas tanpa jenjang', 'class_type' => 'REGULER', 'is_active' => true]);
+        DB::table('academic.schedule_sessions')->where('id', $this->f['ssA'])->update(['status' => 'IN_PROGRESS']);
+    }
+
+    private function exam(string $title, array $classKeys): string {
+        $id = $this->insert('exam.exams', ['subject_id' => $this->f['subject'], 'title' => $title, 'status' => 'PUBLISHED']);
+        $this->insert('exam.questions', ['exam_id' => $id, 'question' => 'Soal']);
+        foreach ($classKeys as $k) $this->insert('exam.exam_classes', ['exam_id' => $id, 'class_id' => $this->f[$k]]);
+        return $id;
+    }
+
+    private function attach(string $examId) {
+        return $this->api('POST', "/tentor/sessions/{$this->f['ssA']}/activities", $this->tokenFor($this->f['tuA']),
+            ['type' => 'EXAM', 'title' => 'Ujian', 'activityable_id' => $examId, 'start_time' => '15:00', 'end_time' => '15:30']);
+    }
+
+    public function test_ujian_sejenjang_atau_untuk_kelas_sendiri_atau_tanpa_sasaran_boleh_dipasang(): void {
+        foreach ([
+            'kelas sendiri' => ['cA'], 'kelas lain sejenjang' => ['sameLevel'], 'campuran jenjang yang memuat SD' => ['otherLevel', 'sameLevel'],
+            'tanpa kelas sasaran' => [], 'sasaran tanpa data jenjang' => ['noLevel'],
+        ] as $label => $classes) {
+            $this->assertContains($this->attach($this->exam($label, $classes))->getStatusCode(), [200, 201], $label);
+        }
+    }
+
+    public function test_ujian_untuk_jenjang_lain_ditolak(): void {
+        $before = DB::table('academic.session_activities')->count();
+        $this->attach($this->exam('SMP', ['otherLevel']))->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+        $this->assertSame($before, DB::table('academic.session_activities')->count());
+    }
+
+    public function test_daftar_pilihan_tentor_hanya_ujian_yang_boleh_dipasang(): void {
+        $ok = $this->exam('Boleh', ['sameLevel']);
+        $free = $this->exam('Bebas', []);
+        $no = $this->exam('Jenjang lain', ['otherLevel']);
+
+        $ids = collect($this->api('GET', "/tentor/sessions/{$this->f['ssA']}/reference-data", $this->tokenFor($this->f['tuA']))->assertOk()->json('data.exams'))->pluck('id');
+        $this->assertTrue($ids->contains($ok));
+        $this->assertTrue($ids->contains($free));
+        $this->assertFalse($ids->contains($no));
+    }
+
+    public function test_kelas_sesi_tanpa_jenjang_tidak_diblokir(): void {
+        DB::table('academic.classes')->where('id', $this->f['cA'])->update(['education_level_id' => null]);
+        $this->assertContains($this->attach($this->exam('SMP', ['otherLevel']))->getStatusCode(), [200, 201]);
+    }
+
+    public function test_aktivitas_ujian_lama_tetap_bisa_diubah_judulnya(): void {
+        // Terpasang sebelum aturan ini (disisipkan langsung): mengubah judul tidak boleh terblokir, mengganti ke ujian jenjang lain tetap ditolak
+        $old = $this->exam('Lama SMP', ['otherLevel']);
+        $activity = $this->insert('academic.session_activities', ['schedule_session_id' => $this->f['ssA'], 'activity_type' => 'EXAM', 'title' => 'Lama',
+            'activityable_type' => 'exam', 'activityable_id' => $old, 'display_order' => 1, 'status' => 'DRAFT']);
+        $admin = $this->tokenFor($this->f['admin']);
+
+        $this->api('PUT', "/admin/session-activities/$activity", $admin, ['title' => 'Judul baru'])->assertSuccessful();
+        $this->assertSame('Judul baru', DB::table('academic.session_activities')->where('id', $activity)->value('title'));
+        $this->api('PUT', "/admin/session-activities/$activity", $admin, ['activityable_id' => $this->exam('Ganti SMP', ['otherLevel'])])
+            ->assertStatus(422)->assertJsonValidationErrors('activityable_id');
+    }
+}

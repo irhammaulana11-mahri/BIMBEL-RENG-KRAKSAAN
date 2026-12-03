@@ -57,7 +57,10 @@ class SessionActivityService {
         }
 
         $type = strtoupper($data['activity_type'] ?? $activity->activity_type);
-        $reference = $this->resolveReference($session, $type, array_key_exists('activityable_id', $data) ? $data['activityable_id'] : $activity->activityable_id);
+        $referenceId = array_key_exists('activityable_id', $data) ? $data['activityable_id'] : $activity->activityable_id;
+        // Jenjang hanya diperiksa saat ujian dipasang/diganti, agar aktivitas lama tetap bisa diubah judul atau jamnya
+        $isNewReference = $type !== $activity->activity_type || $referenceId !== $activity->activityable_id;
+        $reference = $this->resolveReference($session, $type, $referenceId, $isNewReference);
 
         $activity->update(array_merge(
             collect($data)->only(['title', 'description', 'start_time', 'end_time', 'note', 'display_order'])->all(),
@@ -183,9 +186,9 @@ class SessionActivityService {
 
     /**
      * Validasi referensi aktivitas dan kembalikan pasangan [type alias, id].
-     * Materi harus berasal dari kurikulum mapel sesi; exam harus untuk mapel sesi.
+     * Materi harus berasal dari kurikulum mapel sesi; exam harus untuk mapel sesi dan sejenjang dengan kelas sesi.
      */
-    private function resolveReference(ScheduleSession $session, string $type, ?string $referenceId): array {
+    private function resolveReference(ScheduleSession $session, string $type, ?string $referenceId, bool $checkLevel = true): array {
         if (!in_array($type, SessionActivity::TYPES)) {
             throw ValidationException::withMessages(['activity_type' => ['Jenis aktivitas tidak valid.']]);
         }
@@ -208,6 +211,10 @@ class SessionActivityService {
             }
             if ($exam->status !== 'PUBLISHED') {
                 throw ValidationException::withMessages(['activityable_id' => ['Exam belum diterbitkan oleh Admin.']]);
+            }
+            $class = $session->schedule?->classroom;
+            if ($checkLevel && !Exam::whereKey($exam->id)->eligibleForClass($class)->exists()) {
+                throw ValidationException::withMessages(['activityable_id' => ['Exam ini ditujukan untuk jenjang lain, bukan untuk jenjang kelas sesi ini.']]);
             }
             return ['type' => 'exam', 'id' => $referenceId];
         }
