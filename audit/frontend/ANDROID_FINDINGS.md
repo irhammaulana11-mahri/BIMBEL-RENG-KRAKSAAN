@@ -6,7 +6,7 @@
 | AND-001 | MEDIUM | API Client | `ApiClient.download()` belum menangani sesi habis (`401`/`419`) & error jaringan | CLOSED | `lib/api/api_client.dart` |
 | AND-002 | LOW | Security / Config | `android:allowBackup` belum diset `false` secara eksplisit | CLOSED | `android/app/src/main/AndroidManifest.xml` |
 | AND-003 | LOW | Security / Helpers | `openUrl()` belum memvalidasi skema URL (`http`/`https`) | CLOSED | `lib/widgets/common.dart` |
-| AND-004 | INFO | Testing | Belum ada automated test di `bimbel-android/test/` | OPEN | `bimbel-android/test/` |
+| AND-004 | INFO | Testing | Belum ada automated test di `bimbel-android/test/` | CLOSED | `bimbel-android/test/` |
 | AND-005 | INFO | Verification | `flutter analyze`, `flutter test`, dan runtime test `BLOCKED` (SDK tidak ada di sandbox) | OPEN | `bimbel-android/` |
 
 ---
@@ -40,13 +40,14 @@
 
 ### AND-004 — Belum ada automated test di `bimbel-android/test/`
 - Severity: INFO
-- Status: OPEN
+- Status: CLOSED
 - Modul: Testing
 - Lokasi file dan baris: `bimbel-android/test/`
 - Jenis pemeriksaan: STATIC
 - Bukti: Direktori `test/` kosong (0 file test).
 - Pembaruan 2026-12-03: sudah ada 20 uji (`ApiClient.download()` dan `openUrl()`). Helper format, `AuthState`, dan permintaan JSON `ApiClient` belum diuji, jadi tetap OPEN.
 - Rekomendasi: Tambahkan unit test untuk `ApiClient`, helper format, dan `AuthState`.
+- Retest 2026-12-03: `flutter test` 30 test (unduh berkas, buka tautan, tautan notifikasi, helper format, AuthState, pesan error API). Belum ada test layar portal.
 
 ### AND-005 — `flutter analyze`, `flutter test`, dan runtime test `BLOCKED`
 - Severity: INFO

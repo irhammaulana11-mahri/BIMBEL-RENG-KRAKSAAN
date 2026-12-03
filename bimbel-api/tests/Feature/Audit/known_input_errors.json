@@ -1,8 +1,6 @@
 {
     "body": [],
-    "leak": [
-        "PATCH notifications/{id}/read = 404 memuat 'Illuminate\\'"
-    ],
+    "leak": [],
     "path": [],
     "per_page": [],
     "query": []

@@ -10,7 +10,7 @@
 | FE-005 | MEDIUM | Public / Error Handling | `ArticleDetailPage` tidak punya `try/catch` saat fetch | CLOSED | `src/pages/public/ArticleDetailPage.jsx` |
 | FE-006 | LOW | Code Quality / Build | `npm run lint` gagal (temuan bawaan); `vite.config.js` & unused vars | CLOSED | `bimbel-web/src/` |
 | FE-007 | LOW | UI Consistency / Deps | ~20 halaman Admin masih memakai wrapper `p-6` ganda | CLOSED | `src/pages/admin/` |
-| FE-008 | INFO | Testing / Audit | Tidak ada automated test web & `npm audit` `BLOCKED` (offline) | OPEN | `bimbel-web/` |
+| FE-008 | INFO | Testing / Audit | Tidak ada automated test web & `npm audit` `BLOCKED` (offline) | CLOSED | `bimbel-web/` |
 
 ---
 
@@ -81,9 +81,10 @@
 
 ### FE-008 — Pemeriksaan yang tidak dapat dijalankan (`BLOCKED` / `NOT TESTED`)
 - Severity: INFO
-- Status: OPEN
+- Status: CLOSED
 - Modul: Testing / Dependency Audit
 - Lokasi file dan baris: `bimbel-web/`
 - Jenis pemeriksaan: AUTOMATED
 - Bukti: `npm audit` gagal (`ENOTFOUND registry.npmjs.org` — offline sandbox); belum ada test suite web; belum ada runtime test API.
 - Rekomendasi: Jalankan `npm audit` di mesin terhubung internet dan uji runtime pada staging.
+- Retest 2026-12-03: `npm audit` 0; `npm test` (vitest, 21 test: tautan internal, format, interceptor sesi); lint 0 error; build lulus. Cakupan test web masih sempit (tidak ada test komponen/halaman).

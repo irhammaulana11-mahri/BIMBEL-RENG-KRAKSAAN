@@ -8,11 +8,11 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 |---|---|---|---|---|---|
 | BE-001 | MEDIUM | BACKEND | Suite test tidak hijau: 25 dari 139 gagal (bukti regresi tidak andal) | CLOSED | 01 |
 | BE-004 | MEDIUM | BACKEND | `SafeDelete` hanya menangani SQLSTATE 23503; PostgreSQL 18.6 melaporkan FK RESTRICT sebagai 23001 → HTTP 500 alih-alih 422 | CLOSED | 01 |
-| BE-002 | LOW | BACKEND | 18 berkas migration berekstensi ganda `.php.php` | OPEN | 01, 04 |
-| BE-003 | INFO | SECURITY | Tidak ada Policy/Gate; kepemilikan data dicek di Service, perlu diverifikasi per endpoint | OPEN (verifikasi fase 2) | 01, 02 |
+| BE-002 | LOW | BACKEND | 18 berkas migration berekstensi ganda `.php.php` | CLOSED | 01, 04 |
+| BE-003 | INFO | SECURITY | Tidak ada Policy/Gate; kepemilikan data dicek di Service, perlu diverifikasi per endpoint | CLOSED | 01, 02 |
 | BE-005 | LOW | SECURITY | Batas login hanya per email+IP: satu IP bisa mencoba 5 kata sandi per email untuk email sebanyak apa pun (password spraying) | RETEST | 03 |
 | BE-006 | LOW | SECURITY | Setelah kata sandi benar, akun dengan profil nonaktif mendapat pesan berbeda → membuktikan kredensial benar; hitungan gagal sudah di-reset | CLOSED | 03 |
-| BE-007 | INFO | SECURITY | Setiap login membuat token baru tanpa mencabut yang lama; token kedaluwarsa menumpuk sampai dibersihkan penjadwal | OPEN | 03 |
+| BE-007 | INFO | SECURITY | Setiap login membuat token baru tanpa mencabut yang lama; token kedaluwarsa menumpuk sampai dibersihkan penjadwal | CLOSED | 03 |
 | BE-008 | MEDIUM | SECURITY | Restore menerima berkas apa pun di folder upload (manifest tanpa checksum berkas), dan Nginx di panduan mengeksekusi `*.php` di bawah `public/storage` → jalur eksekusi kode lewat backup berbahaya | RETEST (kode & panduan selesai; blok Nginx belum diterapkan di server) | 08 |
 | DB-009 | MEDIUM | DATABASE | Backup dari database dev (memuat 4 catatan migration lama) ditolak pada instalasi baru: "Backup berasal dari versi aplikasi yang lebih baru" → rute pindah server terblokir | CLOSED | 08 |
 | DB-010 | INFO | DATABASE | Di dev backup otomatis nonaktif dan backup terakhir ±35 hari; retensi tidak memangkas backup MANUAL/UPLOADED | OPEN | 08 |
@@ -22,15 +22,15 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-012 | LOW | BACKEND | `GET /api/website/company-profiles` (publik, dipakai landing page) 500 bila belum ada profil | CLOSED | 02 |
 | BE-013 | LOW | BACKEND | 10 endpoint daftar menerima `per_page` tanpa batas atas | CLOSED | 02 |
 | BE-014 | LOW | BACKEND | Beberapa penulisan ganda tidak atomik; berkas materi dihapus sebelum database diperbarui | CLOSED | 02 |
-| BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | OPEN | 02 |
+| BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | CLOSED | 02 |
 | BE-016 | MEDIUM | SECURITY | 14 advisori Composer (laravel/framework, 4 paket symfony); tambalan 5 paket tersedia tanpa naik versi mayor | RETEST (di-commit `f611efe`; belum diterapkan di server) | 07 |
-| BE-017 | LOW | SECURITY | Advisori npm pada alat build/lint (web 10, api 6); dependensi produksi 0 | OPEN | 07 |
+| BE-017 | LOW | SECURITY | Advisori npm pada alat build/lint (web 10, api 6); dependensi produksi 0 | CLOSED | 07 |
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
 | DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | OPEN | 04 |
 | DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
 | DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | RETEST | 05 |
 | DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | OPEN | 05 |
-| DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | OPEN | 05 |
+| DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | RETEST | 05 |
 | DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | OPEN | 04 |
 | DB-005 | INFO | DATABASE | Akun database aplikasi punya CREATEDB dan memiliki semua schema (kelanjutan DB-01 audit lama) | OPEN (diterima sementara sebelumnya) | 04 |
 
@@ -65,21 +65,23 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Referensi commit: `64824d4` (branch `fix/be-001-test-suite`). Retest akhir: 153/153 lulus.
 
 ### BE-002 — Migration berekstensi ganda
-- Severity: LOW · Status: OPEN · Area: BACKEND · Jenis: STATIC
+- Severity: LOW · Status: CLOSED · Area: BACKEND · Jenis: STATIC
 - Lokasi: 18 berkas di `database/migrations/` berakhiran `.php.php` (contoh: `..._create_schedule_sessions_table.php.php`).
 - Bukti: `ls database/migrations | grep -c '\.php\.php$'` → 18. `migrate:status --pending` menyatakan tidak ada migration tertunda,
   karena Laravel menghapus semua kemunculan `.php` saat menormalkan nama.
 - Dampak: bekerja saat ini, tetapi rapuh dan membingungkan (alat lain mungkin tidak mengenali berkas); mengganti nama berkas
   tanpa menjaga nama yang tercatat di tabel `migrations` akan membuat migration terbaca baru.
 - Rekomendasi: pertahankan nama tercatat; bila diganti nama, lakukan di semua instalasi bersamaan dan uji pada database kosong.
+- Perbaikan dan retest 2026-12-03: 18 berkas diganti nama menjadi `.php`. Nama tercatat tidak berubah (Laravel membuang semua `.php`): daftar `migrate:status` identik, 0 tertunda, suite penuh pada database kosong lulus.
 
 ### BE-003 — Otorisasi kepemilikan tanpa Policy/Gate
-- Severity: INFO · Status: OPEN · Area: SECURITY · Jenis: STATIC
+- Severity: INFO · Status: CLOSED · Area: SECURITY · Jenis: STATIC
 - Lokasi: 6 route hanya `auth:sanctum` tanpa role (`logout`, `profile`, `notifications` ×3, `materials/{material}/file`);
   route portal tentor/parent/student memakai `{id}`/`{session}` dengan pengecekan di Service.
 - Bukti: `app/Policies` kosong; pencarian `Gate::`/`authorize` hanya di 3 Service.
 - Dampak: belum ada bukti kebocoran. Risiko IDOR bergantung pada ketelitian pengecekan di tiap Service.
 - Rekomendasi: uji IDOR horizontal per endpoint portal pada fase 2 (data dummy di `bimbel_test`); bila banyak pola berulang, pertimbangkan Policy.
+- Retest 2026-12-03: `PortalOwnershipCoverageTest` membaca router dan menguji setiap route portal ber-ID dengan data milik pengguna lain (jawaban wajib 403/404, data tidak berubah). Route baru tanpa pemetaan membuat test gagal. Policy/Gate tidak ditambahkan.
 
 ### DB-001 — FK tanpa indeks pada kolom awal
 - Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: RUNTIME (read-only)
@@ -131,9 +133,10 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Perbaikan dan retest 2026-12-03: profil nonaktif mendapat status dan isi respons yang sama dengan password salah, dan dihitung gagal (`LoginHardeningTest`, suite 260/260).
 
 ### BE-007 — Token lama tidak dicabut saat login baru
-- Severity: INFO · Status: OPEN · Area: SECURITY · Jenis: STATIC + RUNTIME read-only
+- Severity: INFO · Status: CLOSED · Area: SECURITY · Jenis: STATIC + RUNTIME read-only
 - Bukti: `createToken` tiap login; dev DB memuat 235 baris `personal_access_tokens`. Token kedaluwarsa dibersihkan penjadwal harian (perlu cron `schedule:run`).
 - Dampak: tabel membesar bila penjadwal tidak berjalan; tidak ada kebocoran. Perilaku sebagian disengaja (login multi-perangkat).
+- Perbaikan dan retest 2026-12-03: login membuang token kedaluwarsa milik akun itu (`MinorFindingsTest`). Token yang masih berlaku tetap ada (multi-perangkat, disengaja).
 
 ### DB-006 — Keunikan pasangan dan user_id tidak dijaga database
 - Severity: LOW · Status: RETEST · Area: DATABASE · Jenis: RUNTIME read-only
@@ -154,11 +157,12 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Rekomendasi: putuskan maknanya (pakai `package_id` dengan FK ke `website.packages`, atau hapus kolom). Perlu keputusan produk.
 
 ### DB-008 — Efek samping hapus yang tidak terlihat
-- Severity: INFO · Status: OPEN · Area: DATABASE · Jenis: STATIC
+- Severity: INFO · Status: RETEST · Area: DATABASE · Jenis: STATIC
 - Bukti: `ParentController::destroy` menghapus profil dan akun orang tua; FK CASCADE menghapus `parent_students` dan `student_registration_requests`
   tanpa pesan. Pengaman hapus `exams`/`payrolls`/`curriculums` hanya di aplikasi (tidak ada FK penahan).
 - Dampak: siswa bisa tersisa tanpa orang tua (query "siswa tanpa orang tua" mendeteksinya); jalur DB langsung (SQL manual/restore parsial) melewati pengaman.
 - Rekomendasi: tampilkan jumlah data terkait sebelum hapus; pertahankan penjaga aplikasi dan dokumentasikan.
+- Pembaruan 2026-12-03: dialog hapus orang tua kini menyebut jumlah siswa yang kehilangan tautan dan riwayat pengajuan yang ikut terhapus (belum diklik-uji). Pengaman exams/payrolls/curriculums tetap di aplikasi. RETEST.
 
 ### DB-009 — Backup dari database dev tidak bisa dipulihkan di instalasi baru
 - Severity: MEDIUM · Status: **CLOSED** · Area: DATABASE · Jenis: RUNTIME (database uji)
@@ -256,9 +260,10 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Referensi commit: `bf66acc` (`main`). Ditutup atas persetujuan pemilik.
 
 ### BE-015 — Catatan kecil
-- Severity: INFO · Status: OPEN · Jenis: AUTOMATED + STATIC
+- Severity: INFO · Status: CLOSED · Jenis: AUTOMATED + STATIC
 - 404 `PATCH notifications/{id}/read` memuat `No query results for model [Illuminate\Notifications\DatabaseNotification]`.
 - `GET admin/finance/payrolls/preview` memanggil `syncExceptions` yang menulis data (efek samping pada permintaan GET).
+- 2026-12-03: 404 notifikasi memakai pesan sendiri (`MinorFindingsTest`, daftar kebocoran `known_input_errors.json` kosong). `payrolls/preview` tetap mencatat pengecualian: idempoten dan disengaja agar Admin bisa meninjau sebelum menyusun payroll; tidak diubah.
 
 ### BE-016 — Advisori Composer belum ditambal
 - Severity: MEDIUM · Status: **RETEST** · Area: SECURITY · Jenis: AUTOMATED + STATIC
@@ -272,11 +277,13 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Referensi commit: `f611efe` (`main`). Ditutup setelah server diperbarui dan `composer audit` di server bersih.
 
 ### BE-017 — Advisori npm pada alat pengembangan
-- Severity: LOW · Status: OPEN · Area: SECURITY · Jenis: AUTOMATED
+- Severity: LOW · Status: CLOSED · Area: SECURITY · Jenis: AUTOMATED
 - Bukti: `npm audit` web 10 dan api 6; `npm audit --omit=dev` = 0 di keduanya.
 - Rekomendasi: `npm audit fix` pada branch/commit tersendiri lalu `npm run build` dan `npm run lint`; pertimbangkan menghapus `package.json` bawaan di `bimbel-api` bila tidak dipakai (`composer setup` masih memanggilnya).
 
 ## Template temuan
+- Perbaikan dan retest 2026-12-03: `npm audit fix` tanpa `--force` di web dan api (hanya lockfile); `npm audit` 0; build web lulus. Aset Vite bawaan `bimbel-api` tidak dibangun ulang.
+
 ### BE-001 / DB-001 — Judul temuan
 - Severity: CRITICAL / HIGH / MEDIUM / LOW / INFO
 - Status: OPEN / RETEST / CLOSED

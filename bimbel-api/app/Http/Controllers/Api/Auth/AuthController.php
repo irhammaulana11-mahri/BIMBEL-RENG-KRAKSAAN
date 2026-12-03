@@ -74,6 +74,10 @@ class AuthController extends Controller
 
         $minutes = (int) config('sanctum.expiration');
         $expiresAt = $minutes > 0 ? now()->addMinutes($minutes) : null;
+        // Token kedaluwarsa dibuang di sini juga, tidak hanya menunggu penjadwal. Token perangkat lain
+        // yang masih berlaku tetap ada (login multi-perangkat).
+        $user->tokens()->where('expires_at', '<', now())->delete();
+
         $token = $user
             ->createToken('bimbel-token', ['*'], $expiresAt)
             ->plainTextToken;

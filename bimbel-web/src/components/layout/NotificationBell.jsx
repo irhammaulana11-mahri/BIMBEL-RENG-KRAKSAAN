@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { internalLink } from "@/utils/links";
 import { Bell, CheckCheck, ChevronRight, UserCheck, UserX, Info } from "lucide-react";
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from "@/services/notificationService";
 
@@ -7,9 +8,6 @@ const KIND = {
   registration_approved: { icon: UserCheck, cls: "bg-emerald-50 text-emerald-600" },
   registration_rejected: { icon: UserX, cls: "bg-rose-50 text-rose-600" },
 };
-
-// Hanya alamat di dalam aplikasi yang boleh dibuka dari notifikasi
-const internalLink = (link) => (typeof link === "string" && link.startsWith("/") && !link.startsWith("//") ? link : null);
 
 // Lonceng notifikasi di header semua role; diperbarui tiap 60 detik
 export default function NotificationBell() {

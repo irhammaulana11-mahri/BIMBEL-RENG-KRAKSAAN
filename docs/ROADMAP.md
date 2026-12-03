@@ -66,7 +66,7 @@ Bukan komitmen. Setiap butir berasal dari celah yang terlihat di dokumen atau ko
 
 **A. Stabilisasi (setelah syarat rilis)**
 1. Perbaiki temuan dari klik-uji manual.
-2. Tambah test web (saat ini tidak ada) dan test Flutter untuk alur kritis (login, kumpulkan ujian, bayar).
+2. Perluas test web (baru utilitas dan interceptor) dan test Flutter untuk alur kritis (kumpulkan ujian, bayar).
 3. Setel pemantauan dasar: log error, pengecekan backup sukses, peringatan disk.
 
 **B. Dokumentasi**

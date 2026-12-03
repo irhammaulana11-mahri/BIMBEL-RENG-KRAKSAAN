@@ -27,7 +27,8 @@ php artisan test tests/Feature/Finance   # satu folder
 ./vendor/bin/pint                    # format PHP
 ```
 
-**Web** (`cd bimbel-web`): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`. Tidak ada test web.
+**Web** (`cd bimbel-web`): `npm ci`, `npm run dev`, `npm run build`, `npm run lint`, `npm test` (vitest; baru mencakup
+utilitas dan interceptor axios, belum ada test halaman).
 `VITE_API_URL` = alamat API **tanpa** `/api`, dibaca saat build.
 
 **Android** (`cd bimbel-android`): `flutter pub get`, `flutter analyze`, `flutter test`,
