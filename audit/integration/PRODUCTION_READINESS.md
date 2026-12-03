@@ -9,7 +9,7 @@ Environment yang diuji: komputer pengembangan (database uji); server diperiksa s
 
 | Gate | Status | Bukti | Catatan |
 |---|---|---|---|
-| Frontend audit | WARNING | `frontend/` | AND-005 OPEN |
+| Frontend audit | WARNING | `frontend/` | AND-005 CLOSED (emulator); HP asli belum diuji |
 | Backend audit | WARNING | `backend/reports` | Uji negatif per route belum lengkap |
 | Database audit | WARNING | `backend/reports/04-05` | DB-001 CLOSED (diukur, tanpa indeks baru); performa query lain belum diuji |
 | API contract cross-audit | PASS | `API_CONTRACT_AUDIT.md` | INT-001 s.d. INT-005 CLOSED |

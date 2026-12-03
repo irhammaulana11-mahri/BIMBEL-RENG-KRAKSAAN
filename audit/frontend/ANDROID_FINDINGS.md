@@ -7,7 +7,7 @@
 | AND-002 | LOW | Security / Config | `android:allowBackup` belum diset `false` secara eksplisit | CLOSED | `android/app/src/main/AndroidManifest.xml` |
 | AND-003 | LOW | Security / Helpers | `openUrl()` belum memvalidasi skema URL (`http`/`https`) | CLOSED | `lib/widgets/common.dart` |
 | AND-004 | INFO | Testing | Belum ada automated test di `bimbel-android/test/` | CLOSED | `bimbel-android/test/` |
-| AND-005 | INFO | Verification | `flutter analyze`, `flutter test`, dan runtime test `BLOCKED` (SDK tidak ada di sandbox) | OPEN | `bimbel-android/` |
+| AND-005 | INFO | Verification | `flutter analyze`, `flutter test`, dan runtime test `BLOCKED` (SDK tidak ada di sandbox) | CLOSED | `bimbel-android/` |
 
 ---
 
@@ -51,10 +51,11 @@
 
 ### AND-005 — `flutter analyze`, `flutter test`, dan runtime test `BLOCKED`
 - Severity: INFO
-- Status: OPEN
+- Status: CLOSED
 - Modul: Verification
 - Lokasi file dan baris: `bimbel-android/`
 - Jenis pemeriksaan: AUTOMATED
 - Bukti: Binary `flutter` tidak tersedia di sandbox (`flutter: command not found`).
 - Rekomendasi: Jalankan `flutter analyze && flutter test` serta uji runtime pada emulator/perangkat lokal.
 - Pembaruan 2026-12-03: Flutter SDK tersedia di mesin lokal; `flutter analyze` PASS. `flutter test` PASS (20 uji; cakupan terbatas, lihat AND-004). Uji runtime pada emulator/perangkat belum dilakukan.
+- Retest 2026-12-04 (dilaporkan pemilik, uji manual di emulator): login admin, tentor, orang tua, dan siswa serta absensi tentor dengan GPS berhasil. Build yang dipakai tidak dicatat. Belum diuji di HP asli (pemasangan APK dan GPS sungguhan).
