@@ -23,7 +23,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-013 | LOW | BACKEND | 10 endpoint daftar menerima `per_page` tanpa batas atas | CLOSED | 02 |
 | BE-014 | LOW | BACKEND | Beberapa penulisan ganda tidak atomik; berkas materi dihapus sebelum database diperbarui | CLOSED | 02 |
 | BE-015 | INFO | SECURITY | 404 notifikasi memuat nama kelas internal; `payroll preview` (GET) menulis data pengecualian | CLOSED | 02 |
-| BE-016 | MEDIUM | SECURITY | 14 advisori Composer (laravel/framework, 4 paket symfony); tambalan 5 paket tersedia tanpa naik versi mayor | RETEST (di-commit `f611efe`; belum diterapkan di server) | 07 |
+| BE-016 | MEDIUM | SECURITY | 14 advisori Composer (laravel/framework, 4 paket symfony); tambalan 5 paket tersedia tanpa naik versi mayor | CLOSED | 07 |
 | BE-017 | LOW | SECURITY | Advisori npm pada alat build/lint (web 10, api 6); dependensi produksi 0 | CLOSED | 07 |
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
 | DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | CLOSED (diterima pemilik) | 04 |
@@ -281,7 +281,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - 2026-12-03: 404 notifikasi memakai pesan sendiri (`MinorFindingsTest`, daftar kebocoran `known_input_errors.json` kosong). `payrolls/preview` tetap mencatat pengecualian: idempoten dan disengaja agar Admin bisa meninjau sebelum menyusun payroll; tidak diubah.
 
 ### BE-016 — Advisori Composer belum ditambal
-- Severity: MEDIUM · Status: **RETEST** · Area: SECURITY · Jenis: AUTOMATED + STATIC
+- Severity: MEDIUM · Status: **CLOSED** · Area: SECURITY · Jenis: AUTOMATED + STATIC
 - Lokasi: `bimbel-api/composer.lock`.
 - Bukti: `composer audit --locked` → 14 advisori. Yang mungkin relevan: laravel/framework CVE-2026-142611 (validation bypass; aplikasi memakai aturan array). Lainnya tampak tidak terjangkau (static).
 - Rekomendasi: jalankan perintah tambalan sempit di laporan 07, lalu suite test penuh dan `composer audit` ulang. Jangan `composer update` penuh (menaikkan Symfony/Guzzle ke 8.x). Perlu persetujuan karena mengubah dependensi.
@@ -290,6 +290,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Retest: `composer audit --locked` → "No security vulnerability advisories found"; suite 240/240; `config:cache` dan `route:cache` berjalan (339 route API).
 - Sisa: server nyata perlu `composer install` (dijalankan oleh `scripts/update-server.sh`); `NOT TESTED` di server.
 - Referensi commit: `f611efe` (`main`). Ditutup setelah server diperbarui dan `composer audit` di server bersih.
+- Retest server 2026-12-03 (dijalankan pemilik, setelah `update-server.sh`): `composer audit` → "No security vulnerability advisories found". **CLOSED**.
 
 ### BE-017 — Advisori npm pada alat pengembangan
 - Severity: LOW · Status: CLOSED · Area: SECURITY · Jenis: AUTOMATED

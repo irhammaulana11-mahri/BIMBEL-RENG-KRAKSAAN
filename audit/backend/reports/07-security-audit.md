@@ -5,7 +5,7 @@ paket yang dikirim ke Packagist/registry npm) dan **STATIC**. Tidak ada dependen
 Advisori adalah potret pada tanggal itu.
 
 ## Hasil
-- Status BE-A06: **WARNING** — advisori Composer sudah ditambal di repo (BE-016, `composer audit` bersih, belum diterapkan di server); advisori alat pengembangan npm masih ada (BE-017); produksi npm bersih.
+- Status BE-A06: **WARNING** — advisori Composer sudah ditambal di repo (BE-016, `composer audit` bersih di repo dan di server; CLOSED 2026-12-03); advisori alat pengembangan npm masih ada (BE-017); produksi npm bersih.
 
 ## Composer (bimbel-api): 14 advisori, 0 paket ditinggalkan
 | Paket | Terpasang | Advisori (severity) | Fitur terdampak dipakai? (static) |

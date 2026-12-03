@@ -18,7 +18,7 @@ Database environment: DEVELOPMENT lokal (`bimbel_kraksaan_db`, PostgreSQL 18.6, 
 | DB-A03 | Relasi dan integritas data | PASS (terbatas: data dev ±1 baris/tabel) | reports/05, 05-data-integrity-queries.sql | 75 pemeriksaan, 0 masalah; ulangi di salinan data nyata |
 | DB-A04 | Migration/seeder | IN PROGRESS | reports/04 | Migrate pada DB kosong terbukti jalan; suite hijau setelah BE-001 (RETEST) |
 | DB-A05 | Index/query performance | NOT STARTED | | Data dev nyaris kosong; EXPLAIN belum bermakna (DB-001) |
-| BE-A06 | Security/dependencies | WARNING | reports/07 | BE-016 ditambal (RETEST), BE-017 (npm dev) terbuka; pub belum diaudit |
+| BE-A06 | Security/dependencies | WARNING | reports/07 | BE-016 CLOSED, BE-017 (npm dev) terbuka; pub belum diaudit |
 | DB-A06 | Backup/restore | PASS; DB-009 CLOSED, BE-008 CLOSED | reports/08 | Restore 16→18, bolak-balik dengan hash, uji negatif; perbaikan e835375, f05bfbe |
 
 ## Ringkasan sesi terakhir (2026-12-03, fase 1)
@@ -94,7 +94,7 @@ BE-001 dan BE-004 **CLOSED** atas persetujuan pemilik. Perbaikan `64824d4`, test
 - BE-016 (MEDIUM, tambalan sempit tersedia), BE-017 (LOW). Rahasia tidak ditemukan di repo maupun riwayat.
 
 ## Langkah berikutnya (menunggu persetujuan)
-1. Terapkan tambalan Composer `f611efe` di server (`scripts/update-server.sh`), lalu tutup BE-016.
+1. ~~Tambalan Composer di server~~ diterapkan; BE-016 CLOSED (2026-12-03).
 2. `npm audit fix` (BE-017).
 3. ~~DB-006~~ CLOSED bersama DB-007: kedua migration berstatus `Ran` di server (2026-12-03).
 4. Retest Android; DB-A05; isi keputusan siap produksi di `integration/`.
