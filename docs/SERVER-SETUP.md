@@ -96,6 +96,9 @@ sudo apt install -y nodejs
 **Cek:** `php -v` (8.3), `psql --version` (**≥ 16.10**, syarat restore backup), `node -v` (22), `composer -V`.
 Bila `psql` < 16.10: `sudo apt upgrade postgresql-client-16`.
 
+> Server yang terpasang saat ini memakai **PostgreSQL 18**. Di sana ganti `16` pada nama paket di panduan ini dengan `18`,
+> dan pastikan `psql --version` serta `pg_dump --version` juga 18: `pg_dump` yang lebih lama dari server menolak membuat backup.
+
 ### B4. Firewall
 
 Tunnel hanya memakai koneksi **keluar**, jadi semua koneksi masuk ditutup kecuali SSH dari LAN:

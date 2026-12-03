@@ -31,7 +31,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | RETEST | 05 |
 | DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | RETEST | 05 |
 | DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | RETEST | 05 |
-| DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | OPEN | 04 |
+| DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | CLOSED | 04 |
 | DB-005 | INFO | DATABASE | Akun database aplikasi punya CREATEDB dan memiliki semua schema (kelanjutan DB-01 audit lama) | CLOSED (diterima pemilik) | 04 |
 
 ## Detail
@@ -108,8 +108,9 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Penutupan: tidak ada jalur hapus yang menghilangkan data tanpa penjaga. Catatan sisa dipindah ke DB-008.
 
 ### DB-004 — Versi PostgreSQL lokal vs server
-- Severity: INFO · Status: OPEN · Bukti: lokal 18.6; dokumen deploy mengasumsikan 14–17 (client `pg_dump` ≥16.10 diuji).
+- Severity: INFO · Status: **CLOSED** · Bukti: lokal 18.6; dokumen deploy mengasumsikan 14–17 (client `pg_dump` ≥16.10 diuji).
 - Rekomendasi: catat versi server produksi; ulangi test kritis pada versi yang sama. Terkait dugaan pada BE-001.
+- 2026-12-03: pemilik menyatakan server memakai PostgreSQL 18, satu versi mayor dengan lingkungan test (18.6; suite 266/266). Versi minor server tidak dicatat.
 
 ### DB-005 — Akun database tunggal dengan CREATEDB
 - Severity: INFO · Status: **CLOSED** (diterima pemilik) · Bukti: peran koneksi bukan superuser, `rolcreatedb = true`, pemilik 75 tabel.
