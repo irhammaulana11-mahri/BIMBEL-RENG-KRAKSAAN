@@ -101,7 +101,7 @@ export default function LoginPage() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.28),transparent_45%),radial-gradient(circle_at_bottom_right,rgba(99,102,241,0.22),transparent_45%)] pointer-events-none" />
         <div className="absolute inset-0 opacity-20 bg-[linear-gradient(to_right,#334155_1px,transparent_1px),linear-gradient(to_bottom,#334155_1px,transparent_1px)] bg-[size:48px_48px] pointer-events-none" />
 
-        <div className="relative z-10 w-full max-w-lg mx-auto flex items-center gap-3.5">
+        <div className="relative z-10 flex items-center gap-3.5">
           {company?.logo_url ? (
             <img
               src={assetUrl(company.logo_url)}
@@ -124,19 +124,19 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="relative z-10 w-full max-w-lg mx-auto space-y-5 my-auto py-6">
-          <div>
-            <h1 className="text-3xl xl:text-4xl font-black tracking-tight leading-tight">
+        <div className="relative z-10 w-full flex flex-col items-center space-y-5 my-auto py-4">
+          <div className="text-center space-y-3 w-full">
+            <h1 className="text-[clamp(1.15rem,1.8vw,1.85rem)] font-black tracking-tight leading-snug lg:whitespace-nowrap">
               Satu Pintu untuk{" "}
               <span className="bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
                 Belajar &amp; Memantau Prestasi
               </span>
             </h1>
-            <div className="flex flex-wrap gap-2 mt-3.5">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {ROLES.map((roleLabel) => (
                 <span
                   key={roleLabel}
-                  className="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 border border-white/15 text-slate-200"
+                  className="px-3.5 py-1 rounded-full text-xs font-semibold bg-white/10 border border-white/15 text-slate-200"
                 >
                   {roleLabel}
                 </span>
@@ -144,10 +144,12 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <LoginMiniGames />
+          <div className="max-w-lg mx-auto w-full">
+            <LoginMiniGames />
+          </div>
         </div>
 
-        <p className="relative z-10 w-full max-w-lg mx-auto text-xs text-slate-500">
+        <p className="relative z-10 text-xs text-slate-500">
           &copy; {new Date().getFullYear()}{" "}
           {company?.company_name || "Bimbel Reng Kraksaan"} &bull; Portal
           Akademik &amp; Administrasi
