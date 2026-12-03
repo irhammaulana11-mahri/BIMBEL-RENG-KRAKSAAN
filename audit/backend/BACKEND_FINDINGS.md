@@ -15,7 +15,7 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-007 | INFO | SECURITY | Setiap login membuat token baru tanpa mencabut yang lama; token kedaluwarsa menumpuk sampai dibersihkan penjadwal | CLOSED | 03 |
 | BE-008 | MEDIUM | SECURITY | Restore menerima berkas apa pun di folder upload (manifest tanpa checksum berkas), dan Nginx di panduan mengeksekusi `*.php` di bawah `public/storage` → jalur eksekusi kode lewat backup berbahaya | RETEST (kode & panduan selesai; blok Nginx belum diterapkan di server) | 08 |
 | DB-009 | MEDIUM | DATABASE | Backup dari database dev (memuat 4 catatan migration lama) ditolak pada instalasi baru: "Backup berasal dari versi aplikasi yang lebih baru" → rute pindah server terblokir | CLOSED | 08 |
-| DB-010 | INFO | DATABASE | Di dev backup otomatis nonaktif dan backup terakhir ±35 hari; retensi tidak memangkas backup MANUAL/UPLOADED | OPEN | 08 |
+| DB-010 | INFO | DATABASE | Di dev backup otomatis nonaktif dan backup terakhir ±35 hari; retensi tidak memangkas backup MANUAL/UPLOADED | CLOSED (diterima pemilik) | 08 |
 | BE-009 | LOW | BACKEND | ID di path yang bukan UUID menghasilkan HTTP 500 (±18 route), seharusnya 404 | CLOSED | 02 |
 | BE-010 | LOW | BACKEND | Input salah tipe/tanggal tidak divalidasi → 500 (`keyword[]`, `status[]`, `month`, `date`, beberapa body) | CLOSED | 02 |
 | BE-011 | LOW | BACKEND | `POST admin/parents` dan `PUT admin/schedules/{schedule}` menunjuk method yang tidak ada (500) | CLOSED | 02 |
@@ -26,13 +26,13 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 | BE-016 | MEDIUM | SECURITY | 14 advisori Composer (laravel/framework, 4 paket symfony); tambalan 5 paket tersedia tanpa naik versi mayor | RETEST (di-commit `f611efe`; belum diterapkan di server) | 07 |
 | BE-017 | LOW | SECURITY | Advisori npm pada alat build/lint (web 10, api 6); dependensi produksi 0 | CLOSED | 07 |
 | DB-001 | LOW | DATABASE | 55 FK tanpa indeks pada kolom awal (kandidat, perlu verifikasi) | OPEN | 04 |
-| DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | OPEN | 04 |
+| DB-002 | INFO | DATABASE | 4 catatan `migrations` tanpa berkas (jejak migration yang dilebur) | CLOSED (diterima pemilik) | 04 |
 | DB-003 | INFO | DATABASE | 42 FK `ON DELETE CASCADE` ditinjau: tidak ada jalur kehilangan data tanpa penjaga; 3 induk hanya dijaga aplikasi | CLOSED | 05 |
 | DB-006 | LOW | DATABASE | Tidak ada UNIQUE pada `class_students`, `parent_students`, `schedule_students`, `tentor_subjects` (pasangan) dan `user_id` di `students`/`tentors`/`parents` | RETEST | 05 |
-| DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | OPEN | 05 |
+| DB-007 | LOW | DATABASE | `class_subjects.package_subject_id` NOT NULL tanpa FK; tabel `package_subjects` tidak ada dan kolom diisi `package_id` | RETEST | 05 |
 | DB-008 | INFO | DATABASE | Hapus orang tua menghapus tautan anak tanpa peringatan; pengaman hapus exams/payrolls/curriculums hanya di aplikasi | RETEST | 05 |
 | DB-004 | INFO | DATABASE | Lingkungan lokal PostgreSQL 18.6; server produksi mungkin versi lain | OPEN | 04 |
-| DB-005 | INFO | DATABASE | Akun database aplikasi punya CREATEDB dan memiliki semua schema (kelanjutan DB-01 audit lama) | OPEN (diterima sementara sebelumnya) | 04 |
+| DB-005 | INFO | DATABASE | Akun database aplikasi punya CREATEDB dan memiliki semua schema (kelanjutan DB-01 audit lama) | CLOSED (diterima pemilik) | 04 |
 
 ## Detail
 
@@ -91,11 +91,13 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
   di posisi ke-2 tidak dihitung, jadi sebagian mungkin sudah tertutup oleh unique composite.
 - Dampak: pada data besar, `DELETE`/`UPDATE` induk dan join dapat lambat. Dengan data dev saat ini tidak terukur.
 - Rekomendasi: verifikasi per FK, ukur dengan `EXPLAIN` pada data uji berukuran realistis sebelum menambah indeks.
+- Keputusan pemilik 2026-12-03: belum menambah indeks; ukur dulu dengan data dummy berukuran realistis. Tetap OPEN.
 
 ### DB-002 — Catatan migration tanpa berkas
-- Severity: INFO · Status: OPEN · Area: DATABASE
+- Severity: INFO · Status: **CLOSED** (diterima pemilik) · Area: DATABASE
 - Bukti: 4 catatan `2026_07_30_1042xx_2026_xx_xx_00000N_refactor_*` ada di tabel `migrations`, tidak ada berkasnya.
 - Dampak: tidak ada pada instalasi baru (migration berjalan dari baseline). Hanya kebisingan pada audit.
+- Keputusan pemilik 2026-12-03: diterima, catatan lama dibiarkan (restore sudah mengenalinya, DB-009).
 
 ### DB-003 — Aksi hapus berantai (ditinjau)
 - Severity: INFO · Status: **CLOSED** · Jenis: RUNTIME read-only + STATIC · Laporan: 05
@@ -110,9 +112,10 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Rekomendasi: catat versi server produksi; ulangi test kritis pada versi yang sama. Terkait dugaan pada BE-001.
 
 ### DB-005 — Akun database tunggal dengan CREATEDB
-- Severity: INFO · Status: OPEN · Bukti: peran koneksi bukan superuser, `rolcreatedb = true`, pemilik 75 tabel.
+- Severity: INFO · Status: **CLOSED** (diterima pemilik) · Bukti: peran koneksi bukan superuser, `rolcreatedb = true`, pemilik 75 tabel.
 - Catatan: kelanjutan DB-01 audit lama (diterima sementara karena restore butuh pemilik schema). `CREATEDB` kemungkinan tidak
   diperlukan aplikasi; verifikasi sebelum dicabut.
+- Keputusan pemilik 2026-12-03: satu akun database diterima, tidak ada perubahan. Tinjau ulang bila server dipakai bersama aplikasi lain.
 
 ### BE-005 — Batas login tidak membatasi password spraying
 - Severity: LOW · Status: RETEST · Area: SECURITY · Jenis: STATIC
@@ -149,12 +152,16 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
 - Perbaikan 2026-12-03: migration `2026_12_03_000000_add_unique_pair_constraints` (7 constraint; berhenti bila ada data ganda), uji naik/turun di `UniquePairConstraintTest`. Dev: 0 duplikat. RETEST: belum dijalankan pada database server.
 
 ### DB-007 — `package_subject_id` tanpa FK dan bermakna ganda
-- Severity: LOW · Status: OPEN · Area: DATABASE · Jenis: STATIC + RUNTIME read-only
+- Severity: LOW · Status: RETEST · Area: DATABASE · Jenis: STATIC + RUNTIME read-only
 - Lokasi: `academic.class_subjects.package_subject_id` (uuid NOT NULL); `ClassController` (baris ±240, 285, 319).
 - Bukti: migration awal memberi komentar "aktifkan jika package_subjects sudah dibuat"; tabel `package_subjects` tidak ada. Kode mengisi kolom dengan
   `$sub['package_subject_id'] ?? $class->package_id`, jadi bernilai `package_id` bila tidak dikirim.
 - Dampak: nama kolom menyesatkan dan tidak ada jaminan referensial. Tidak ada orphan terukur (1 baris di dev).
 - Rekomendasi: putuskan maknanya (pakai `package_id` dengan FK ke `website.packages`, atau hapus kolom). Perlu keputusan produk.
+- Keputusan pemilik 2026-12-03: kolom dihapus. Tidak ada logika yang membacanya (hanya disalin saat duplikasi dan dikirim balik oleh web).
+- Dampak tambahan yang ditemukan saat perbaikan: memasang mapel ke kelas **tanpa paket** menghasilkan HTTP 500 (`NOT NULL violation`).
+- Perbaikan: migration `2026_12_04_000000_drop_class_subjects_package_subject_id` (ada `down()`), pemakaian di API dan web dihapus.
+- Retest: `ClassSubjectPackageColumnTest` (3 test; sebelum perbaikan kelas tanpa paket 500). RETEST: jalankan `migrate` di server.
 
 ### DB-008 — Efek samping hapus yang tidak terlihat
 - Severity: INFO · Status: RETEST · Area: DATABASE · Jenis: STATIC
@@ -195,10 +202,12 @@ sebagian besar area masih `NOT TESTED`. Temuan di bawah berasal dari inventaris,
   dengan ekstensi eksekusi (`.php`, `.phtml`, `.phar`) dan entri yang tidak ada di manifest; (c) tambahkan checksum per berkas ke manifest.
 
 ### DB-010 — Kebiasaan backup di dev dan cakupan retensi
-- Severity: INFO · Status: OPEN · Area: DATABASE · Jenis: RUNTIME read-only + STATIC
+- Severity: INFO · Status: **CLOSED** (diterima pemilik) · Area: DATABASE · Jenis: RUNTIME read-only + STATIC
 - Bukti: `backup_settings.enabled=false`, backup terakhir 29 Okt (±35 hari); `prune()` hanya memangkas `SCHEDULED` dan `PRE_RESTORE`.
 - Dampak: tidak ada di dev. Di produksi: backup otomatis harus diaktifkan dan retensi ≥7 (sudah ada di `docs/SERVER-SETUP.md` bagian E); backup MANUAL/UPLOADED menumpuk
   tanpa batas dan memakan disk.
+- Keputusan pemilik 2026-12-03: backup manual/unggahan sengaja tidak dipangkas otomatis; dihapus sendiri oleh super admin.
+  Mengaktifkan backup otomatis di server tetap wajib (SERVER-SETUP bagian E).
 
 ### BE-009 — ID path bukan UUID menghasilkan 500
 - Severity: LOW · Status: **CLOSED** · Area: BACKEND · Jenis: AUTOMATED

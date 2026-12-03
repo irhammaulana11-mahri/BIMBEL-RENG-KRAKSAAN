@@ -237,7 +237,6 @@ class ClassController extends Controller
                 foreach ($data['subjects'] as $index => $sub) {
                     ClassSubject::create([
                         'class_id'           => $class->id,
-                        'package_subject_id' => $sub['package_subject_id'] ?? $class->package_id,
                         'subject_id'         => $sub['subject_id'],
                         'tentor_id'          => $sub['tentor_id'] ?? null,
                         'meeting_target'     => $sub['meeting_target'] ?? $data['meeting_per_month'] ?? 16,
@@ -282,7 +281,6 @@ class ClassController extends Controller
                 foreach ($data['subjects'] as $index => $sub) {
                     ClassSubject::create([
                         'class_id'           => $class->id,
-                        'package_subject_id' => $sub['package_subject_id'] ?? $class->package_id,
                         'subject_id'         => $sub['subject_id'],
                         'tentor_id'          => $sub['tentor_id'] ?? null,
                         'meeting_target'     => $sub['meeting_target'] ?? $class->meeting_per_month ?? 16,
@@ -316,7 +314,6 @@ class ClassController extends Controller
             foreach ($request->validated()['subjects'] as $index => $sub) {
                 ClassSubject::create([
                     'class_id'           => $class->id,
-                    'package_subject_id' => $sub['package_subject_id'] ?? $class->package_id,
                     'subject_id'         => $sub['subject_id'],
                     'tentor_id'          => $sub['tentor_id'] ?? null,
                     'meeting_target'     => $sub['meeting_target'] ?? $class->meeting_per_month ?? 16,
@@ -397,7 +394,6 @@ class ClassController extends Controller
             foreach ($class->classSubjects as $cs) {
                 ClassSubject::create([
                     'class_id'           => $newClass->id,
-                    'package_subject_id' => $cs->package_subject_id,
                     'subject_id'         => $cs->subject_id,
                     'tentor_id'          => $cs->tentor_id,
                     'meeting_target'     => $cs->meeting_target,

@@ -39,7 +39,6 @@ class ClassResource extends JsonResource {
                     return [
                         'id'                 => $cs->id,
                         'subject_id'         => $cs->subject_id,
-                        'package_subject_id' => $cs->package_subject_id,
                         'subject_name'       => $cs->subject?->name,
                         'subject_code'       => $cs->subject?->code,
                         'tentor_id'          => $cs->tentor_id,

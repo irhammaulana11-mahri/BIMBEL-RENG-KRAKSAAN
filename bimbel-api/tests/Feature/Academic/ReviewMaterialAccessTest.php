@@ -25,7 +25,7 @@ class ReviewMaterialAccessTest extends TestCase
         // Kedua kelas dan siswa SD 1, mapel sama
         foreach (['A', 'B'] as $k) {
             DB::table('academic.classes')->where('id', $this->f["c$k"])->update(['education_level_id' => $this->f['sd1']]);
-            $this->insert('academic.class_subjects', ['class_id' => $this->f["c$k"], 'subject_id' => $this->f['subject'], 'package_subject_id' => $this->f['subject']]);
+            $this->insert('academic.class_subjects', ['class_id' => $this->f["c$k"], 'subject_id' => $this->f['subject']]);
         }
         $this->f['old'] = $this->material('smp1', 'lama');
         $this->f['other'] = $this->material('smp1', 'lain');

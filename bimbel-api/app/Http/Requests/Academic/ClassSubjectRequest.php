@@ -18,7 +18,6 @@ class ClassSubjectRequest extends FormRequest
         return [
             'subjects'                      => ['required', 'array', 'min:1'],
             'subjects.*.subject_id'         => ['required', 'uuid', Rule::exists(Subject::class, 'id')],
-            'subjects.*.package_subject_id' => ['nullable', 'uuid'],
             'subjects.*.tentor_id'          => ['nullable', 'uuid', Rule::exists(Tentor::class, 'id')],
             'subjects.*.meeting_target'     => ['nullable', 'integer', 'min:0'],
             'subjects.*.display_order'      => ['nullable', 'integer'],

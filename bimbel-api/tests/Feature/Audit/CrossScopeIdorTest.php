@@ -30,7 +30,7 @@ class CrossScopeIdorTest extends TestCase
 
         foreach (['A', 'B'] as $k) {
             DB::table('academic.classes')->where('id', $this->f["c$k"])->update(['education_level_id' => $level]);
-            $this->insert('academic.class_subjects', ['class_id' => $this->f["c$k"], 'subject_id' => $this->f["subject$k"], 'tentor_id' => $this->f["t$k"], 'package_subject_id' => $this->f['subjectA']]);
+            $this->insert('academic.class_subjects', ['class_id' => $this->f["c$k"], 'subject_id' => $this->f["subject$k"], 'tentor_id' => $this->f["t$k"]]);
             $curriculum = $this->insert('academic.curriculums', ['subject_id' => $this->f["subject$k"], 'title' => "Kurikulum $k", 'education_level_id' => $level, 'is_active' => true]);
             $this->f["material$k"] = $this->insert('academic.materials', ['curriculum_id' => $curriculum, 'tentor_id' => $this->f["t$k"], 'title' => "Materi Rahasia $k", 'is_active' => true]);
 

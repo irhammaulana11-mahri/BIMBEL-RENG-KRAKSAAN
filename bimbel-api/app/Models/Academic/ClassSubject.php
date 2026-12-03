@@ -5,7 +5,6 @@ namespace App\Models\Academic;
 use App\Models\Admin\Subject;
 use App\Models\Admin\Tentor;
 use App\Models\Academic\ClassRoom;
-use App\Models\Website\Package;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
@@ -18,7 +17,6 @@ class ClassSubject extends Model {
 
     protected $fillable = [
         'class_id',
-        'package_subject_id',
         'subject_id',
         'tentor_id',
         'meeting_target',
@@ -38,8 +36,5 @@ class ClassSubject extends Model {
         return $this->belongsTo(Tentor::class, 'tentor_id');
     }
 
-    public function packageSubject() {
-        return $this->belongsTo(Package::class, 'package_subject_id');
-    }
     
 }

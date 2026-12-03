@@ -66,7 +66,6 @@ class ClassRequest extends FormRequest
             // Array Mata Pelajaran & Plotting Tentor
             'subjects'                      => ['nullable', 'array'],
             'subjects.*.subject_id'         => ['required_with:subjects', 'uuid', Rule::exists(Subject::class, 'id')],
-            'subjects.*.package_subject_id' => ['nullable', 'uuid'],
             'subjects.*.tentor_id'          => ['nullable', 'uuid', Rule::exists(Tentor::class, 'id')],
             'subjects.*.meeting_target'     => ['nullable', 'integer', 'min:0'],
             'subjects.*.display_order'      => ['nullable', 'integer'],

@@ -261,6 +261,9 @@ server {
     root /var/www/bimbel/bimbel-web/dist;
     index index.html;
 
+    # CSP (FE-004): token login web tersimpan di localStorage, jadi script asing harus diblokir browser
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://api-bimbel.bolinggo.org https://*.tile.openstreetmap.org https://ui-avatars.com; media-src 'self' blob:; connect-src 'self' https://api-bimbel.bolinggo.org; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+
     location / {
         try_files $uri /index.html;
     }
@@ -307,6 +310,18 @@ sudo ln -s /etc/nginx/sites-available/bimbel /etc/nginx/sites-enabled/bimbel
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+**CSP situs.** Di server yang sudah terpasang, salin baris `add_header Content-Security-Policy` di atas ke blok
+`bimbel.bolinggo.org`, lalu `sudo nginx -t && sudo systemctl reload nginx`.
+
+- Cek: `curl -sI -H "Host: bimbel.bolinggo.org" http://127.0.0.1/ | grep -i content-security` menampilkan kebijakannya.
+- Setelah itu buka situs, buka Console browser (F12), lalu coba peta lokasi, pratinjau materi PDF, dan bukti transfer.
+  Pesan `violates the following Content Security Policy` berarti ada sumber yang belum diizinkan.
+- Bila alamat API berubah, ganti `api-bimbel.bolinggo.org` di `img-src` dan `connect-src`. Sumber luar baru
+  (font, peta, gambar, video tersemat) juga harus ditambahkan di sini.
+- Fitur Cloudflare yang menyisipkan script (Web Analytics, Rocket Loader) akan diblokir; biarkan nonaktif.
+- Bila ada halaman yang rusak dan belum sempat diperbaiki, ganti nama header menjadi
+  `Content-Security-Policy-Report-Only` (hanya melaporkan, tidak memblokir).
 
 **Cek upload tidak bisa menjalankan PHP:** `echo '<?php echo 1;' > /srv/data/bimbel/public/uji.php && curl -s -o /dev/null -w '%{http_code}\n' -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/storage/uji.php; rm /srv/data/bimbel/public/uji.php` harus mencetak `403`.
 

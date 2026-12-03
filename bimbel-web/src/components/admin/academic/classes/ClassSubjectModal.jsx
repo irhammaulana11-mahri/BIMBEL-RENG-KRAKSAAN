@@ -21,7 +21,6 @@ export default function ClassSubjectModal({ open, onClose, classData, onSuccess,
       
       const initialSelected = savedClassSubjects.map((cs) => ({
         subject_id: String(cs.subject_id || cs.subject?.id || cs.id),
-        package_subject_id: cs.package_subject_id || classData.package_id || null,
         tentor_id: cs.tentor_id || "",
         meeting_target: cs.meeting_target || classData.meeting_per_month || 16,
       })).filter((s) => Boolean(s.subject_id));
@@ -67,7 +66,6 @@ export default function ClassSubjectModal({ open, onClose, classData, onSuccess,
         ...prev,
         {
           subject_id: subIdStr,
-          package_subject_id: classData.package_id || null,
           tentor_id: "",
           meeting_target: classData.meeting_per_month || 16,
         },

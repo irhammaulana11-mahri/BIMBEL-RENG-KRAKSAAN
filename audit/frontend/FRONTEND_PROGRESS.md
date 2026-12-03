@@ -20,7 +20,7 @@ Branch/commit yang diaudit: `main` @ `ddb9d6a` (ditambah perbaikan lokal sebelum
 
 ## Ringkasan sesi terakhir
 - Seluruh perbaikan `FE-001`, `FE-002`, `FE-003`, `FE-005`, `FE-006`, dan `FE-007` telah selesai dan diverifikasi (`npx eslint . --quiet` 0 error; `npm run build` `3.84s` 0 warning).
-- Temuan tersisa hanya `FE-004` (catatan arsitektural `localStorage`) dan `FE-008` (`npm audit` offline & uji runtime staging).
+- Pembaruan 2026-12-03: `FE-008` CLOSED; `FE-004` RETEST (CSP ditulis di panduan, belum diterapkan di server).
 
 ## Langkah berikutnya
-Jalankan `npm audit` pada mesin terhubung internet dan uji runtime pada environment staging sebelum rilis produksi.
+Terapkan CSP di server, lalu klik-uji peta, pratinjau PDF, dan bukti transfer dengan Console browser terbuka.
