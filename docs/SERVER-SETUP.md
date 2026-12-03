@@ -205,7 +205,7 @@ sudo chmod -R ug+rwX storage bootstrap/cache
 
 > Bila Anda mengisi `SEED_ADMIN_PASSWORD`, kosongkan lagi setelah seeding lalu `php artisan config:cache`.
 
-**Folder upload & backup di `/srv/data/bimbel`** (di luar folder kode, seperti proyek lain di server). Jalankan sekali,
+**Folder upload & backup di `/srv/data/bimbel-reng-kraksaan`** (di luar folder kode, seperti proyek lain di server). Jalankan sekali,
 setelah `migrate`/`storage:link` di atas:
 
 ```bash
@@ -214,9 +214,11 @@ cd /var/www/bimbel
 ./scripts/setup-data-dir.sh
 ```
 
-Skrip membuat `/srv/data/bimbel/{private,public,backups}` (grup `www-data`, folder privat & backup tertutup untuk
+Skrip membuat `/srv/data/bimbel-reng-kraksaan/{private,public,backups}` (grup `www-data`, folder privat & backup tertutup untuk
 pengguna lain), menyalin isi lama bila ada, mengisi `UPLOAD_PRIVATE_PATH`, `UPLOAD_PUBLIC_PATH`, dan `BACKUP_PATH`
-di `.env`, lalu menautkan ulang `public/storage`. Ketiga folder harus satu filesystem karena pemulihan backup memakai `rename`.
+di `.env`, lalu menautkan ulang `public/storage`. Sumber salinan mengikuti `.env` saat ini, jadi server yang sudah
+memakai `/srv/data/bimbel` juga dipindah dengan perintah yang sama (setelah itu sesuaikan jalur `rsync` di crontab,
+bagian F). Aplikasi berhenti sebentar (mode pemeliharaan) selama penyalinan. Ketiga folder harus satu filesystem karena pemulihan backup memakai `rename`.
 
 ### C4. Frontend (`bimbel-web`)
 
@@ -288,7 +290,7 @@ server {
     location / {
         try_files $uri $uri/ /index.php?$query_string;
     }
-    # Folder upload (public/storage → /srv/data/bimbel/public) hanya melayani berkas statis. Tanpa blok ini,
+    # Folder upload (public/storage → /srv/data/bimbel-reng-kraksaan/public) hanya melayani berkas statis. Tanpa blok ini,
     # berkas .php yang tertanam di sana (mis. lewat arsip backup berbahaya) akan dijalankan oleh blok .php di bawah.
     # ^~ membuat Nginx tidak mencoba location regex di luar blok ini; regex di dalamnya menolak semua .php.
     location ^~ /storage/ {
@@ -326,7 +328,7 @@ sudo nginx -t && sudo systemctl reload nginx
 - Bila ada halaman yang rusak dan belum sempat diperbaiki, ganti nama header menjadi
   `Content-Security-Policy-Report-Only` (hanya melaporkan, tidak memblokir).
 
-**Cek upload tidak bisa menjalankan PHP:** `echo '<?php echo 1;' > /srv/data/bimbel/public/uji.php && curl -s -o /dev/null -w '%{http_code}\n' -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/storage/uji.php; rm /srv/data/bimbel/public/uji.php` harus mencetak `403`.
+**Cek upload tidak bisa menjalankan PHP:** `echo '<?php echo 1;' > /srv/data/bimbel-reng-kraksaan/public/uji.php && curl -s -o /dev/null -w '%{http_code}\n' -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/storage/uji.php; rm /srv/data/bimbel-reng-kraksaan/public/uji.php` harus mencetak `403`.
 
 **Cek:** `curl -s -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/up | head -3` menampilkan HTML (aplikasi hidup),
 dan `sudo ss -tlnp | grep ':80'` hanya menampilkan `127.0.0.1:80`.
@@ -447,7 +449,7 @@ Setelah semua lulus, lanjutkan ke **APK rilis Android** ([DEPLOY.md](DEPLOY.md) 
 
   ```cron
   # crontab pengguna admin (crontab -e): salin arsip backup ke disk eksternal pukul 23.30
-  30 23 * * * rsync -a /srv/data/bimbel/backups/ /media/backup-eksternal/bimbel/
+  30 23 * * * rsync -a /srv/data/bimbel-reng-kraksaan/backups/ /media/backup-eksternal/bimbel/
   ```
 
 **Memperbarui aplikasi** (setelah ada commit baru di `main`):

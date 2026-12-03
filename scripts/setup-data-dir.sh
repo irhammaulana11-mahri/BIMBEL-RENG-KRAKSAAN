@@ -1,24 +1,25 @@
 #!/usr/bin/env bash
 #
-# Memindahkan folder upload dan backup ke /srv/data/bimbel (di luar folder kode), seperti proyek lain di server.
+# Memindahkan folder upload dan backup ke /srv/data/bimbel-reng-kraksaan (di luar folder kode).
 #
-#   /srv/data/bimbel/private   berkas materi & bukti transfer (disk privat)   → UPLOAD_PRIVATE_PATH
-#   /srv/data/bimbel/public    gambar website (banner, logo, artikel)         → UPLOAD_PUBLIC_PATH
-#   /srv/data/bimbel/backups   arsip backup & pemulihan                       → BACKUP_PATH
+#   private/{materials,payment-proofs,payroll-proofs,refund-proofs}   berkas privat    → UPLOAD_PRIVATE_PATH
+#   public/general                                                    gambar website   → UPLOAD_PUBLIC_PATH
+#   backups                                                           arsip backup     → BACKUP_PATH
 #
-# Aman diulang. Isi lama di storage/app/{private,public,backups} DISALIN lebih dulu, lalu folder lama
-# diganti namanya (*.dipindah-TANGGAL), tidak dihapus. Hapus manual setelah Anda yakin.
+# Sumber salinan = lokasi yang sedang dipakai menurut .env (mis. /srv/data/bimbel lama), atau storage/app bila
+# belum diatur. Isinya DISALIN lebih dulu, lalu folder lama diganti namanya (*.dipindah-TANGGAL), tidak dihapus.
+# Aplikasi masuk mode pemeliharaan selama penyalinan. Aman diulang.
 #
 # Pemakaian (di server, dari folder repository):
 #   ./scripts/setup-data-dir.sh [--dry-run]
 #
-# Variabel lingkungan: DATA_DIR (bawaan /srv/data/bimbel), APP_DIR, WEB_GROUP (bawaan www-data),
+# Variabel lingkungan: DATA_DIR (bawaan /srv/data/bimbel-reng-kraksaan), APP_DIR, WEB_GROUP (bawaan www-data),
 #                      PHP_FPM_SVC (terdeteksi dari versi PHP), PHP_BIN.
 
 set -Eeuo pipefail
 
 APP_DIR="${APP_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-DATA_DIR="${DATA_DIR:-/srv/data/bimbel}"
+DATA_DIR="${DATA_DIR:-/srv/data/bimbel-reng-kraksaan}"
 WEB_GROUP="${WEB_GROUP:-www-data}"
 SUDO="${SUDO-sudo}"   # SUDO="" untuk dijalankan sebagai root atau saat pengujian
 PHP_BIN="${PHP_BIN:-php}"
@@ -30,7 +31,7 @@ DRY_RUN=0
 
 case "${1:-}" in
   --dry-run) DRY_RUN=1 ;;
-  -h|--help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
   "") ;;
   *) echo "Opsi tidak dikenal: $1" >&2; exit 2 ;;
 esac
@@ -41,11 +42,14 @@ warn() { printf '\033[1;33m! %s\033[0m\n' "$*" >&2; }
 die()  { printf '\033[1;31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 run()  { if [ "$DRY_RUN" -eq 1 ]; then printf '   [dry-run] %s\n' "$*"; else "$@"; fi; }
 
+DOWN=0
+bring_up() { if [ "$DOWN" -eq 1 ]; then (cd "$API_DIR" && "$PHP_BIN" artisan up >/dev/null) && DOWN=0 || warn "Jalankan manual: php artisan up"; fi; }
+trap bring_up EXIT
 trap 'die "Gagal di baris $LINENO. Folder lama tidak dihapus; periksa pesan di atas lalu jalankan ulang."' ERR
 
 # nama => folder lama (relatif ke bimbel-api) ; urutannya: kunci env
 declare -A NEW=( [private]="$DATA_DIR/private" [public]="$DATA_DIR/public" [backups]="$DATA_DIR/backups" )
-declare -A OLD=( [private]="$API_DIR/storage/app/private" [public]="$API_DIR/storage/app/public" [backups]="$API_DIR/storage/app/backups" )
+declare -A OLD=()   # diisi setelah .env diperiksa
 declare -A KEY=( [private]=UPLOAD_PRIVATE_PATH [public]=UPLOAD_PUBLIC_PATH [backups]=BACKUP_PATH )
 NAMES=(private public backups)
 
@@ -57,17 +61,30 @@ getent group "$WEB_GROUP" >/dev/null || die "Grup $WEB_GROUP tidak ada. Atur WEB
 if [ "$DRY_RUN" -eq 0 ] && [ -f "$API_DIR/storage/framework/restore.lock" ]; then
   die "Sedang ada pemulihan backup berjalan. Tunggu selesai."
 fi
+# Lokasi yang sedang dipakai aplikasi: nilai di .env, atau bawaan storage/app
+for n in "${NAMES[@]}"; do
+  current=$(grep -E "^${KEY[$n]}=" "$ENV_FILE" | tail -1 | cut -d= -f2- | tr -d "\"'\r" || true)
+  OLD[$n]="${current:-$API_DIR/storage/app/$n}"
+  OLD[$n]="${OLD[$n]%/}"
+  printf '   %-8s %s → %s\n' "$n" "${OLD[$n]}" "${NEW[$n]}"
+done
 ok "Aplikasi: $APP_DIR → data: $DATA_DIR"
 
 step "2/6 Membuat folder tujuan"
 run $SUDO mkdir -p "$DATA_DIR"
 for n in "${NAMES[@]}"; do run $SUDO mkdir -p "${NEW[$n]}"; done
+# Subfolder dibuat sekarang agar langsung berizin benar (buatan aplikasi hanya bisa dibuka www-data)
+SUBDIRS=("${NEW[private]}"/{materials,payment-proofs,payroll-proofs,refund-proofs} "${NEW[public]}/general")
+for d in "${SUBDIRS[@]}"; do run $SUDO mkdir -p "$d"; done
 apply_perms() {
   # Pemilik: pengguna ini; grup: web server. setgid agar berkas baru ikut grup web server.
   run $SUDO chown "$USER:$WEB_GROUP" "$DATA_DIR" "${NEW[@]}"
   run $SUDO chmod 2775 "$DATA_DIR"
   run $SUDO chmod 2770 "${NEW[private]}" "${NEW[backups]}"   # backup & berkas privat: tanpa akses 'other'
   run $SUDO chmod 2775 "${NEW[public]}"
+  run $SUDO chown "$USER:$WEB_GROUP" "${SUBDIRS[@]}"
+  run $SUDO chmod 2770 "${SUBDIRS[@]:0:4}"
+  run $SUDO chmod 2775 "${SUBDIRS[4]}"
 }
 apply_perms
 ok "Folder siap"
@@ -84,23 +101,29 @@ if [ "$DRY_RUN" -eq 0 ]; then
 fi
 
 step "4/6 Menyalin isi lama"
+if [ "$DRY_RUN" -eq 0 ]; then
+  (cd "$API_DIR" && "$PHP_BIN" artisan down --retry=60 >/dev/null) && DOWN=1 && ok "Mode pemeliharaan aktif"
+fi
+count_files() { $SUDO find "$1" -type f | wc -l; }
 for n in "${NAMES[@]}"; do
   old="${OLD[$n]}"; new="${NEW[$n]}"
-  if [ -L "$old" ]; then warn "$old sudah berupa symlink; dilewati."; continue; fi
-  if [ ! -d "$old" ] || [ -z "$(ls -A "$old" 2>/dev/null)" ]; then
-    [ -d "$old" ] && ok "$n: folder lama kosong"; continue
-  fi
-  printf '%s: %s → %s (%s)\n' "$n" "$old" "$new" "$(du -sh "$old" | cut -f1)"
-  run rsync -a --chown="$USER:$WEB_GROUP" "$old"/ "$new"/
+  if [ "$old" = "$new" ]; then ok "$n: sudah di $new"; continue; fi
+  if [ -L "$old" ]; then die "$old berupa symlink. Atur ${KEY[$n]} di .env ke folder aslinya, lalu jalankan ulang."; fi
+  if ! $SUDO test -d "$old"; then warn "$n: $old tidak ada; tidak ada yang disalin."; continue; fi
+  a=$(count_files "$old")
+  if [ "$a" -eq 0 ]; then ok "$n: folder lama kosong"; continue; fi
+  printf '%s: %s → %s (%s berkas, %s)\n' "$n" "$old" "$new" "$a" "$($SUDO du -sh "$old" | cut -f1)"
+  # Berkas buatan aplikasi dimiliki www-data dan bisa tertutup bagi pengguna ini, karena itu memakai sudo
+  run $SUDO rsync -a --chown="$USER:$WEB_GROUP" "$old"/ "$new"/
   # Hitung ulang agar tidak ada berkas yang tertinggal sebelum folder lama disingkirkan.
   if [ "$DRY_RUN" -eq 0 ]; then
-    a=$(find "$old" -type f | wc -l); b=$(find "$new" -type f | wc -l)
+    b=$(count_files "$new")
     [ "$b" -ge "$a" ] || die "$n: jumlah berkas tujuan ($b) kurang dari sumber ($a). Dibatalkan."
     ok "$n: $a berkas tersalin"
     # Grup web server harus bisa menulis/mengganti; folder privat tidak boleh terbuka untuk 'other'.
-    find "$new" -type d -exec chmod g+rwxs {} +
-    find "$new" -type f -exec chmod g+rw {} +
-    [ "$n" = "public" ] || chmod -R o-rwx "$new"
+    $SUDO find "$new" -type d -exec chmod g+rwxs {} +
+    $SUDO find "$new" -type f -exec chmod g+rw {} +
+    if [ "$n" = "public" ]; then $SUDO chmod -R o+rX "$new"; else $SUDO chmod -R o-rwx "$new"; fi
   fi
 done
 # rsync -a menyalin mode folder lama ke folder tujuan; tetapkan ulang mode folder tingkat atas.
@@ -130,10 +153,12 @@ cd "$API_DIR"
 "$PHP_BIN" artisan config:cache
 "$PHP_BIN" artisan route:cache
 
+bring_up
+
 for n in "${NAMES[@]}"; do
   old="${OLD[$n]}"
-  if [ -d "$old" ] && [ ! -L "$old" ]; then
-    mv "$old" "$old.dipindah-$STAMP"
+  if [ "$old" != "${NEW[$n]}" ] && $SUDO test -d "$old"; then
+    $SUDO mv "$old" "$old.dipindah-$STAMP"
     warn "Folder lama disingkirkan: $old.dipindah-$STAMP (hapus manual setelah yakin)."
   fi
 done

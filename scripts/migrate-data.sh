@@ -106,7 +106,7 @@ do_import() {
 
   step "1/6 Pemeriksaan awal di server baru"
   require_app
-  command -v psql >/dev/null || die "psql belum terpasang (sudo apt install postgresql-client-16)."
+  command -v psql >/dev/null || die "psql belum terpasang (sudo apt install postgresql-client (versi sama dengan server database))."
   command -v pg_restore >/dev/null || die "pg_restore belum terpasang."
   warn "Seluruh data di server ini akan DIGANTI dengan isi arsip. Server baru seharusnya masih kosong."
 
