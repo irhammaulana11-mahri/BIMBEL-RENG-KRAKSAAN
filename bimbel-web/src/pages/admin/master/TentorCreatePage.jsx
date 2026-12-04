@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, UserPlus } from "lucide-react";
 import Toast from "../../../components/ui/Toast";
 import Button from "../../../components/ui/Button";
 import PageHeader from "../../../components/ui/PageHeader";
@@ -62,6 +62,7 @@ export default function TentorCreatePage() {
       <Toast {...toast} onClose={hideToast} />
 
       <PageHeader
+        icon={UserPlus}
         title="Tambah Tentor Baru"
         description="Lengkapi biodata, kualifikasi, lalu akun login tentor. Tanda * wajib diisi."
         actions={

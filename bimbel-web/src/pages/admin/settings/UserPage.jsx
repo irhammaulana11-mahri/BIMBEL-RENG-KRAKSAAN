@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Plus, Search, Pencil, KeyRound, Power, Trash2, Copy, ChevronLeft, ChevronRight, Shield, Users, UserCheck, GraduationCap } from "lucide-react";
+import { Plus, Search, Pencil, KeyRound, Power, Trash2, ChevronLeft, ChevronRight, Shield, Users, UserCheck, GraduationCap } from "lucide-react";
+import CredentialDialog from "@/components/account/CredentialDialog";
 import Toast from "../../../components/ui/Toast";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
 import RefreshButton from "../../../components/ui/RefreshButton";
 import Badge from "../../../components/ui/Badge";
-import ModalShell from "../../../components/ui/ModalShell";
 import StatCard from "../../../components/ui/StatCard";
 import { EmptyState, TableSkeleton } from "../../../components/ui/StateViews";
 import { useToast } from "../../../hooks/useToast";
@@ -100,15 +100,6 @@ export default function UserPage() {
         : `Akun ${user.name} dihapus permanen.`,
     });
     if (ok) runAction(() => deleteUser(user.id), "Gagal menghapus akun.");
-  };
-
-  const copyCredential = async () => {
-    try {
-      await navigator.clipboard.writeText(`Login Bimbel Reng Kraksaan\nEmail: ${credential.email}\nPassword: ${credential.password}`);
-      showSuccess("Kredensial disalin.");
-    } catch {
-      showError("Gagal menyalin. Salin manual dari layar.");
-    }
   };
 
   // Paginasi tabel di sisi browser (data dimuat sekaligus)
@@ -254,29 +245,7 @@ export default function UserPage() {
 
       <UserFormModal open={modal.open} user={modal.user} onClose={() => setModal({ open: false, user: null })} onSubmit={handleSubmit} />
 
-      <ModalShell
-        open={Boolean(credential)}
-        title="Password Sementara"
-        description={credential?.name}
-        onClose={() => setCredential(null)}
-        maxWidth="max-w-sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={copyCredential} className="flex-1"><Copy size={14} /> Salin</Button>
-            <Button onClick={() => setCredential(null)} className="flex-1">Selesai</Button>
-          </>
-        }
-      >
-        {credential && (
-          <div className="space-y-3">
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm space-y-1">
-              <p>Email: <b>{credential.email}</b></p>
-              <p>Password: <b className="font-mono">{credential.password}</b></p>
-            </div>
-            <p className="text-[11px] text-slate-500">Password hanya tampil sekali. Minta pemilik akun menggantinya setelah login.</p>
-          </div>
-        )}
-      </ModalShell>
+      <CredentialDialog credential={credential} onClose={() => setCredential(null)} />
     </div>
   );
 }

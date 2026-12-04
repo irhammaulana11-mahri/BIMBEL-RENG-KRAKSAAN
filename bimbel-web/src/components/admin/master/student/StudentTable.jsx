@@ -1,6 +1,7 @@
 import { Eye,Pencil,UserCheck,UserX, } from "lucide-react";
 import {useMemo} from "react";
 import { TableLoading,TableEmpty,TablePagination, } from "@/components/ui/table";
+import { relationshipLabel } from "@/utils/studentDetail";
 
 export default function StudentTable({
     students = [],
@@ -46,8 +47,8 @@ export default function StudentTable({
           <span className="font-bold text-gray-900 text-sm max-w-[180px] truncate" title={student.parent?.full_name || student.parent?.parent_name}>
             {student.parent?.full_name || student.parent?.parent_name || "-"}
           </span>
-          <span className="text-xs font-semibold text-blue-600 capitalize mt-0.5">
-            {student.parent?.relationship || "Wali Murid"}
+          <span className="text-xs font-semibold text-blue-600 mt-0.5">
+            {relationshipLabel(student.parent?.relationship)}
           </span>
         </div>
       </td>
@@ -131,8 +132,8 @@ export default function StudentTable({
           ) : students.length === 0 ? (
             
             <TableEmpty colSpan={8}
-              title="Belum ada data students"
-              description="Belum ada data students terdaftar."
+              title="Belum ada data murid"
+              description="Belum ada murid terdaftar."
             />
           ) : (
             <tbody className="divide-y divide-gray-50 text-base font-medium text-gray-700">
@@ -144,7 +145,7 @@ export default function StudentTable({
       </div>
   
       {pagination && (
-        <TablePagination pagination={pagination} onPageChange={onPageChange} label="data students"/>
+        <TablePagination pagination={pagination} onPageChange={onPageChange} label="data murid"/>
       )}
     </div>
   );

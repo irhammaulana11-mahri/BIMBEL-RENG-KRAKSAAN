@@ -805,3 +805,11 @@ span.flatpickr-weekday,
 .simplebar-scrollbar.simplebar-visible:before {
   @apply opacity-100;
 }
+
+/*
+ * Latar jendela/panel (fixed inset-0) yang berada di dalam wadah space-y-* ikut diberi
+ * margin bawah, sehingga menyisakan celah terang di dasar layar. Sengaja di luar @layer.
+ */
+.fixed.inset-0 {
+  margin: 0;
+}

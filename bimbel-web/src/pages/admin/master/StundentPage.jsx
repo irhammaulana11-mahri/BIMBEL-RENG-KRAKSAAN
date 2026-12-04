@@ -264,6 +264,8 @@ export default function StudentPage() {
       <StudentPreview 
           student={previewStudent} 
           onClose={() => setPreviewStudent(null)}
+          // Panel ditutup agar setelah disimpan tidak menampilkan data lama
+          onEdit={(student) => { setPreviewStudent(null); handleEdit(student); }}
           onChanged={loadData} />
     </div>
   );

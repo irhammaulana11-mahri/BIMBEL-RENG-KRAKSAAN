@@ -45,14 +45,25 @@ class MasterOverviewService {
             ->orderBy('day_of_week')->orderBy('start_time')
             ->get();
 
-        $attendance = StudentAttendance::where('student_id', $student->id)
-            ->whereHas('session', fn($q) => $q->where('status', 'COMPLETED'))
+        // Angka "bulan ini" mengikuti bulan kalender WIB, sama seperti rapor
+        [$year, $month] = array_map('intval', explode('-', LocalTime::today()));
+        [$monthStart, $monthEnd] = LocalTime::monthRangeUtc($year, $month);
+
+        $attendance = fn(bool $thisMonth) => StudentAttendance::where('student_id', $student->id)
+            ->whereHas('session', fn($q) => $q->where('status', 'COMPLETED')
+                ->when($thisMonth, fn($s) => $s->whereYear('session_date', $year)->whereMonth('session_date', $month)))
             ->selectRaw('attendance_status, count(*) as total')
             ->groupBy('attendance_status')
             ->pluck('total', 'attendance_status');
 
         $results = ExamResult::with('exam.subject')->where('student_id', $student->id)
             ->where('status', 'GRADED')->latest('submitted_at')->get();
+        // Nilai maksimal tiap ujian bisa berbeda; rata-rata dihitung dalam skala 100
+        $maxScore = fn(ExamResult $r) => (float) ($r->exam?->total_score ?: 100);
+        $average = fn(Collection $rows) => $rows->count()
+            ? round($rows->avg(fn(ExamResult $r) => (float) $r->score / $maxScore($r) * 100), 1)
+            : null;
+        $monthResults = $results->filter(fn($r) => $r->submitted_at?->between($monthStart, $monthEnd));
 
         $invoices = Invoice::where('student_id', $student->id)->where('status', '!=', 'CANCELLED');
 
@@ -92,18 +103,23 @@ class MasterOverviewService {
                 'tentors'      => $c->classSubjects->map(fn($cs) => $cs->tentor?->user?->name)->filter()->unique()->values(),
             ])->values(),
             'schedules'    => $this->presentSchedules($schedules),
-            'attendance'   => $this->attendanceSummary($attendance),
+            'attendance'   => $this->attendanceSummary($attendance(false))
+                + ['month' => $this->attendanceSummary($attendance(true))],
             'exams'        => [
                 'count'   => $results->count(),
-                'average' => $results->count() ? round($results->avg(fn($r) => (float) $r->score), 1) : null,
+                'average' => $average($results),
+                'month'   => ['count' => $monthResults->count(), 'average' => $average($monthResults)],
                 'recent'  => $results->take(5)->map(fn($r) => [
                     'title'        => $r->exam?->title,
                     'subject_name' => $r->exam?->subject?->name,
                     'score'        => (float) $r->score,
+                    'max_score'    => $maxScore($r),
                     'submitted_at' => LocalTime::format($r->submitted_at, 'Y-m-d'),
                 ])->values(),
             ],
             'billing'      => [
+                // Membedakan "belum pernah ditagih" dari "lunas"
+                'total_count' => (clone $invoices)->count(),
                 'open_count'  => (clone $invoices)->whereIn('status', ['UNPAID', 'PARTIAL'])->count(),
                 'outstanding' => (float) (clone $invoices)->sum('remaining_amount'),
             ],
@@ -409,6 +425,7 @@ class MasterOverviewService {
 
             return [
                 'id'           => $s->id,
+                'class_id'     => $s->class_id,
                 'day_name'     => self::DAYS[$s->day_of_week] ?? '-',
                 'start_time'   => substr($s->start_time, 0, 5),
                 'end_time'     => substr($s->end_time, 0, 5),

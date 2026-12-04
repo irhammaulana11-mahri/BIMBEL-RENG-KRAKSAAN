@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Save, UserPlus } from "lucide-react";
 
 import StudentForm from "../../../components/admin/master/student/StudentForm";
 import { useEducationLevels } from "../../../components/admin/master/student/StudentLevelFields";
@@ -79,6 +79,7 @@ export default function StudentCreatePage() {
       <Toast {...toast} onClose={hideToast} />
 
       <PageHeader
+        icon={UserPlus}
         title="Daftarkan Murid Baru"
         description="Pilih wali, lalu lengkapi biodata dan sekolah. Tanda * wajib diisi. NIS dibuat otomatis."
         actions={
