@@ -18,7 +18,7 @@ Environment yang diuji: komputer pengembangan (database uji); server diperiksa s
 | Authorization per role/ownership | PASS | `backend/reports/03`, `PortalOwnershipCoverageTest` | Di lingkungan uji |
 | Backup dan restore test | PASS | `backend/reports/08` | Restore di database uji; backup manual di server berhasil, restore di server belum diuji |
 | HTTPS dan konfigurasi production | PASS | Keluaran perintah server (pemilik) | CSP, blok `/storage/`, folder data, cron, `composer audit`, IP asli pengunjung |
-| Logging dan monitoring | NOT STARTED | | |
+| Logging dan monitoring | NOT STARTED | | Ditunda (pemilik, 2026-12-04): nanti ditangani AI agent pemantau server |
 | UAT admin | NOT STARTED | | |
 | UAT tentor | NOT STARTED | | |
 | UAT orang tua | NOT STARTED | | |

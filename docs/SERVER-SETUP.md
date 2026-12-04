@@ -339,14 +339,16 @@ menampilkan JSON, bukan HTML.
   Pesan `violates the following Content Security Policy` berarti ada sumber yang belum diizinkan.
 - Bila alamat API berubah, ganti `api-bimbel.bolinggo.org` di `img-src` dan `connect-src`. Sumber luar baru
   (font, peta, gambar, video tersemat) juga harus ditambahkan di sini.
-- Fitur Cloudflare yang menyisipkan script (Web Analytics, Rocket Loader) akan diblokir; biarkan nonaktif.
+- Fitur Cloudflare yang menyisipkan script akan diblokir kecuali sumbernya diizinkan. Hanya Web Analytics yang
+  diizinkan (lihat di bawah); biarkan Rocket Loader dan sejenisnya nonaktif.
 - Bila ada halaman yang rusak dan belum sempat diperbaiki, ganti nama header menjadi
   `Content-Security-Policy-Report-Only` (hanya melaporkan, tidak memblokir).
 
 **Analytics (Cloudflare Web Analytics, tanpa cookie):**
 
-1. Dashboard Cloudflare → **Analytics & Logs → Web Analytics → Add a site**, pilih `bimbel.bolinggo.org`, pakai pemasangan
-   otomatis (skrip disisipkan Cloudflare; tidak ada token di kode).
+1. Pemasangan otomatis pada zona `bolinggo.org` (menu **Web Analytics** di dashboard) sudah menyisipkan skrip di semua
+   subdomain, termasuk `bimbel.bolinggo.org`; tidak ada token di kode. Lihat datanya di situs `bolinggo.org` dengan
+   filter **Host**. Jangan menambah situs terpisah bertipe *JS Snippet installation*: tanpa skrip manual angkanya tetap 0.
 2. CSP harus memuat `https://static.cloudflareinsights.com` pada `script-src` (sudah ada di blok di atas). Pada server lama:
 
    ```bash
