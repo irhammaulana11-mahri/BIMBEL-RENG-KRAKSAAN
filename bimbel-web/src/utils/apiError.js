@@ -4,3 +4,10 @@ export const getApiErrorMessage = (error, fallback = "Terjadi kesalahan.") => {
   if (errors) return Object.values(errors)[0][0];
   return error?.response?.data?.message || fallback;
 };
+
+/** Galat validasi Laravel -> { isian: pesan pertama }. */
+export function toFieldErrors(error) {
+  const errors = error?.response?.data?.errors ?? {};
+
+  return Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, messages[0]]));
+}

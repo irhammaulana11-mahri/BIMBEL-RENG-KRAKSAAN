@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_TENTOR, buildTentorPayload, generatePassword, toFieldErrors } from "./tentor";
+import { EMPTY_TENTOR, buildTentorPayload, generatePassword } from "./tentor";
+import { toFieldErrors } from "./apiError";
 
 describe("EMPTY_TENTOR", () => {
   it("tidak mengisi diam-diam pilihan yang harus diputuskan admin", () => {

@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Student\FamilyAddressService;
 use App\Http\Requests\Admin\ParentRequest;
 use App\Http\Resources\Admin\ParentResource;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -70,8 +71,14 @@ class ParentController extends Controller {
     }
 
     public function update(ParentRequest $request,ParentModel $parent, FamilyAddressService $family) {
-        $parent->update($request->validated());
-        if ($parent->wasChanged(['address', 'latitude', 'longitude'])) $family->syncFromParent($parent);
+        $data = $request->validated();
+
+        DB::transaction(function () use ($parent, $family, $data) {
+            if (isset($data['phone'])) $parent->user?->update(['phone' => $data['phone']]);
+
+            $parent->update(Arr::except($data, 'phone'));
+            if ($parent->wasChanged(['address', 'latitude', 'longitude'])) $family->syncFromParent($parent);
+        });
 
         return new ParentResource(
             $parent->fresh()

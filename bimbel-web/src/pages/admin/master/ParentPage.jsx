@@ -1,5 +1,5 @@
 import { useEffect, useState,useMemo, useCallback } from "react";
-import { getApiErrorMessage } from "@/utils/apiError";
+import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
 import { Search, Users, UserCheck, ShieldAlert } from "lucide-react";
 import { getParents, updateParent, deleteParent } from "../../../services/admin/parentService";
 import ParentModal from "../../../components/admin/master/parent/ParentModal";
@@ -20,6 +20,7 @@ export default function ParentPage() {
   const [parents, setParents] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
   const [selectedParent, setSelectedParent] = useState(null);
   const [previewParent, setPreviewParent] = useState(null);
   const [filters, setFilters] = useState(DEFAULT_LEAD_FILTER);
@@ -109,6 +110,7 @@ export default function ParentPage() {
   
 
   const handleEdit = (item) => {
+    setFormErrors({});
     setSelectedParent(item);
     setModalOpen(true);
   };
@@ -121,12 +123,14 @@ export default function ParentPage() {
   const handleSubmit = async (form) => {
     try {
       setLoading(true);
-      if (selectedParent) await updateParent(selectedParent.id, form);
-        await loadData();
-        setModalOpen(false);
-        showSuccess("Berhasil Memperbarui Data Orang Tua / Wali");
-    } catch (_err) {
-      showError("Gagal Memperbarui Data Orang Tua / Wali");
+      setFormErrors({});
+      await updateParent(selectedParent.id, form);
+      setModalOpen(false);
+      showSuccess("Data orang tua / wali berhasil diperbarui.");
+      await loadData();
+    } catch (err) {
+      setFormErrors(toFieldErrors(err));
+      showError(getApiErrorMessage(err, "Gagal memperbarui data orang tua / wali."));
     } finally {
       setLoading(false);
     }
@@ -231,7 +235,7 @@ export default function ParentPage() {
           onEdit={handleEdit}
           onDelete={handleDelete}/>
 
-      <ParentModal open={modalOpen} onClose={() => setModalOpen(false)} data={selectedParent} onSubmit={handleSubmit} loading={loading} />
+      <ParentModal open={modalOpen} onClose={() => setModalOpen(false)} data={selectedParent} onSubmit={handleSubmit} loading={loading} errors={formErrors} />
       <ParentPreview parent={previewParent} onClose={() => setPreviewParent(null)} />
       </div>
   );

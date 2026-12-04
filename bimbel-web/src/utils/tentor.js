@@ -22,13 +22,6 @@ export function buildTentorPayload({ selectedSubjects, ...form }) {
   return payload;
 }
 
-/** Galat validasi Laravel -> { isian: pesan pertama }. */
-export function toFieldErrors(error) {
-  const errors = error?.response?.data?.errors ?? {};
-
-  return Object.fromEntries(Object.entries(errors).map(([field, messages]) => [field, messages[0]]));
-}
-
 // Tanpa i, l, o, O, I, 0, 1 agar mudah dibacakan ke tentor
 const PASSWORD_CHARS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
