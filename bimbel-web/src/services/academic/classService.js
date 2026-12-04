@@ -11,6 +11,7 @@ export const getClasses = async (params = {}) => {
     status_active: params.status_active || "",
     status: params.status || "",
     class_type: params.class_type || "",
+    progress: params.progress || "",
     education_level: params.education_level || "",
     page: params.page || 1,
     per_page: params.perPage || 10,
@@ -45,24 +46,6 @@ export const duplicateClass = (id) => {
 
 export const deleteClass = (id) => {
   return api.delete(`/admin/classes/${id}`);
-};
-
-export const syncClassStudents = (classId, studentIds) => {
-  return api.put(`/admin/classes/${classId}/students`, {
-    student_ids: studentIds,
-  });
-};
-
-export const updateClassSubjects = (classId, subjects) => {
-  return api.put(`/admin/classes/${classId}/subjects`, {
-    subjects: subjects,
-  });
-};
-
-export const updateClassTentors = (classId, assignments) => {
-  return api.put(`/admin/classes/${classId}/tentors`, {
-    assignments: assignments,
-  });
 };
 
 export const getSubjectsForClass = async (params = {}) => {

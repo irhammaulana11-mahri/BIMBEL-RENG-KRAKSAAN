@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Eye, Pencil, MoreVertical, Power, Copy, CheckCircle2, UserCheck, UserX, Laptop, Home, Building2,Users } from "lucide-react";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
-import { isFinishedClass } from "@/utils/classRoom";
+import { classStatusLabel, isFinishedClass } from "@/utils/classRoom";
 
 export default function ClassTable({ 
   classes = [], 
@@ -47,17 +47,18 @@ export default function ClassTable({
             <tr className="border-b border-gray-100 bg-gray-50/50 text-[11px] font-black uppercase tracking-wider text-gray-500">
               <th className="px-6 py-3.5 text-left">Kelas</th>
               <th className="px-6 py-3.5 text-left">Jenis</th>
-              <th className="px-6 py-3.5 text-left">Jenjang</th>
-              <th className="px-6 py-3.5 text-left">Kapasitas</th>
-              <th className="px-6 py-3.5 text-left">Progress</th>
-              <th className="px-4 py-3.5 text-center">Keaktifan</th>
+              <th className="px-6 py-3.5 text-left">Tingkat</th>
+              <th className="px-6 py-3.5 text-left">Paket</th>
+              <th className="px-6 py-3.5 text-left">Siswa</th>
+              <th className="px-6 py-3.5 text-left">Jadwal</th>
+              <th className="px-4 py-3.5 text-center">Status</th>
               <th className="px-6 py-3.5 text-center w-28">Aksi</th>
             </tr>
           </thead>
           {loading ? (
-            <TableLoading colSpan={7} message="Memuat data kelas..." />
+            <TableLoading colSpan={8} message="Memuat data kelas..." />
           ) : classes.length === 0 ? (
-            <TableEmpty colSpan={7} title="Belum ada data Kelas" description="Belum ada kelas terdaftar di sistem." />
+            <TableEmpty colSpan={8} title="Belum ada data Kelas" description="Belum ada kelas terdaftar di sistem." />
           ) : (
             <tbody className="divide-y divide-gray-100 text-sm font-medium text-gray-700">
               {classes.map((item, index) => {
@@ -76,31 +77,39 @@ export default function ClassTable({
                     <td className="px-6 py-3.5 whitespace-nowrap">{renderTypeBadge(item.class_type)}</td>
                     <td className="px-6 py-3.5 whitespace-nowrap">
                       <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-bold text-xs rounded-lg">
-                        {item.display_name || item.education_level || "SD"}
+                        {item.display_name || item.education_level || "-"}
                       </span>
+                    </td>
+                    <td className="px-6 py-3.5 text-sm text-gray-600 max-w-[180px] truncate" title={item.package_name || undefined}>
+                      {item.package_name || "-"}
                     </td>
                     <td className="px-6 py-3.5 whitespace-nowrap">
                       <div className="inline-flex items-center gap-1 font-mono text-xs font-bold text-gray-800 bg-gray-100 px-2.5 py-1 rounded-lg">
-                        <Users size={13} className="text-blue-600" /> {studentCount}/{item.max_students || 10}
+                        <Users size={13} className="text-blue-600" /> {studentCount}/{item.max_students ?? "-"}
                       </div>
                     </td>
-                    <td className="px-6 py-3.5 whitespace-nowrap">
-                      <span className="px-2.5 py-1 bg-amber-50 text-amber-700 font-mono font-bold text-xs rounded-lg border border-amber-200">
-                        {item.status || "ON_PROGRESS"}
-                      </span>
+                    <td className="px-6 py-3.5 whitespace-nowrap text-sm font-semibold">
+                      {item.schedules_count > 0
+                        ? <span className="text-gray-600">{item.schedules_count} jadwal</span>
+                        : <span className="text-amber-600">Belum dijadwalkan</span>}
                     </td>
                     <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${isActive ? "bg-green-50 text-green-700 border border-green-200" : "bg-red-50 text-red-700 border border-red-200"}`}>
-                        {isActive ? <UserCheck className="w-3.5 h-3.5" /> : <UserX className="w-3.5 h-3.5" />}
-                        {isActive ? "Aktif" : "Nonaktif"}
-                      </span>
+                      <div className="flex flex-col items-center gap-1">
+                        <span className={`px-2.5 py-0.5 rounded-lg text-xs font-bold border ${isFinishedClass(item) ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-amber-50 text-amber-700 border-amber-200"}`}>
+                          {classStatusLabel(item.status)}
+                        </span>
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-bold ${isActive ? "text-green-700" : "text-red-600"}`}>
+                          {isActive ? <UserCheck className="w-3 h-3" /> : <UserX className="w-3 h-3" />}
+                          {isActive ? "Aktif" : "Nonaktif"}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-6 py-3.5 text-center w-28 whitespace-nowrap relative">
                       <div className="flex justify-center gap-1 items-center">
-                        <button onClick={() => onPreview(item)} className="rounded-xl bg-blue-50 p-2 text-blue-600 hover:bg-blue-100 transition-colors cursor-pointer" title="Preview Detail">
+                        <button onClick={() => onPreview(item)} className="rounded-xl bg-blue-50 p-2 text-blue-600 hover:bg-blue-100 transition-colors cursor-pointer" title="Lihat detail">
                           <Eye size={16} />
                         </button>
-                        <button onClick={() => onEdit(item)} className="rounded-xl bg-amber-50 p-2 text-amber-600 hover:bg-amber-100 transition-colors cursor-pointer" title="Edit Kelas">
+                        <button onClick={() => onEdit(item)} className="rounded-xl bg-amber-50 p-2 text-amber-600 hover:bg-amber-100 transition-colors cursor-pointer" title="Ubah kelas">
                           <Pencil size={16} />
                         </button>
                         
@@ -121,19 +130,19 @@ export default function ClassTable({
                                 onClick={() => { onDuplicate(item); setActiveMenuId(null); }} 
                                 className="w-full text-left px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 rounded-xl flex items-center gap-2 cursor-pointer"
                               >
-                                <Copy size={14} /> Duplicate Class
+                                <Copy size={14} /> Duplikasi Kelas
                               </button>
                               <button 
                                 onClick={() => { onToggleStatus(item); setActiveMenuId(null); }} 
                                 className="w-full text-left px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 rounded-xl flex items-center gap-2 cursor-pointer"
                               >
-                                <Power size={14} /> {isActive ? "Non-Aktifkan" : "Aktifkan"}
+                                <Power size={14} /> {isActive ? "Nonaktifkan" : "Aktifkan"}
                               </button>
                               <button
                                 onClick={() => { onChangeProgressStatus(item, isFinishedClass(item) ? "ON_PROGRESS" : "SELESAI"); setActiveMenuId(null); }}
                                 className="w-full text-left px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 rounded-xl flex items-center gap-2 cursor-pointer"
                               >
-                                <CheckCircle2 size={14} /> {isFinishedClass(item) ? "Jalankan Lagi" : "Set Selesai"}
+                                <CheckCircle2 size={14} /> {isFinishedClass(item) ? "Jalankan Lagi" : "Tandai Selesai"}
                               </button>
                             </div>
                           )}
@@ -147,7 +156,7 @@ export default function ClassTable({
           )}
         </table>
       </div>
-      {pagination && <TablePagination pagination={pagination} onPageChange={onPageChange} label="data Kelas" />}
+      {pagination && <TablePagination pagination={pagination} onPageChange={onPageChange} label="data kelas" />}
     </div>
   );
 }

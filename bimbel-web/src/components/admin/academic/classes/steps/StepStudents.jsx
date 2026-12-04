@@ -1,179 +1,87 @@
-import { useState, useEffect, useMemo } from "react";
-import { Check, Search, Users } from "lucide-react";
-import MiniDataTable from "@/components/ui/minitable/MiniDataTable";
+import { useEffect, useState } from "react";
+import { Search } from "lucide-react";
 import { getStudentsForClass } from "@/services/academic/classService";
+import { getApiErrorMessage } from "@/utils/apiError";
+import { mergeById, studentLimit } from "@/utils/classRoom";
 
-export default function StepStudents({ formData, setFormData }) {
-  const [studentList, setStudentList] = useState([]);
-  const [loading, setLoading] = useState(false);
+export default function StepStudents({ form, set, errors, enrolled }) {
+  const [students, setStudents] = useState([]);
+  const [allGrades, setAllGrades] = useState(false);
   const [search, setSearch] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // 🟢 1. Fetch data siswa secara terfilter dari Service
+  const level = form.education_level_id;
+  const jenjang = form.education_level;
+
   useEffect(() => {
-    if (formData.education_level_id) {
-      setLoading(true);
-      getStudentsForClass({
-        education_level_id: formData.education_level_id,
-      })
-        .then((res) => {
-          setStudentList(res.data || []);
-        })
-        .catch((err) => console.error("Gagal memuat siswa:", err))
-        .finally(() => setLoading(false));
-    } else {
-      setStudentList([]);
-    }
-  }, [formData.education_level_id]);
+    if (!level) return;
+    setLoading(true);
+    setError("");
+    getStudentsForClass({ education_level_id: level, ...(allGrades ? { education_level: jenjang } : {}) })
+      .then((res) => setStudents(res.data || []))
+      .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat siswa.")))
+      .finally(() => setLoading(false));
+  }, [level, jenjang, allGrades]);
 
-  // Reset pagination saat kata kunci pencarian berubah
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search]);
+  if (!level) return <p className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed text-gray-400 text-sm">Pilih paket dan tingkat kelas dulu di langkah Info Kelas.</p>;
 
-  // 🟢 2. Client-side Search Filter (Fleksibel)
-  const filteredStudents = useMemo(() => {
-    if (!search.trim()) return studentList;
+  const selected = new Set(form.student_ids);
+  const limit = studentLimit(form);
+  const full = selected.size >= limit;
+  const term = search.trim().toLowerCase();
+  // Siswa kelas ini yang di luar daftar (tingkat lain / nonaktif) tetap tampil agar bisa dikeluarkan
+  const rows = mergeById(students, enrolled.filter((s) => selected.has(String(s.id))).map((s) => ({ ...s, school_name: s.school })))
+    .filter((s) => !term || [s.full_name, s.nis, s.school_name].some((v) => String(v ?? "").toLowerCase().includes(term)));
 
-    const q = search.toLowerCase().trim();
-    return studentList.filter((st) => {
-      const name = String(st.full_name || st.name || "").toLowerCase();
-      const nis = String(st.nis || "").toLowerCase();
-      const school = String(st.school_name || "").toLowerCase();
-
-      return name.includes(q) || nis.includes(q) || school.includes(q);
-    });
-  }, [studentList, search]);
-
-  // Slicing pagination
-  const totalItems = filteredStudents.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-  const currentData = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage;
-    return filteredStudents.slice(start, start + itemsPerPage);
-  }, [filteredStudents, currentPage, itemsPerPage]);
-
-  // 🟢 3. Toggle Pilih Siswa
-  const handleToggleStudent = (studentId) => {
-    const targetId = String(studentId);
-    setFormData((prev) => ({
-      ...prev,
-      student_ids: prev.student_ids.includes(targetId)
-        ? prev.student_ids.filter((id) => id !== targetId)
-        : [...prev.student_ids, targetId],
+  const toggle = (id) =>
+    set((prev) => ({
+      student_ids: prev.student_ids.includes(id) ? prev.student_ids.filter((x) => x !== id) : [...prev.student_ids, id],
     }));
-  };
-
-  // 🟢 4. Kolom MiniDataTable
-  const columns = [
-    {
-      header: "Siswa",
-      cellClassName: "min-w-[150px]",
-      render: (row) => (
-        <div>
-          <p className="font-bold text-xs text-gray-900 truncate max-w-[180px]" title={row.full_name || row.name}>
-            {row.full_name || row.name}
-          </p>
-          <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="text-[10px] font-mono font-bold text-blue-600">
-              {row.nis || "STD-"}
-            </span>
-            {row.school_name && row.school_name !== "-" && (
-              <span className="text-[10px] text-gray-400 truncate max-w-[120px]" title={row.school_name}>
-                • {row.school_name}
-              </span>
-            )}
-          </div>
-        </div>
-      ),
-    },
-    {
-      header: "Jenjang & Grade",
-      cellClassName: "whitespace-nowrap min-w-[130px]",
-      render: (row) => {
-        const levelName = row.education_level || formData?.education_level || "SD";
-        const gradeText = row.display_grade || row.grade;
-
-        return (
-          <div className="flex items-center gap-1.5">
-            <span className="px-2 py-0.5 bg-purple-50 text-purple-700 font-bold text-[10px] rounded border border-purple-100">
-              {levelName}
-            </span>
-            {gradeText && (
-              <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-mono font-bold text-[10px] rounded border border-slate-200">
-                {gradeText}
-              </span>
-            )}
-          </div>
-        );
-      },
-    },
-    {
-      header: "Pilih",
-      headerAlign: "center",
-      align: "center",
-      cellClassName: "whitespace-nowrap w-20",
-      render: (row) => {
-        const isSelected = formData.student_ids.includes(String(row.id));
-        return (
-          <button
-            type="button"
-            onClick={() => handleToggleStudent(row.id)}
-            className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer transition-all ${
-              isSelected
-                ? "bg-emerald-500 text-white shadow-2xs hover:bg-emerald-600"
-                : "bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-gray-600"
-            }`}
-          >
-            {isSelected ? <Check size={14} className="inline mx-auto" /> : "Pilih"}
-          </button>
-        );
-      },
-    },
-  ];
 
   return (
-    <div className="space-y-3.5 animate-in fade-in duration-200">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Users size={14} className="text-purple-600" /> Pilih Siswa Terikat (Opsional)
-          </h3>
-          <p className="text-[10px] text-gray-400 mt-0.5">
-            Menampilkan siswa untuk jenjang <strong className="text-gray-700">{formData.education_level || "SD"}</strong>.
-          </p>
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="relative flex-1">
+          <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+            placeholder="Cari nama, NIS, atau sekolah..."
+            className="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2 text-sm bg-white focus:outline-none focus:border-blue-500"
+          />
         </div>
-
-        <span className="text-xs font-mono font-bold text-purple-700 bg-purple-50 px-3 py-1 rounded-xl border border-purple-100">
-          Quota: {formData.student_ids.length} / {formData.max_students || 10} Siswa
+        <label className="flex items-center gap-2 text-xs font-semibold text-gray-600 cursor-pointer">
+          <input type="checkbox" checked={allGrades} onChange={(e) => setAllGrades(e.target.checked)} className="h-4 w-4 accent-blue-600" />
+          Semua tingkat {jenjang}
+        </label>
+        <span className={`text-xs font-bold px-3 py-1.5 rounded-xl border ${selected.size > limit ? "bg-rose-50 text-rose-700 border-rose-200" : "bg-blue-50 text-blue-700 border-blue-100"}`}>
+          Terpilih {selected.size}{Number.isFinite(limit) ? ` / ${limit}` : ""}
         </span>
       </div>
 
-      <div className="relative">
-        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          placeholder="Cari nama siswa, NIS, atau nama sekolah..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full border border-gray-200 rounded-2xl pl-9 pr-4 py-2 text-xs font-semibold text-gray-800 bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-        />
-      </div>
+      {(errors.student_ids || error) && <p className="text-xs font-semibold text-rose-600">{errors.student_ids || error}</p>}
 
-      <MiniDataTable
-        columns={columns}
-        data={currentData}
-        loading={loading}
-        emptyMessage={`Tidak ada data siswa terdaftar untuk jenjang ${formData?.education_level || "SD"}.`}
-        pagination={{
-          currentPage,
-          totalPages,
-          totalItems,
-          itemsPerPage,
-          onPageChange: (p) => setCurrentPage(p),
-        }}
-      />
+      <div className="max-h-[320px] overflow-y-auto rounded-2xl border border-gray-100 divide-y divide-gray-50">
+        {loading && <p className="text-center text-sm text-gray-400 py-4">Memuat siswa...</p>}
+        {!loading && rows.length === 0 && <p className="text-center text-sm text-gray-400 py-8">Tidak ada siswa yang cocok.</p>}
+        {rows.map((s) => {
+          const id = String(s.id);
+          const checked = selected.has(id);
+
+          return (
+            <label key={id} className={`flex items-center gap-3 px-3 py-2.5 ${!checked && full ? "opacity-50" : "cursor-pointer hover:bg-slate-50"}`}>
+              <input type="checkbox" checked={checked} disabled={!checked && full} onChange={() => toggle(id)} className="h-4 w-4 accent-blue-600" />
+              <span className="min-w-0">
+                <span className="block text-sm font-bold text-gray-900 truncate">{s.full_name}</span>
+                <span className="block text-[11px] text-gray-500 truncate">{[s.nis, s.display_grade || s.grade, s.school_name].filter((v) => v && v !== "-").join(" · ")}</span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
     </div>
   );
 }

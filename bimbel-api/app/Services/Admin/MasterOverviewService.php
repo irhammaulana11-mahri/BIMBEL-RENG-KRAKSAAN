@@ -250,8 +250,18 @@ class MasterOverviewService {
         $attendance = StudentAttendance::whereHas('session', fn($q) => $q->whereIn('schedule_id', $schedules->pluck('id'))->where('status', 'COMPLETED'))
             ->selectRaw('attendance_status, count(*) as total')->groupBy('attendance_status')->pluck('total', 'attendance_status');
 
+        $month = LocalTime::today();
+        $monthSessions = ScheduleSession::whereIn('schedule_id', $schedules->pluck('id'))
+            ->where('status', '!=', 'CANCELLED')
+            ->whereYear('session_date', substr($month, 0, 4))
+            ->whereMonth('session_date', substr($month, 5, 2));
+
         return [
             'class_type'   => $type,
+            'sessions_month' => [
+                'done'  => (clone $monthSessions)->where('status', 'COMPLETED')->count(),
+                'total' => $monthSessions->count(),
+            ],
             'level'        => $class->educationlevel?->display_name ?? $class->education_level,
             'package'      => $class->package ? ['name' => $class->package->package_name, 'price' => (float) $class->package->default_price] : null,
             'location'     => $location,

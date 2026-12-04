@@ -39,5 +39,4 @@ export const adminRoutes = [
   { path: "cashflow", element: lazyElement(() => import("../pages/admin/finance/OperationalExpensePage")) },
   { path: "students", children: [{ path: "new", element: lazyElement(() => import("../pages/admin/master/StudentCreatePage")) }] },
   { path: "tentors", children: [{ path: "new", element: lazyElement(() => import("../pages/admin/master/TentorCreatePage")) }] },
-  { path: "classes", children: [{ path: "new", element: lazyElement(() => import("../pages/admin/academic/ClassCreatePage")) }] },
 ];

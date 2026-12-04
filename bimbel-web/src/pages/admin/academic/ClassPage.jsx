@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Layers, Laptop, Home, Building2, Plus, Search } from "lucide-react";
+import { Layers, Laptop, Home, Building2, Plus, Search, School } from "lucide-react";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
@@ -12,25 +12,22 @@ import { useToast } from "../../../hooks/useToast";
 import useDebounce from "@/hooks/useDebounce";
 import { useConfirm } from "@/components/ui/confirmation";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { 
-  getClasses, updateClass, createClass, syncClassStudents, getClassSummary,
-  toggleClassStatus, updateClassProgressStatus, duplicateClass, updateClassSubjects,updateClassTentors
+import {
+  getClasses, getClass, updateClass, createClass, getClassSummary,
+  toggleClassStatus, updateClassProgressStatus, duplicateClass,
 } from "../../../services/academic/classService";
+import { getEducationLevels } from "../../../services/admin/educationLevelService";
 import { DEFAULT_CLASS_FILTER } from "../../../components/constants/class.constants";
-import ClassStudentModal from "../../../components/admin/academic/classes/ClassStudentModal";
-import ClassSubjectModal from "../../../components/admin/academic/classes/ClassSubjectModal";
-import ClassTentorModal from "../../../components/admin/academic/classes/ClassTentorModal";
+
+const FILTER_SELECT = "border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs cursor-pointer";
 
 export default function ClassPage() {
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(false);
   
   const [summary, setSummary] = useState({ total: 0, reguler: 0, private: 0, online: 0 });
-  const [modalOpen, setModalOpen] = useState(false);
-  const [studentModalOpen, setStudentModalOpen] = useState(false);
-  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
-  const [tentorModalOpen, setTentorModalOpen] = useState(false);
-  const [selectedClass, setSelectedClass] = useState(null);
+  const [formTarget, setFormTarget] = useState(null); // { classData, step } bila wizard terbuka
+  const [jenjangOptions, setJenjangOptions] = useState([]);
   const [previewClass, setPreviewClass] = useState(null);
   
   const { toast, showSuccess, showError, hideToast } = useToast();
@@ -46,10 +43,11 @@ export default function ClassPage() {
     keyword,
     status_active: filters.status,
     class_type: filters.class_type,
-    display_name: filters.display_name,
+    progress: filters.progress,
+    education_level: filters.education_level,
     page: pagination.page,
     perPage: pagination.perPage,
-  }), [keyword, filters.class_type, filters.display_name, filters.status, pagination.page, pagination.perPage]);
+  }), [keyword, filters.class_type, filters.progress, filters.education_level, filters.status, pagination.page, pagination.perPage]);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -76,7 +74,7 @@ export default function ClassPage() {
         perPage: meta.per_page,
       }));
     } catch (_err) {
-      showError("Gagal Memuat Data Classes.");
+      showError("Gagal memuat data kelas.");
     } finally {
       setLoading(false);
     }
@@ -85,6 +83,9 @@ export default function ClassPage() {
   useEffect(() => {
     loadData();
     loadSummary();
+    getEducationLevels({ perPage: 100 })
+      .then((res) => setJenjangOptions([...new Set((res.data?.data || []).map((l) => l.education_level).filter(Boolean))]))
+      .catch(console.error);
   }, []);
 
   useEffect(() => {
@@ -95,145 +96,85 @@ export default function ClassPage() {
     await Promise.all([loadData(), loadSummary()]);
   };
 
-  const handleSubmit = async (form) => {
-    try {
-      setLoading(true);
-      if (selectedClass) {
-        await updateClass(selectedClass.id, form);
-        showSuccess("Berhasil memperbarui data kelas.");
-      } else {
-        await createClass(form);
-        showSuccess("Berhasil membuat kelas baru.");
-      }
-      await handleRefreshAll();
-      setModalOpen(false);
-    } catch (err) {
-      showError(getApiErrorMessage(err, "Gagal menyimpan data kelas."));
-    } finally {
-      setLoading(false);
-    }
+  const setFilter = (values) => {
+    setFilters((prev) => ({ ...prev, ...values }));
+    setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
-  const handleToggleStatus = async (item) => {
+  // Panel detail yang sedang terbuka ikut diperbarui setelah kelasnya berubah
+  const refreshPreview = async (id) => {
+    if (!id || previewClass?.id !== id) return;
     try {
-      await toggleClassStatus(item.id);
-      showSuccess("Status keaktifan kelas berhasil diubah.");
-      await handleRefreshAll();
+      const response = await getClass(id);
+      setPreviewClass(response.data);
     } catch (_err) {
-      showError("Gagal mengubah status keaktifan kelas.");
+      setPreviewClass(null);
     }
   };
 
-  const handleDuplicate = async (item) => {
-    try {
-      await duplicateClass(item.id);
-      showSuccess(`Kelas "${item.name}" berhasil diduplikasi.`);
-      await handleRefreshAll();
-    } catch (_err) {
-      showError("Gagal menduplikasi kelas.");
-    }
+  const openForm = (classData = null, step = 1) => setFormTarget({ classData, step });
+
+  // Galat dilempar ke form agar pesannya muncul di isian
+  const handleSubmit = async (payload) => {
+    const id = formTarget.classData?.id;
+    if (id) await updateClass(id, payload);
+    else await createClass(payload);
+
+    showSuccess(id ? "Berhasil memperbarui data kelas." : "Berhasil membuat kelas baru.");
+    setFormTarget(null);
+    await Promise.all([handleRefreshAll(), refreshPreview(id)]);
   };
 
-  const handleChangeProgressStatus = async (item, status) => {
-    const finishing = status === "SELESAI";
-    const ok = await confirm.confirm({
-      title: finishing ? "Tandai Kelas Selesai" : "Jalankan Kelas Lagi",
-      message: finishing
-        ? `Kelas "${item.name}" tidak akan ditagih lagi, kecuali untuk bulan yang masih ada pertemuan selesainya. Lanjutkan?`
-        : `Kelas "${item.name}" akan berjalan dan ditagih lagi. Lanjutkan?`,
-      confirmText: finishing ? "Ya, Selesai" : "Ya, Jalankan",
-    });
-    if (!ok) return;
-
+  const confirmThen = async (options, action, success, failure) => {
+    if (!(await confirm.confirm(options))) return;
     try {
       confirm.setLoading(true);
-      await updateClassProgressStatus(item.id, status);
-      showSuccess(finishing ? "Kelas ditandai selesai." : "Kelas dijalankan lagi.");
+      await action();
+      showSuccess(success);
       await handleRefreshAll();
     } catch (err) {
-      showError(getApiErrorMessage(err, "Gagal mengubah status kelas."));
+      showError(getApiErrorMessage(err, failure));
     } finally {
       confirm.setLoading(false);
     }
   };
 
-  const handleSaveStudents = async (payload) => {
-    const classId = payload.class_id || payload.id;
-    const studentIds = payload.student_ids || payload;
-
-    try {
-      setLoading(true);
-      const res = await syncClassStudents(classId, studentIds);
-      const updatedClass = res.data?.data || res.data;
-
-      showSuccess("Daftar siswa kelas berhasil diperbarui.");
-      setStudentModalOpen(false);
-
-      // Refresh state lokal
-      if (updatedClass) {
-        setSelectedClass(updatedClass);
-        if (previewClass) setPreviewClass(updatedClass);
-      }
-
-      await handleRefreshAll();
-    } catch (err) {
-      showError(getApiErrorMessage(err, "Gagal memperbarui siswa kelas."));
-    } finally {
-      setLoading(false);
-    }
+  const handleToggleStatus = (item) => {
+    const active = item.is_active ?? true;
+    return confirmThen(
+      {
+        title: active ? "Nonaktifkan Kelas" : "Aktifkan Kelas",
+        message: active ? `Kelas "${item.name}" tidak akan ikut dibuatkan tagihan selama nonaktif. Lanjutkan?` : `Aktifkan kelas "${item.name}"?`,
+        confirmText: active ? "Ya, Nonaktifkan" : "Ya, Aktifkan",
+      },
+      () => toggleClassStatus(item.id),
+      "Status keaktifan kelas berhasil diubah.",
+      "Gagal mengubah status keaktifan kelas."
+    );
   };
 
+  const handleDuplicate = (item) =>
+    confirmThen(
+      { title: "Duplikasi Kelas", message: `Buat salinan "${item.name}" beserta mapel dan tentornya? Siswa tidak ikut disalin.`, confirmText: "Ya, Duplikasi" },
+      () => duplicateClass(item.id),
+      `Kelas "${item.name}" berhasil diduplikasi.`,
+      "Gagal menduplikasi kelas."
+    );
 
-  const handleSaveSubjects = async (payload) => {
-    const classId = payload.class_id || payload.id;
-    const subjects = payload.subjects || [];
-
-    try {
-      setLoading(true);
-      const res = await updateClassSubjects(classId, subjects);
-      const updatedClass = res.data?.data || res.data;
-
-      showSuccess("Daftar mata pelajaran kelas berhasil diperbarui.");
-      setSubjectModalOpen(false);
-
-      // Refresh state lokal
-      if (updatedClass) {
-        setSelectedClass(updatedClass);
-        if (previewClass) setPreviewClass(updatedClass);
-      }
-
-      await handleRefreshAll();
-    } catch (err) {
-      showError(getApiErrorMessage(err, "Gagal memperbarui mata pelajaran kelas."));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSaveTentors = async (payload) => {
-    const classId = payload.class_id || payload.id;
-    const assignments = payload.assignments || [];
-
-    try {
-      setLoading(true);
-      const res = await updateClassTentors(classId, assignments);
-      const updatedClass = res.data?.data || res.data;
-
-      showSuccess("Plotting tentor pengampu berhasil diperbarui.");
-      setTentorModalOpen(false);
-
-      // Refresh state lokal
-      if (updatedClass) {
-        setSelectedClass(updatedClass);
-        if (previewClass) setPreviewClass(updatedClass);
-      }
-
-      await handleRefreshAll();
-    } catch (err) {
-      showError(getApiErrorMessage(err, "Gagal memperbarui tentor pengampu kelas."));
-    } finally {
-      setLoading(false);
-    }
+  const handleChangeProgressStatus = (item, status) => {
+    const finishing = status === "SELESAI";
+    return confirmThen(
+      {
+        title: finishing ? "Tandai Kelas Selesai" : "Jalankan Kelas Lagi",
+        message: finishing
+          ? `Kelas "${item.name}" tidak akan ditagih lagi, kecuali untuk bulan yang masih ada pertemuan selesainya. Lanjutkan?`
+          : `Kelas "${item.name}" akan berjalan dan ditagih lagi. Lanjutkan?`,
+        confirmText: finishing ? "Ya, Selesai" : "Ya, Jalankan",
+      },
+      () => updateClassProgressStatus(item.id, status),
+      finishing ? "Kelas ditandai selesai." : "Kelas dijalankan lagi.",
+      "Gagal mengubah status kelas."
+    );
   };
 
   return (
@@ -241,11 +182,12 @@ export default function ClassPage() {
         <Toast {...toast} onClose={hideToast} />
 
         <PageHeader
+          icon={School}
           title="Manajemen Kelas"
-          description="Kelola rombel belajar, tipe kelas, penugasan tentor, dan geotagging absensi."
+          description="Kelola rombel belajar, mata pelajaran, tentor, dan siswa."
           action={
-            <Button onClick={() => { setSelectedClass(null); setModalOpen(true); }} className="self-start md:self-auto shrink-0">
-              <Plus size={16} /> Tambah Class Baru
+            <Button onClick={() => openForm()} className="self-start md:self-auto shrink-0">
+              <Plus size={16} /> Tambah Kelas Baru
             </Button>
           }
         />
@@ -261,15 +203,24 @@ export default function ClassPage() {
           <div className="flex flex-wrap items-center gap-2.5 flex-1">
             <div className="relative flex-1 min-w-[200px] max-w-md">
               <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="text" placeholder="Cari nama kelas..." value={filters.keyword || ""} onChange={(e) => setFilters({ ...filters, keyword: e.target.value })} className="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm font-medium text-slate-800 bg-white placeholder:text-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs" />
+              <input type="text" placeholder="Cari nama kelas..." value={filters.keyword || ""} onChange={(e) => setFilter({ keyword: e.target.value })} className="w-full border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm font-medium text-slate-800 bg-white placeholder:text-slate-400 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs" />
             </div>
 
             <div className="hidden sm:block h-6 w-px bg-slate-200 my-auto" />
-            <select value={filters.class_type || ""} onChange={(e) => setFilters({ ...filters, class_type: e.target.value })} className="border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 shadow-2xs cursor-pointer">
+            <select aria-label="Jenis kelas" value={filters.class_type || ""} onChange={(e) => setFilter({ class_type: e.target.value })} className={FILTER_SELECT}>
               <option value="">Semua Jenis</option>
               <option value="REGULER">Reguler</option>
               <option value="PRIVATE">Private</option>
               <option value="ONLINE">Online</option>
+            </select>
+            <select aria-label="Jenjang" value={filters.education_level || ""} onChange={(e) => setFilter({ education_level: e.target.value })} className={FILTER_SELECT}>
+              <option value="">Semua Jenjang</option>
+              {jenjangOptions.map((j) => <option key={j} value={j}>{j}</option>)}
+            </select>
+            <select aria-label="Progres kelas" value={filters.progress || ""} onChange={(e) => setFilter({ progress: e.target.value })} className={FILTER_SELECT}>
+              <option value="">Semua Progres</option>
+              <option value="running">Berjalan</option>
+              <option value="finished">Selesai</option>
             </select>
           </div>
 
@@ -284,62 +235,25 @@ export default function ClassPage() {
           pagination={pagination}
           onPageChange={(page, perPage) => setPagination((prev) => ({ ...prev, page, ...(perPage ? { perPage } : {}) }))}
           onPreview={(item) => setPreviewClass(item)}
-          onEdit={(item) => { setSelectedClass(item); setModalOpen(true); }}
+          onEdit={(item) => openForm(item)}
           onToggleStatus={handleToggleStatus}
           onDuplicate={handleDuplicate}
           onChangeProgressStatus={handleChangeProgressStatus}
-        />
-
-        <ClassWizardModal 
-          open={modalOpen} 
-          onClose={() => setModalOpen(false)} 
-          onSubmit={handleSubmit} 
-          loading={loading} 
-          initialData={selectedClass}
         />
 
         <ClassPreview
           open={!!previewClass}
           classData={previewClass}
           onClose={() => setPreviewClass(null)}
-          onEdit={(c) => { setSelectedClass(c); setModalOpen(true); }}
-          onManageStudents={(c) => {
-            setSelectedClass(c);
-            setStudentModalOpen(true);
-          }}
-          onManageSubjects={(c) => {
-            setSelectedClass(c);
-            setSubjectModalOpen(true);
-          }}
-          onManageTentors={(c) => {
-            setSelectedClass(c);
-            setTentorModalOpen(true);
-          }}
+          onEdit={openForm}
         />
 
-        <ClassSubjectModal
-          open={subjectModalOpen}
-          onClose={() => setSubjectModalOpen(false)}
-          classData={previewClass || selectedClass}
-          // onSave={handleSaveSubjects}
-          onSubmit={handleSaveSubjects}
-          loading={loading}
-        />
-
-        <ClassTentorModal
-          open={tentorModalOpen}
-          onClose={() => setTentorModalOpen(false)}
-          classData={selectedClass}
-          onSubmit={handleSaveTentors}
-          loading={loading}
-        />
-
-        <ClassStudentModal
-          open={studentModalOpen}
-          onClose={() => setStudentModalOpen(false)}
-          classData={selectedClass}
-          onSubmit={handleSaveStudents}
-          loading={loading}
+        <ClassWizardModal
+          open={!!formTarget}
+          classData={formTarget?.classData}
+          initialStep={formTarget?.step}
+          onClose={() => setFormTarget(null)}
+          onSubmit={handleSubmit}
         />
       </div>
   );

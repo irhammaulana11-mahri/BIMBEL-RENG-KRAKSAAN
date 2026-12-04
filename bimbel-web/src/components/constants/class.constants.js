@@ -2,8 +2,8 @@ export const DEFAULT_CLASS_FILTER = {
     keyword: "",
     status: "",
     class_type: "",
-    education_level:"",
-    // tentor:"",
+    education_level: "",
+    progress: "",
 };
 
 export const CLASS_STATUS_OPTIONS = [

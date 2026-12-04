@@ -1,26 +1,37 @@
 import { useEffect, useState } from "react";
 import {
-  X, User, BookOpen, Users, Edit3, UserPlus, Layers, School, Calendar, MapPin, Video, Home, Building2,
+  X, BookOpen, Users, Pencil, Layers, School, Calendar, MapPin, Video, Home, Building2, AlertTriangle,
 } from "lucide-react";
 import { getClassOverview } from "@/services/academic/classService";
 import { MapView } from "../../../ui/LocationPicker";
-import { ScheduleList, AttendanceBar } from "../../master/shared/OverviewBlocks";
+import { ScheduleList, AttendanceBar, StatTiles } from "../../master/shared/OverviewBlocks";
+import { getApiErrorMessage } from "@/utils/apiError";
+import { classStatusLabel, classWarnings } from "@/utils/classRoom";
 import { formatRupiah } from "@/utils/format";
 
-const STATUS_LABEL = { ON_PROGRESS: "Berjalan", COMPLETED: "Selesai", PLANNED: "Direncanakan", CANCELLED: "Dibatalkan" };
 const TYPE_ICON = { ONLINE: Video, PRIVATE: Home, REGULER: Building2 };
 
 /**
  * Drawer detail kelas. Data dari relasi kelas, mapel, tentor, siswa, jadwal & sesi (GET /admin/classes/{id}/overview).
+ * onEdit(kelas, langkah) membuka wizard pada langkah yang dituju.
  */
-export default function ClassPreview({ classData, open, onClose, onManageStudents, onManageSubjects, onManageTentors }) {
-  const [activeTab, setActiveTab] = useState("overview");
+export default function ClassPreview({ classData, open, onClose, onEdit }) {
+  const [activeTab, setActiveTab] = useState("overview"); // overview | subjects | students | schedules
   const [overview, setOverview] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    setOverview(null);
     setActiveTab("overview");
-    if (open && classData?.id) getClassOverview(classData.id).then(res => setOverview(res.data.data)).catch(console.error);
+    setOverview(null);
+  }, [classData?.id, open]);
+
+  // Bergantung pada objek kelas agar angka ikut segar setelah disimpan
+  useEffect(() => {
+    if (!open || !classData?.id) return;
+    setError("");
+    getClassOverview(classData.id)
+      .then((res) => setOverview(res.data.data))
+      .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat detail kelas.")));
   }, [open, classData]);
 
   if (!open || !classData) return null;
@@ -30,33 +41,58 @@ export default function ClassPreview({ classData, open, onClose, onManageStudent
   const type = o?.class_type || classData.class_type || "REGULER";
   const TypeIcon = TYPE_ICON[type] || Building2;
   const subjects = o?.subjects || [];
-  const tentors = subjects.filter((s) => s.tentor_name);
   const students = o?.students || [];
-  const loading = <p className="text-center text-sm text-gray-400 py-8">Memuat data kelas...</p>;
+  const warnings = o ? classWarnings(o) : [];
+  const loading = error ? null : <p className="text-center text-sm text-gray-400 py-8">Memuat data kelas...</p>;
 
   return (
     <>
       <div onClick={onClose} className="fixed inset-0 z-40 bg-black/40 backdrop-blur-2xs animate-in fade-in duration-200" />
 
-      <div className="fixed right-0 top-0 bottom-0 z-50 w-full sm:w-[540px] bg-white shadow-2xl overflow-y-auto flex flex-col border-l border-gray-100 animate-in slide-in-from-right duration-300">
-        <div className="p-6 border-b border-gray-100 bg-gradient-to-br from-indigo-50 to-blue-50/60 relative shrink-0">
-          <button onClick={onClose} className="absolute right-5 top-5 p-2 text-gray-400 hover:text-gray-700 hover:bg-white/70 rounded-xl"><X size={20} /></button>
-          <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider bg-white/80 px-2.5 py-1 rounded-md inline-flex items-center gap-1">
-            <TypeIcon size={12} /> Kelas {type}
-          </span>
+      <div className="fixed right-0 top-0 bottom-0 z-50 w-full sm:w-[540px] bg-white shadow-2xl flex flex-col border-l border-gray-100 animate-in slide-in-from-right duration-300">
+        <div className="p-6 border-b border-gray-100 bg-gradient-to-br from-indigo-50 to-blue-50/60 shrink-0">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[10px] font-bold text-indigo-700 uppercase tracking-wider bg-white/80 px-2.5 py-1 rounded-md inline-flex items-center gap-1">
+              <TypeIcon size={12} /> Kelas {type}
+            </span>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => onEdit(classData, 1)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-700 bg-white hover:bg-amber-50 rounded-xl border border-amber-200">
+                <Pencil size={14} /> Ubah
+              </button>
+              <button type="button" onClick={onClose} aria-label="Tutup detail" className="p-2 text-gray-400 hover:text-gray-700 hover:bg-white/70 rounded-xl"><X size={20} /></button>
+            </div>
+          </div>
           <h2 className="text-2xl font-black text-gray-950 tracking-tight mt-1.5">{classData.name}</h2>
           {classData.description && <p className="text-xs text-gray-500">{classData.description}</p>}
           <div className="flex flex-wrap items-center gap-2 mt-2">
+            <span className="text-xs font-mono font-bold text-blue-600">{classData.code}</span>
             <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">{o?.level || classData.education_level || "-"}</span>
             <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}>{isActive ? "Aktif" : "Nonaktif"}</span>
-            <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">{STATUS_LABEL[classData.status] || classData.status || "Berjalan"}</span>
+            <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">{classStatusLabel(classData.status)}</span>
           </div>
         </div>
 
-        <div className="border-b border-gray-100 px-5 pt-2 flex items-center gap-1 bg-white shrink-0 overflow-x-auto">
+        {o && (
+          <div className="px-6 pt-4 space-y-2 shrink-0">
+            <StatTiles items={[
+              { label: "Siswa", value: `${o.capacity.students}/${o.capacity.max ?? "-"}`, tone: "blue" },
+              { label: "Mapel Bertentor", value: `${subjects.filter((s) => s.tentor_name).length}/${subjects.length}`, tone: "purple" },
+              { label: "Sesi Bulan Ini", value: `${o.sessions_month.done}/${o.sessions_month.total}`, hint: "selesai / terjadwal", tone: "emerald" },
+            ]} />
+            {warnings.length > 0 && (
+              <ul className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 space-y-0.5">
+                {warnings.map((w) => (
+                  <li key={w} className="flex items-center gap-1.5 text-xs font-semibold text-amber-800"><AlertTriangle size={13} className="shrink-0" /> {w}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {error && <p className="px-6 pt-4 text-sm font-semibold text-rose-600 shrink-0">{error}</p>}
+
+        <div className="border-b border-gray-100 px-5 pt-3 flex items-center gap-1 bg-white shrink-0 overflow-x-auto">
           <TabBtn active={activeTab === "overview"} onClick={() => setActiveTab("overview")} icon={<Layers size={14} />} label="Ringkasan" />
-          <TabBtn active={activeTab === "subjects"} onClick={() => setActiveTab("subjects")} icon={<BookOpen size={14} />} label="Mapel" count={subjects.length} />
-          <TabBtn active={activeTab === "tentors"} onClick={() => setActiveTab("tentors")} icon={<User size={14} />} label="Tentor" count={tentors.length} />
+          <TabBtn active={activeTab === "subjects"} onClick={() => setActiveTab("subjects")} icon={<BookOpen size={14} />} label="Mapel & Tentor" count={subjects.length} />
           <TabBtn active={activeTab === "students"} onClick={() => setActiveTab("students")} icon={<Users size={14} />} label="Siswa" count={students.length} />
           <TabBtn active={activeTab === "schedules"} onClick={() => setActiveTab("schedules")} icon={<Calendar size={14} />} label="Jadwal" count={o?.schedules.length} />
         </div>
@@ -66,7 +102,6 @@ export default function ClassPreview({ classData, open, onClose, onManageStudent
             <div className="space-y-4">
               <div className="space-y-3 bg-slate-50/70 p-4 rounded-2xl border border-slate-100 text-sm">
                 <InfoRow label="Paket" value={o.package ? `${o.package.name} • ${formatRupiah(o.package.price)} / bulan` : "Tanpa paket"} />
-                <InfoRow label="Kapasitas" value={`${o.capacity.students} / ${o.capacity.max ?? "-"} siswa`} />
                 <InfoRow label="Target Pertemuan" value={`${o.meeting_per_month || 0} sesi / bulan • ${o.duration_minutes || 0} menit per sesi`} />
                 <InfoRow label="Dibuat" value={o.created_at} />
               </div>
@@ -80,7 +115,7 @@ export default function ClassPreview({ classData, open, onClose, onManageStudent
                     : type === "ONLINE" ? "Kelas online: tentor & siswa dapat belajar dari mana saja, tanpa absen GPS."
                     : "Kelas reguler: belajar di gedung bimbel yang ditentukan."}
                 </p>
-                {type !== "ONLINE" && <MapView latitude={o.location.latitude} longitude={o.location.longitude} radius={100} height={160} />}
+                {type !== "ONLINE" && <MapView key={`${o.location.latitude},${o.location.longitude}`} latitude={o.location.latitude} longitude={o.location.longitude} radius={100} height={160} />}
               </div>
 
               <div className="space-y-2">
@@ -94,7 +129,7 @@ export default function ClassPreview({ classData, open, onClose, onManageStudent
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b pb-2">
                 <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider">Mapel & Progres Pertemuan</h3>
-                <button onClick={() => onManageSubjects(classData)} className="text-xs font-bold text-amber-600 hover:underline flex items-center gap-1"><Edit3 size={14} /> Kelola Mapel</button>
+                <button type="button" onClick={() => onEdit(classData, 2)} className="text-xs font-bold text-amber-600 hover:underline flex items-center gap-1"><Pencil size={14} /> Atur Mapel & Tentor</button>
               </div>
               {subjects.length === 0 ? <Empty text="Belum ada mata pelajaran." /> : subjects.map((cs, i) => {
                 const target = cs.scheduled || cs.meeting_target || 0;
@@ -107,7 +142,7 @@ export default function ClassPreview({ classData, open, onClose, onManageStudent
                     </div>
                     <div className="h-2 rounded-full bg-gray-200 overflow-hidden"><div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
                     <div className="flex items-center justify-between text-xs text-gray-600">
-                      <span>Tentor: <b className="text-gray-800">{cs.tentor_name || "Belum ditentukan"}</b></span>
+                      <span>Tentor: <b className={cs.tentor_name ? "text-gray-800" : "text-amber-700"}>{cs.tentor_name || "Belum ditentukan"}</b>{cs.specialization ? ` (${cs.specialization})` : ""}</span>
                       <span className="text-gray-400">{cs.scheduled ? `${cs.scheduled} sesi terjadwal` : `target ${cs.meeting_target || 0} / bulan, belum dijadwalkan`}</span>
                     </div>
                   </div>
@@ -116,30 +151,11 @@ export default function ClassPreview({ classData, open, onClose, onManageStudent
             </div>
           ))}
 
-          {activeTab === "tentors" && (!o ? loading : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between border-b pb-2">
-                <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider">Tentor Pengampu ({tentors.length})</h3>
-                <button onClick={() => onManageTentors(classData)} className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"><UserPlus size={14} /> Kelola Tentor</button>
-              </div>
-              {tentors.length === 0 ? <Empty text="Belum ada tentor untuk kelas ini." /> : tentors.map((cs, i) => (
-                <div key={i} className="p-4 bg-white border border-gray-100 rounded-2xl shadow-2xs flex items-start justify-between">
-                  <div>
-                    <p className="font-bold text-sm text-gray-950">{cs.tentor_name}</p>
-                    <p className="text-xs text-purple-700 font-semibold mt-0.5 flex items-center gap-1"><BookOpen size={12} /> Mengampu: {cs.subject_name}</p>
-                    <p className="text-[11px] text-gray-500 mt-0.5">Spesialisasi: {cs.specialization || "-"}</p>
-                  </div>
-                  <span className="text-[11px] font-bold text-gray-700">{cs.done} sesi selesai</span>
-                </div>
-              ))}
-            </div>
-          ))}
-
           {activeTab === "students" && (!o ? loading : (
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b pb-2">
                 <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider">Siswa ({students.length}/{o.capacity.max ?? "-"})</h3>
-                <button onClick={() => onManageStudents(classData)} className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"><UserPlus size={14} /> Kelola Siswa</button>
+                <button type="button" onClick={() => onEdit(classData, 4)} className="text-xs font-bold text-blue-600 hover:underline flex items-center gap-1"><Pencil size={14} /> Atur Siswa</button>
               </div>
               {students.length === 0 ? <Empty text="Belum ada siswa terdaftar." /> : students.map((st) => (
                 <div key={st.id} className="p-3.5 bg-white border border-gray-100 rounded-2xl shadow-2xs flex items-center justify-between">

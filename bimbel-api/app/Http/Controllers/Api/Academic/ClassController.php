@@ -58,6 +58,14 @@ class ClassController extends Controller
             $query->where('status', $request->status);
         }
 
+        // Berjalan = belum berstatus akhir (termasuk status kosong)
+        if (in_array($request->progress, ['running', 'finished'], true)) {
+            $finished = ClassRoom::FINISHED_STATUSES;
+            $request->progress === 'finished'
+                ? $query->whereIn('status', $finished)
+                : $query->where(fn(Builder $q) => $q->whereNull('status')->orWhereNotIn('status', $finished));
+        }
+
         if ($request->filled('class_type')) {
             $query->where('class_type', 'ILIKE', $request->class_type);
         }
