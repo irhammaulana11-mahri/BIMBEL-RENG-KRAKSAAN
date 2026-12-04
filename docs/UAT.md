@@ -47,7 +47,7 @@ Tahap mengikuti jalannya operasional: tahap 4 pada penagihan pertama, tahap 5 pa
 | ID | Di | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
 | UM-01 | W | Buka beranda di HP dan komputer | Tampil rapi, tombol "Daftar Sekarang" terlihat tanpa menggulir | |
-| UM-02 | W A | Login tiap peran dengan password benar, lalu logout | Masuk ke portal sesuai peran; setelah logout halaman portal tidak bisa dibuka | |
+| UM-02 | W A | Login tiap peran dengan password benar, lalu logout | Masuk ke portal sesuai peran; setelah logout halaman portal tidak bisa dibuka | OK (4 Des 2026; lihat catatan) |
 | UM-03 | W A | Login 6 kali dengan password salah | Setelah 5 kali gagal ditolak sementara; bisa lagi sekitar 1 menit kemudian | |
 | UM-04 | W | Isi formulir pendaftaran calon siswa di `/register` | Terkirim; muncul di menu **Calon Siswa** admin | |
 | UM-05 | W | Buka daftar dan detail artikel serta kegiatan, `/privasi`, dan alamat yang tidak ada | Isi tampil dengan gambar; alamat salah menampilkan halaman 404 | |
@@ -55,6 +55,10 @@ Tahap mengikuti jalannya operasional: tahap 4 pada penagihan pertama, tahap 5 pa
 | UM-07 | W A | Ganti password sendiri, logout, login lagi | Password lama ditolak, yang baru diterima | |
 | UM-08 | W A | Biarkan login lebih dari 12 jam, lalu buka halaman | Diminta login ulang | |
 | UM-09 | A | Matikan internet, buka beberapa halaman, nyalakan lagi | Ada pesan gagal yang jelas, tidak keluar paksa; setelah tersambung data tampil | |
+
+Catatan UM-02 (dilaporkan pemilik): login empat peran di Android dan pengalihan setelah logout di web berhasil.
+Logout lalu tombol kembali di Android diuji dengan admin pada APK 0.2.1+3: tetap di halaman login. Pada 0.2.0+2
+sempat dilaporkan portal muncul lagi; tidak bisa direproduksi, penyebabnya belum diketahui.
 
 ## Admin
 
