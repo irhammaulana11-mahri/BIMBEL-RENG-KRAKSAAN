@@ -302,7 +302,7 @@ class MasterOverviewService {
 
         $sessions = ScheduleSession::whereIn('schedule_id', $schedules->pluck('id'))->where('status', '!=', 'CANCELLED');
         $monthStart = substr(LocalTime::today(), 0, 7) . '-01';
-        $checkins = DB::table('academic.tentor_attendances')->where('target_label', $location->location_name)->whereNotNull('checkin_latitude');
+        $checkins = DB::table('academic.tentor_attendances')->where('target_location_id', $location->id)->whereNotNull('checkin_latitude');
 
         return [
             'classes'    => $classes->map(fn($c) => [

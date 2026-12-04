@@ -155,6 +155,7 @@ class AttendanceService {
                 'attendance_status'      => 'HADIR',
                 'checked_in_at'          => $now,
                 'late_minutes'           => $this->calculateLateMinutes($session, $now),
+                'target_location_id'     => $target['location_id'],
                 'target_label'           => $target['label'],
                 'target_latitude'        => $target['latitude'],
                 'target_longitude'       => $target['longitude'],

@@ -26,7 +26,7 @@ class AttendanceLocationService {
     ];
 
     /**
-     * @return array{type: string, label: string, address: ?string, latitude: ?float, longitude: ?float, radius_meter: ?int, requires_gps: bool}
+     * @return array{type: string, label: string, address: ?string, latitude: ?float, longitude: ?float, radius_meter: ?int, requires_gps: bool, location_id: ?string}
      */
     public function resolveTarget(ScheduleSession $session): array {
         $session->loadMissing(self::RELATIONS);
@@ -57,11 +57,12 @@ class AttendanceLocationService {
         $location = $session->location ?? $session->schedule?->location ?? $classroom?->location;
         if ($location && $location->latitude !== null && $location->longitude !== null) {
             return $this->target('BIMBEL', $location->location_name, $location->address,
-                $location->latitude, $location->longitude, $location->radius_meter ?: self::DEFAULT_RADIUS_METER);
+                $location->latitude, $location->longitude, $location->radius_meter ?: self::DEFAULT_RADIUS_METER,
+                locationId: $location->id);
         }
 
         return $this->target('BIMBEL', $location ? "{$location->location_name} (titik belum diatur)" : 'Lokasi belum diatur',
-            $location?->address, null, null, null);
+            $location?->address, null, null, null, locationId: $location?->id);
     }
 
     /**
@@ -142,7 +143,7 @@ class AttendanceLocationService {
         ];
     }
 
-    private function target(string $type, string $label, ?string $address, ?float $lat, ?float $lng, ?int $radius, bool $requiresGps = true): array {
+    private function target(string $type, string $label, ?string $address, ?float $lat, ?float $lng, ?int $radius, bool $requiresGps = true, ?string $locationId = null): array {
         return [
             'type'         => $type,
             'label'        => $label,
@@ -151,6 +152,7 @@ class AttendanceLocationService {
             'longitude'    => $lng,
             'radius_meter' => $lat !== null ? $radius : null,
             'requires_gps' => $requiresGps,
+            'location_id'  => $locationId,
         ];
     }
 }
