@@ -1,32 +1,10 @@
 import { useState, useEffect } from "react";
-import { Lock, Save, Calendar as CalendarIcon } from "lucide-react";
+import { Lock, Save } from "lucide-react";
+import DateField from "../../../ui/DateField";
 
-/**
- * Custom Input Date Picker agar Tampilan & Format tanggal (DD/MM/YYYY)
- * rapi, modern, dan konsisten di semua browser/OS.
- */
-function DatePickerInput({ label, value, onChange, placeholder = "DD/MM/YYYY" }) {
-  return (
-    <div>
-      <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">
-        {label}
-      </label>
-      <div className="relative flex items-center">
-        <input
-          type="date"
-          value={value || ""}
-          onChange={onChange}
-          className="w-full rounded-xl border border-gray-200 pl-3.5 pr-10 py-2 text-xs font-semibold text-gray-800 bg-white focus:outline-none focus:border-blue-500 cursor-pointer transition-colors shadow-2xs"
-          placeholder={placeholder}
-        />
-        <CalendarIcon
-          size={15}
-          className="absolute right-3 text-gray-400 pointer-events-none"
-        />
-      </div>
-    </div>
-  );
-}
+const FIELD_LABEL = "text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1";
+const DATE_INPUT =
+  "w-full min-w-0 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold text-gray-800 bg-white focus:outline-none focus:border-blue-500 shadow-2xs";
 
 export default function TentorEditForm({ tentor, onSave, onCancel, loading }) {
   const [formData, setFormData] = useState({
@@ -122,16 +100,23 @@ export default function TentorEditForm({ tentor, onSave, onCancel, loading }) {
           />
         </div>
 
-        {/* NIK */}
+        {/* NIK: aturan sama dengan form tambah tentor */}
         <div>
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">NIK</label>
+          <label htmlFor="edit-nik" className={FIELD_LABEL}>NIK *</label>
           <input
+            id="edit-nik"
             type="text"
+            required
+            inputMode="numeric"
+            pattern="\d{16}"
+            maxLength={16}
+            title="NIK harus 16 angka"
             value={formData.nik}
-            onChange={(e) => setFormData({ ...formData, nik: e.target.value })}
+            onChange={(e) => setFormData({ ...formData, nik: e.target.value.replace(/\D/g, "") })}
             className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-mono font-bold bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-            placeholder="3512..."
+            placeholder="3513..."
           />
+          <p className="mt-1 text-[11px] text-gray-400">16 angka sesuai KTP</p>
         </div>
 
         {/* Jenis Kelamin */}
@@ -147,19 +132,32 @@ export default function TentorEditForm({ tentor, onSave, onCancel, loading }) {
           </select>
         </div>
 
-        {/* 🟢 TANGGAL LAHIR (MENGGUNAKAN KOMPONEN DATEPICKER) */}
-        <DatePickerInput
-          label="Tanggal Lahir"
-          value={formData.birth_date}
-          onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
-        />
+        {/* Tanggal Lahir */}
+        <div>
+          <label htmlFor="edit-birth_date" className={FIELD_LABEL}>Tanggal Lahir</label>
+          <DateField
+            id="edit-birth_date"
+            required
+            value={formData.birth_date}
+            onChange={(birth_date) => setFormData((prev) => ({ ...prev, birth_date }))}
+            minDate={new Date(1940, 0, 1)}
+            maxDate={new Date()}
+            className={DATE_INPUT}
+          />
+        </div>
 
-        {/* 🟢 TANGGAL BERGABUNG (MENGGUNAKAN KOMPONEN DATEPICKER) */}
-        <DatePickerInput
-          label="Tgl Bergabung"
-          value={formData.joining_date}
-          onChange={(e) => setFormData({ ...formData, joining_date: e.target.value })}
-        />
+        {/* Tanggal Bergabung: boleh tanggal mendatang */}
+        <div>
+          <label htmlFor="edit-joining_date" className={FIELD_LABEL}>Tgl Bergabung</label>
+          <DateField
+            id="edit-joining_date"
+            value={formData.joining_date}
+            onChange={(joining_date) => setFormData((prev) => ({ ...prev, joining_date }))}
+            minDate={new Date(2000, 0, 1)}
+            maxDate={new Date(new Date().getFullYear() + 1, 11, 31)}
+            className={DATE_INPUT}
+          />
+        </div>
 
         {/* Pendidikan */}
         <div>

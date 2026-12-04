@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSubjectTree, filterSubjects, openedBySubjectFilter, treeKeys } from "./subject";
+import { buildSubjectTree, filterSubjects, groupByLevel, openedBySubjectFilter, treeKeys } from "./subject";
 
 const level = (id, education_level, grade_level, sort_order) => ({
   id, education_level, grade_level, sort_order, display_name: `${education_level} Kelas ${grade_level}`,
@@ -73,5 +73,14 @@ describe("openedBySubjectFilter", () => {
 
     expect([...opened]).toEqual(treeKeys(buildSubjectTree(subjects, levels, { ...none, keyword: "mtk" })));
     expect(opened.size).toBe(2);
+  });
+});
+
+describe("groupByLevel", () => {
+  it("mengelompokkan per tingkat, berurutan, tanpa tingkat kosong", () => {
+    const groups = groupByLevel(subjects);
+
+    expect(groups.map((g) => g.label)).toEqual(["SD Kelas 2", "SD Kelas 5", "SMP Kelas 7"]);
+    expect(ids(groups[1].items)).toEqual(["b"]);
   });
 });

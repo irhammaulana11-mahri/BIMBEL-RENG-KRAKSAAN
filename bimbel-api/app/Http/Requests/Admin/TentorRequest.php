@@ -85,4 +85,17 @@ class TentorRequest extends FormRequest {
 
         return $rules;
     }
+
+    // Ditampilkan di bawah isian yang salah pada form web
+    public function messages(): array {
+        return [
+            'required'        => 'Wajib diisi.',
+            'email.email'     => 'Format email tidak valid.',
+            'email.unique'    => 'Email sudah dipakai akun lain.',
+            'phone.unique'    => 'Nomor HP sudah dipakai akun lain.',
+            'nik.unique'      => 'NIK sudah terdaftar.',
+            'password.min'    => 'Password minimal 6 karakter.',
+            'birth_date.date' => 'Tanggal lahir tidak valid.',
+        ];
+    }
 }

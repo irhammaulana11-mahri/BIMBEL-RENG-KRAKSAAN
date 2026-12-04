@@ -66,3 +66,6 @@ export function openedBySubjectFilter(subjects, levels, filters) {
 
   return new Set(treeKeys(buildSubjectTree(subjects, levels, filters)));
 }
+
+/** Daftar datar per tingkat (untuk pemilih mapel), tanpa tingkat kosong. */
+export const groupByLevel = (subjects) => buildSubjectTree(subjects, []).flatMap((node) => node.children);
