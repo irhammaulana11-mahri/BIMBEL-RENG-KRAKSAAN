@@ -75,6 +75,7 @@ export default function StepPackage({
           <input
             type="text"
             required
+            maxLength={20}
             value={formData.code}
             onChange={(e) => setFormData({ ...formData, code: e.target.value })}
             className="w-full mt-1 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-blue-600 bg-white focus:outline-none focus:border-blue-500"
@@ -88,6 +89,7 @@ export default function StepPackage({
           <input
             type="text"
             required
+            maxLength={100}
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             placeholder="Contoh: REG SD 1A Unggulan"

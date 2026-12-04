@@ -106,6 +106,9 @@ class InvoiceService {
 
         $rows = collect();
         foreach ($classes as $class) {
+            // Kelas selesai: hanya bulan yang masih punya pertemuan selesai (bulan terakhirnya)
+            if (in_array($class->status, ClassRoom::FINISHED_STATUSES, true) && !$sessions->has($class->id)) continue;
+
             foreach ($class->students as $student) {
                 $result = $this->engine->billingItems($class, $student->id, $sessions->get($class->id, collect()), $year, $month);
                 $rows->push([

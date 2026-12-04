@@ -83,7 +83,6 @@ export default function ClassSubjectModal({ open, onClose, classData, onSuccess,
       } else if (onSuccess) {
         await onSuccess();
       }
-      onClose();
     } catch (err) {
       console.error("Gagal memperbarui mata pelajaran kelas:", err);
     } finally {

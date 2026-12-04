@@ -56,7 +56,6 @@ export default function ClassTentorModal({ open, onClose, classData, onSubmit })
                 assignments: assignments,
             });
         }
-        onClose();
     } catch (err) {
         console.error("Gagal menyimpan tentor:", err);
     } finally {

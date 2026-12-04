@@ -53,7 +53,6 @@ export default function ClassStudentModal({ open, onClose, classData, onSubmit }
       if (onSubmit) {
         await onSubmit({ class_id: classData.id, student_ids: selectedStudentIds });
       }
-      onClose();
     } catch (err) {
       console.error(err);
     } finally {

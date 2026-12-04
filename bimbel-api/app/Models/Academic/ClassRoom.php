@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 
 class ClassRoom extends Model {
     use HasUuids;
+    // Status kelas yang sudah berakhir: tidak ditagih lagi kecuali bulan yang masih ada pertemuannya
+    public const FINISHED_STATUSES = ['SELESAI', 'COMPLETED', 'ARCHIVED'];
+
     protected $table = 'academic.classes';
     public $incrementing = false;
     protected $keyType = 'string';

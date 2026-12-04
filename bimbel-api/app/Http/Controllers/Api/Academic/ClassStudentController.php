@@ -8,6 +8,7 @@ use App\Models\Academic\ClassRoom;
 use App\Http\Requests\Academic\ClassStudentRequest;
 use App\Http\Resources\Academic\ClassResource;
 use App\Http\Resources\Academic\ClassStudentResource;
+use App\Services\Academic\ClassRules;
 use Illuminate\Http\Request;
 
 
@@ -57,31 +58,20 @@ class ClassStudentController extends Controller {
     public function assign(ClassStudentRequest $request,ClassRoom $class) {
         $studentIds = $request->validated()['student_ids'];
 
-        // | Validasi Kapasitas
-        if (count($studentIds) > $class->max_students) {
-            return response()->json([
-                'message' => 'Jumlah siswa melebihi kapasitas kelas.'
-            ],422);
-
-        }
-
-        // | PRIVATE
-        if ($class->class_type === 'PRIVATE') {
-            if(count($studentIds) > 2){
-                return response()->json([
-                    'message'=>
-                    'Kelas private maksimal dua siswa.'
-                ],422);
-            }
+        $error = ClassRules::studentCountError($class->class_type, $class->max_students, count($studentIds));
+        if ($error) {
+            return response()->json(['message' => $error], 422);
         }
 
         // | Synchronize
         $class->students()->sync($studentIds);
+
+        // Data lengkap: web mengganti isi panel detail dengan respons ini
         return new ClassResource(
             $class
                 ->fresh()
-                ->load(['students.user','schedules'])
-                ->loadCount(['students','schedules'])
+                ->load(['location', 'package', 'classSubjects.subject', 'classSubjects.tentor.user', 'students.user'])
+                ->loadCount(['students', 'schedules'])
         );
     }
 

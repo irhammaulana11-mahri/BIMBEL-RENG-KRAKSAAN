@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api\Academic;
 use App\Support\SafeDelete;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\MasterOverviewService;
+use App\Services\Academic\ClassRules;
 use App\Http\Requests\Academic\ClassRequest;
 use App\Http\Requests\Academic\ClassSubjectRequest;
 use App\Http\Requests\Academic\ClassTentorRequest;
-use App\Http\Requests\Academic\ClassStudentRequest;
 use App\Http\Requests\Academic\ClassStatusRequest;
 use App\Http\Resources\Academic\ClassResource;
 use App\Models\Academic\ClassRoom;
@@ -353,15 +353,6 @@ class ClassController extends Controller
         }
     }
 
-    public function syncStudents(ClassStudentRequest $request, ClassRoom $class) {
-        $data = $request->validated();
-        $class->students()->sync($data['student_ids'] ?? []);
-
-        return new ClassResource(
-            $class->fresh()->load(['location', 'package', 'classSubjects.subject', 'classSubjects.tentor.user', 'students.user'])
-        );
-    }
-
     public function toggleStatus(ClassRoom $class) {
         $class->update(['is_active' => !$class->is_active]);
 
@@ -387,8 +378,9 @@ class ClassController extends Controller
         DB::beginTransaction();
         try {
             $newClass = $class->replicate(['code']);
-            $newClass->code = $class->code . '-COPY';
-            $newClass->name = $class->name . ' (Salinan)';
+            $newClass->code = ClassRules::copyCode($class->code);
+            // Kolom nama 100 karakter
+            $newClass->name = mb_substr($class->name, 0, 100 - mb_strlen(' (Salinan)')) . ' (Salinan)';
             $newClass->save();
 
             foreach ($class->classSubjects as $cs) {

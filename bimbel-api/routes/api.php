@@ -241,7 +241,6 @@ Route::prefix('admin')
             // Actions Preview DrawerDashboardTentor
             Route::put('{class}/subjects', [ClassController::class, 'updateSubjects']);
             Route::put('{class}/tentors', [ClassController::class, 'updateTentors']);
-            Route::put('{class}/students', [ClassController::class, 'syncStudents']);
             Route::patch('{class}/toggle-status', [ClassController::class, 'toggleStatus']);
             Route::get('{class}/overview', [ClassController::class, 'overview']);
             Route::patch('{class}/progress-status', [ClassController::class, 'updateProgressStatus']);

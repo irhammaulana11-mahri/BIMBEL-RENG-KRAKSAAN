@@ -10,6 +10,8 @@ import ClassWizardModal from "../../../components/admin/academic/classes/ClassWi
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import useDebounce from "@/hooks/useDebounce";
+import { useConfirm } from "@/components/ui/confirmation";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { 
   getClasses, updateClass, createClass, syncClassStudents, getClassSummary,
   toggleClassStatus, updateClassProgressStatus, duplicateClass, updateClassSubjects,updateClassTentors
@@ -32,6 +34,7 @@ export default function ClassPage() {
   const [previewClass, setPreviewClass] = useState(null);
   
   const { toast, showSuccess, showError, hideToast } = useToast();
+  const confirm = useConfirm();
   const [filters, setFilters] = useState(DEFAULT_CLASS_FILTER);
   const keyword = useDebounce(filters.keyword, 500);
   
@@ -105,7 +108,7 @@ export default function ClassPage() {
       await handleRefreshAll();
       setModalOpen(false);
     } catch (err) {
-      showError(err.response?.data?.message || "Gagal menyimpan data kelas.");
+      showError(getApiErrorMessage(err, "Gagal menyimpan data kelas."));
     } finally {
       setLoading(false);
     }
@@ -132,12 +135,25 @@ export default function ClassPage() {
   };
 
   const handleChangeProgressStatus = async (item, status) => {
+    const finishing = status === "SELESAI";
+    const ok = await confirm.confirm({
+      title: finishing ? "Tandai Kelas Selesai" : "Jalankan Kelas Lagi",
+      message: finishing
+        ? `Kelas "${item.name}" tidak akan ditagih lagi, kecuali untuk bulan yang masih ada pertemuan selesainya. Lanjutkan?`
+        : `Kelas "${item.name}" akan berjalan dan ditagih lagi. Lanjutkan?`,
+      confirmText: finishing ? "Ya, Selesai" : "Ya, Jalankan",
+    });
+    if (!ok) return;
+
     try {
+      confirm.setLoading(true);
       await updateClassProgressStatus(item.id, status);
-      showSuccess(`Status progress kelas diubah menjadi ${status}.`);
+      showSuccess(finishing ? "Kelas ditandai selesai." : "Kelas dijalankan lagi.");
       await handleRefreshAll();
-    } catch (_err) {
-      showError("Gagal mengubah progress status.");
+    } catch (err) {
+      showError(getApiErrorMessage(err, "Gagal mengubah status kelas."));
+    } finally {
+      confirm.setLoading(false);
     }
   };
 
@@ -161,7 +177,7 @@ export default function ClassPage() {
 
       await handleRefreshAll();
     } catch (err) {
-      showError(err.response?.data?.message || "Gagal memperbarui siswa kelas.");
+      showError(getApiErrorMessage(err, "Gagal memperbarui siswa kelas."));
     } finally {
       setLoading(false);
     }
@@ -188,7 +204,7 @@ export default function ClassPage() {
 
       await handleRefreshAll();
     } catch (err) {
-      showError(err.response?.data?.message || "Gagal memperbarui mata pelajaran kelas.");
+      showError(getApiErrorMessage(err, "Gagal memperbarui mata pelajaran kelas."));
     } finally {
       setLoading(false);
     }
@@ -214,7 +230,7 @@ export default function ClassPage() {
 
       await handleRefreshAll();
     } catch (err) {
-      showError(err.response?.data?.message || "Gagal memperbarui tentor pengampu kelas.");
+      showError(getApiErrorMessage(err, "Gagal memperbarui tentor pengampu kelas."));
     } finally {
       setLoading(false);
     }

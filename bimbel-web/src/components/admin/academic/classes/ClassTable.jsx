@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Eye, Pencil, MoreVertical, Power, Copy, CheckCircle2, UserCheck, UserX, Laptop, Home, Building2,Users } from "lucide-react";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
+import { isFinishedClass } from "@/utils/classRoom";
 
 export default function ClassTable({ 
   classes = [], 
@@ -128,11 +129,11 @@ export default function ClassTable({
                               >
                                 <Power size={14} /> {isActive ? "Non-Aktifkan" : "Aktifkan"}
                               </button>
-                              <button 
-                                onClick={() => { onChangeProgressStatus(item, "SELESAI"); setActiveMenuId(null); }} 
+                              <button
+                                onClick={() => { onChangeProgressStatus(item, isFinishedClass(item) ? "ON_PROGRESS" : "SELESAI"); setActiveMenuId(null); }}
                                 className="w-full text-left px-3 py-2 text-xs font-bold text-emerald-600 hover:bg-emerald-50 rounded-xl flex items-center gap-2 cursor-pointer"
                               >
-                                <CheckCircle2 size={14} /> Set Selesai
+                                <CheckCircle2 size={14} /> {isFinishedClass(item) ? "Jalankan Lagi" : "Set Selesai"}
                               </button>
                             </div>
                           )}

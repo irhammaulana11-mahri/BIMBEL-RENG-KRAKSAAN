@@ -14,7 +14,7 @@ class ClassStudentRequest extends FormRequest
 
     public function rules(): array {
         return [
-            'student_ids'   => ['nullable', 'array'],
+            'student_ids'   => ['present', 'array'],
             'student_ids.*' => ['uuid', Rule::exists(Student::class, 'id')],
         ];
     }
