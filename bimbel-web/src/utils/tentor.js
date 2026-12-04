@@ -30,3 +30,27 @@ export function generatePassword(length = 10) {
 
   return Array.from(random, (n) => PASSWORD_CHARS[n % PASSWORD_CHARS.length]).join("");
 }
+
+export const SPECIALIZATIONS = [
+  { value: "SAINTEK", label: "Saintek (IPA/MTK/Sains)" },
+  { value: "SOSHUM", label: "Soshum (IPS/Sosial)" },
+  { value: "BAHASA", label: "Bahasa & Literasi" },
+  { value: "UMUM", label: "Umum / Semua Jenjang" },
+];
+
+/** Isian awal form ubah tentor; data kosong dibiarkan kosong agar admin yang memutuskan. */
+export function toTentorEditForm(tentor) {
+  return {
+    name: tentor.user?.name || tentor.name || "",
+    email: tentor.user?.email || tentor.email || "",
+    phone: tentor.user?.phone || tentor.phone || "",
+    nik: tentor.nik || "",
+    gender: tentor.gender || "",
+    birth_date: tentor.birth_date?.slice(0, 10) || "",
+    joining_date: tentor.joining_date?.slice(0, 10) || "",
+    education: tentor.education || "",
+    specialization: tentor.specialization || "",
+    address: tentor.address || "",
+    is_active: tentor.user?.is_active ?? tentor.is_active ?? true,
+  };
+}

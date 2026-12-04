@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Search, Pencil, KeyRound, Power, Trash2, ChevronLeft, ChevronRight, Shield, Users, UserCheck, GraduationCap } from "lucide-react";
 import CredentialDialog from "@/components/account/CredentialDialog";
 import Toast from "../../../components/ui/Toast";
@@ -22,7 +23,9 @@ export default function UserPage() {
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
   const [summary, setSummary] = useState([]);
-  const [filters, setFilters] = useState({ keyword: "", role: "", status: "", page: 1 });
+  // ?cari=... dipakai tautan dari panel detail murid
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => ({ keyword: searchParams.get("cari") ?? "", role: "", status: "", page: 1 }));
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState({ open: false, user: null });
   const [credential, setCredential] = useState(null);

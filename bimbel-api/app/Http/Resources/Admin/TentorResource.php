@@ -14,7 +14,7 @@ class TentorResource extends JsonResource
             'id' => $this->id,
             'specialization' => $this->specialization,
             'education' => $this->education,
-            'joining_date' => optional($this->created_at)->format('Y-m-d'),
+            'joining_date' => optional($this->joining_date)->format('Y-m-d'),
             'nik' => $this->nik,
             'gender' => $this->gender,
             'birth_date' => optional($this->birth_date)->format('Y-m-d'),

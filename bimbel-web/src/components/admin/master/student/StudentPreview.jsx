@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   X, User, Phone, Mail, MapPin, School, BookOpen, Clock, CheckCircle2, Award, KeyRound, Wallet, Users, ExternalLink, Pencil, MessageCircle,
 } from "lucide-react";
 import { getStudentOverview, createStudentAccount } from "@/services/admin/studentService";
-import { resetUserPassword } from "@/services/admin/userService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatSessionDate } from "@/services/parent/parentService";
 import { billingSummary, formatScore, monthAttendanceLabel, monthExamLabel, relationshipLabel, whatsappLink } from "@/utils/studentDetail";
 import { mapsLink } from "@/utils/geo";
-import { useConfirm } from "@/components/ui/confirmation";
 import CredentialDialog from "@/components/account/CredentialDialog";
 
 // "2015-05-01" -> "1 Mei 2015 (11 tahun)"; kosong -> petunjuk untuk diisi
@@ -167,7 +166,6 @@ function AccountSection({ data, onChanged }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [credential, setCredential] = useState(null);
-  const confirm = useConfirm();
 
   const create = async (e) => {
     e.preventDefault();
@@ -189,28 +187,6 @@ function AccountSection({ data, onChanged }) {
     }
   };
 
-  const reset = async () => {
-    const ok = await confirm.confirm({
-      title: "Reset Password?",
-      message: `Password ${data.full_name} akan diganti password sementara dan semua sesi login dikeluarkan.`,
-      confirmText: "Ya, Reset",
-      variant: "warning",
-    });
-    if (!ok) return;
-
-    setSaving(true);
-    setError("");
-    setMessage("");
-    try {
-      const res = await resetUserPassword(data.account.user_id);
-      setCredential({ name: data.full_name, email: data.account.email, password: res.data.temporary_password });
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Gagal mereset password."));
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <Section title="Akun Login Siswa">
       {data.account ? (
@@ -223,9 +199,10 @@ function AccountSection({ data, onChanged }) {
               {data.account.is_active ? "Aktif" : "Nonaktif"}
             </span>
           </div>
-          <button type="button" onClick={reset} disabled={saving} className="w-full inline-flex items-center justify-center gap-1.5 py-2 text-xs font-bold rounded-xl border border-amber-200 bg-white text-amber-700 hover:bg-amber-50 disabled:opacity-50">
-            <KeyRound size={14} /> {saving ? "Memproses..." : "Reset Password"}
-          </button>
+          <p className="text-xs text-gray-500">
+            Lupa password? Reset lewat{" "}
+            <Link to={`/admin/users?cari=${encodeURIComponent(data.account.email)}`} className="font-bold text-blue-600 hover:underline">menu Pengguna</Link>.
+          </p>
         </div>
       ) : (
         <form onSubmit={create} className="space-y-2">

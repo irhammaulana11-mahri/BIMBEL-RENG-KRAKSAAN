@@ -7,6 +7,8 @@ import Button from "../../../components/ui/Button";
 import RefreshButton from "../../../components/ui/RefreshButton";
 import TentorTable from "../../../components/admin/master/tentor/TentorTable";
 import TentorPreview from "../../../components/admin/master/tentor/TentorPreview";
+import TentorModal from "../../../components/admin/master/tentor/TentorModal";
+import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
 import PlotSubjectModal from "../../../components/admin/master/tentor/PlotSubjectModal";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
@@ -30,6 +32,9 @@ export default function TentorPage() {
   const [openPlotModal, setOpenPlotModal] = useState(false);
   const [selectedTentor, setSelectedTentor] = useState(null);
   const [previewTentor, setPreviewTentor] = useState(null);
+  const [editTentor, setEditTentor] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
+  const [saving, setSaving] = useState(false);
   
   const { toast, showSuccess, showError, hideToast } = useToast();
   const confirm = useConfirm();
@@ -108,21 +113,30 @@ export default function TentorPage() {
   //   unplotted: tentors.filter((t) => !t.subjects || t.subjects.length === 0).length,
   // }), [tentors, pagination.total]);
 
-  // 🟢 Handler Simpan Profile Inline dari Drawer
-  const handleSaveProfile = async (id, formData) => {
+  const handleEdit = (tentor) => {
+    setFormErrors({});
+    setEditTentor(tentor);
+  };
+
+  const handleSaveProfile = async (formData) => {
+    const id = editTentor.id;
     try {
-      setLoading(true);
+      setSaving(true);
+      setFormErrors({});
       await updateTentor(id, formData);
+      setEditTentor(null);
       showSuccess("Profil tentor berhasil diperbarui.");
-      
-      // Refresh Data Tabel & Detail Drawer
+
+      // Muat ulang tabel, kartu, dan panel detail yang masih terbuka
       await loadData();
+      loadSummary();
       const updated = await getTentor(id);
       setPreviewTentor(updated.data?.data || updated.data);
     } catch (err) {
-      showError(err.response?.data?.message || "Gagal memperbarui profil tentor.");
+      setFormErrors(toFieldErrors(err));
+      showError(getApiErrorMessage(err, "Gagal memperbarui profil tentor."));
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -253,17 +267,24 @@ export default function TentorPage() {
           onToggleStatus={handleToggleStatus}
         />
 
-        {/* Drawer Preview dengan Form Inline di Tab Overview */}
+        {/* Panel detail */}
         <TentorPreview
           open={!!previewTentor}
           tentor={previewTentor}
           onClose={() => setPreviewTentor(null)}
-          onSaveProfile={handleSaveProfile}
+          onEdit={handleEdit}
           onPlotSubject={(t) => {
             setSelectedTentor(t);
             setOpenPlotModal(true);
           }}
-          loading={loading}
+        />
+
+        <TentorModal
+          tentor={editTentor}
+          onClose={() => setEditTentor(null)}
+          onSubmit={handleSaveProfile}
+          loading={saving}
+          errors={formErrors}
         />
 
         {/* Modal Plotting Subject */}

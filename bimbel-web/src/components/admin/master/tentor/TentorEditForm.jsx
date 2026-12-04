@@ -1,233 +1,130 @@
-import { useState, useEffect } from "react";
-import { Lock, Save } from "lucide-react";
+import { useState } from "react";
 import DateField from "../../../ui/DateField";
+import { SPECIALIZATIONS, toTentorEditForm } from "@/utils/tentor";
 
-const FIELD_LABEL = "text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1";
-const DATE_INPUT =
-  "w-full min-w-0 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold text-gray-800 bg-white focus:outline-none focus:border-blue-500 shadow-2xs";
+const INPUT =
+  "w-full rounded-xl border px-3.5 py-2 text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:border-blue-500";
+const LABEL = "block mb-1 text-[11px] font-bold text-gray-700 uppercase tracking-wider";
+const HEADING = "text-xs font-black text-gray-400 uppercase tracking-wider";
 
-export default function TentorEditForm({ tentor, onSave, onCancel, loading }) {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    nik: "",
-    gender: "L",
-    birth_date: "",
-    joining_date: "",
-    education: "",
-    specialization: "SAINTEK",
-    address: "",
-    is_active: true,
+function ErrorText({ children }) {
+  return children ? <p role="alert" className="mt-1 text-xs font-semibold text-red-600">{children}</p> : null;
+}
+
+export default function TentorEditForm({ id, tentor, errors = {}, onSubmit }) {
+  const [form, setForm] = useState(() => toTentorEditForm(tentor));
+
+  const set = (values) => setForm((prev) => ({ ...prev, ...values }));
+  const border = (error) => `${INPUT} ${error ? "border-red-400" : "border-gray-200"}`;
+  const bind = (name) => ({
+    id: `tentor-${name}`,
+    value: form[name],
+    onChange: (e) => set({ [name]: e.target.value }),
+    "aria-invalid": Boolean(errors[name]),
+    className: border(errors[name]),
   });
-
-  // Helper format tanggal dari YYYY-MM-DD THH:mm ke YYYY-MM-DD
-  const formatDateForInput = (dateString) => {
-    if (!dateString) return "";
-    return dateString.slice(0, 10);
-  };
-
-  // Sinkronkan data tentor ke state form
-  useEffect(() => {
-    if (tentor) {
-      setFormData({
-        name: tentor.name || tentor.user?.name || "",
-        email: tentor.user?.email || tentor.email || "",
-        phone: tentor.phone || tentor.user?.phone || "",
-        nik: tentor.nik || "",
-        gender: tentor.gender || "L",
-        birth_date: formatDateForInput(tentor.birth_date),
-        joining_date: formatDateForInput(tentor.joining_date),
-        education: tentor.education || "",
-        specialization: tentor.specialization || "SAINTEK",
-        address: tentor.address || "",
-        is_active: tentor.user?.is_active ?? tentor.is_active ?? true,
-      });
-    }
-  }, [tentor]);
+  // Spesialisasi lama di luar daftar tetap ditampilkan, tidak diganti diam-diam
+  const legacy = form.specialization && !SPECIALIZATIONS.some((s) => s.value === form.specialization);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (onSave) {
-      onSave(formData);
-    }
+    onSubmit(form);
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 bg-slate-50/50 p-4 rounded-2xl border border-slate-100">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        
-        {/* Nama Lengkap */}
-        <div className="sm:col-span-2">
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">
-            Nama Lengkap Tentor *
-          </label>
+    <form id={id} onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="space-y-4">
+        <h4 className={HEADING}>Data Diri</h4>
+        <div>
+          <label htmlFor="tentor-name" className={LABEL}>Nama Lengkap *</label>
+          <input {...bind("name")} type="text" required maxLength={100} />
+          <ErrorText>{errors.name}</ErrorText>
+        </div>
+        <div>
+          <label htmlFor="tentor-nik" className={LABEL}>NIK *</label>
           <input
-            type="text"
-            required
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-            placeholder="Masukkan nama lengkap..."
+            {...bind("nik")}
+            onChange={(e) => set({ nik: e.target.value.replace(/\D/g, "") })}
+            type="text" required inputMode="numeric" pattern="\d{16}" maxLength={16} title="NIK harus 16 angka sesuai KTP"
           />
+          <ErrorText>{errors.nik}</ErrorText>
         </div>
-
-        {/* Email Read-Only */}
+        <fieldset>
+          <legend className={LABEL}>Jenis Kelamin *</legend>
+          <div className="flex gap-6 py-1">
+            {[["L", "Laki-laki"], ["P", "Perempuan"]].map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2 text-sm font-semibold text-gray-900 cursor-pointer">
+                <input type="radio" name="gender" required value={value} checked={form.gender === value} onChange={() => set({ gender: value })} />
+                {label}
+              </label>
+            ))}
+          </div>
+          <ErrorText>{errors.gender}</ErrorText>
+        </fieldset>
         <div>
-          <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1 mb-1">
-            Email <Lock size={10} />
-          </label>
-          <input
-            type="email"
-            readOnly
-            value={formData.email}
-            className="w-full rounded-xl border border-gray-200 bg-gray-100 px-3.5 py-2 text-xs font-bold text-gray-400 cursor-not-allowed"
-          />
-        </div>
-
-        {/* WhatsApp */}
-        <div>
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">
-            No. WhatsApp *
-          </label>
-          <input
-            type="text"
-            required
-            value={formData.phone}
-            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-mono font-bold bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-            placeholder="081234567890"
-          />
-        </div>
-
-        {/* NIK: aturan sama dengan form tambah tentor */}
-        <div>
-          <label htmlFor="edit-nik" className={FIELD_LABEL}>NIK *</label>
-          <input
-            id="edit-nik"
-            type="text"
-            required
-            inputMode="numeric"
-            pattern="\d{16}"
-            maxLength={16}
-            title="NIK harus 16 angka"
-            value={formData.nik}
-            onChange={(e) => setFormData({ ...formData, nik: e.target.value.replace(/\D/g, "") })}
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-mono font-bold bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-            placeholder="3513..."
-          />
-          <p className="mt-1 text-[11px] text-gray-400">16 angka sesuai KTP</p>
-        </div>
-
-        {/* Jenis Kelamin */}
-        <div>
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Jenis Kelamin</label>
-          <select
-            value={formData.gender}
-            onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
-          >
-            <option value="L">Laki-Laki</option>
-            <option value="P">Perempuan</option>
-          </select>
-        </div>
-
-        {/* Tanggal Lahir */}
-        <div>
-          <label htmlFor="edit-birth_date" className={FIELD_LABEL}>Tanggal Lahir</label>
+          <label htmlFor="tentor-birth_date" className={LABEL}>Tanggal Lahir *</label>
           <DateField
-            id="edit-birth_date"
-            required
-            value={formData.birth_date}
-            onChange={(birth_date) => setFormData((prev) => ({ ...prev, birth_date }))}
+            id="tentor-birth_date" required
+            value={form.birth_date}
+            onChange={(birth_date) => set({ birth_date })}
             minDate={new Date(1940, 0, 1)}
             maxDate={new Date()}
-            className={DATE_INPUT}
+            className={border(errors.birth_date)}
           />
+          <ErrorText>{errors.birth_date}</ErrorText>
         </div>
-
-        {/* Tanggal Bergabung: boleh tanggal mendatang */}
         <div>
-          <label htmlFor="edit-joining_date" className={FIELD_LABEL}>Tgl Bergabung</label>
-          <DateField
-            id="edit-joining_date"
-            value={formData.joining_date}
-            onChange={(joining_date) => setFormData((prev) => ({ ...prev, joining_date }))}
-            minDate={new Date(2000, 0, 1)}
-            maxDate={new Date(new Date().getFullYear() + 1, 11, 31)}
-            className={DATE_INPUT}
-          />
-        </div>
-
-        {/* Pendidikan */}
-        <div>
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Pendidikan</label>
-          <input
-            type="text"
-            value={formData.education}
-            onChange={(e) => setFormData({ ...formData, education: e.target.value })}
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-            placeholder="Contoh: S1 Pendidikan"
-          />
-        </div>
-
-        {/* Spesialisasi */}
-        <div>
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Kluster Spesialisasi</label>
-          <select
-            value={formData.specialization}
-            onChange={(e) => setFormData({ ...formData, specialization: e.target.value })}
-            className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
-          >
-            <option value="SAINTEK">Saintek (IPA/MTK/Sains)</option>
-            <option value="SOSHUM">Soshum (IPS/Sosial)</option>
-            <option value="BAHASA">Bahasa & Literasi</option>
-            <option value="UMUM">Umum / Semua Jenjang</option>
-          </select>
-        </div>
-
-        {/* Alamat */}
-        <div className="sm:col-span-2">
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Alamat Domisili</label>
-          <input
-            type="text"
-            value={formData.address}
-            onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold bg-white focus:outline-none focus:border-blue-500 shadow-2xs"
-            placeholder="Alamat lengkap domisili..."
-          />
-        </div>
-
-        {/* Status Keaktifan */}
-        <div className="sm:col-span-2">
-          <label className="text-[10px] font-bold text-gray-700 uppercase tracking-wider block mb-1">Status Keaktifan</label>
-          <select
-            value={formData.is_active ? "true" : "false"}
-            onChange={(e) => setFormData({ ...formData, is_active: e.target.value === "true" })}
-            className="w-full rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-bold bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-2xs"
-          >
-            <option value="true">Aktif (Dapat di-plotting jadwal & mapel)</option>
-            <option value="false">Nonaktif (Akses mengajar terkunci)</option>
-          </select>
+          <label htmlFor="tentor-address" className={LABEL}>Alamat Domisili</label>
+          <textarea {...bind("address")} rows={2} />
+          <ErrorText>{errors.address}</ErrorText>
         </div>
       </div>
 
-      {/* Tombol Aksi Form */}
-      <div className="pt-2 flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="flex-1 py-2 border border-gray-200 text-gray-700 hover:bg-gray-100 rounded-xl text-xs font-bold cursor-pointer transition-colors"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={loading}
-          className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
-        >
-          <Save size={14} /> {loading ? "Menyimpan..." : "Simpan Perubahan"}
-        </button>
+      <div className="space-y-4">
+        <h4 className={HEADING}>Mengajar & Kontak</h4>
+        <div>
+          <label htmlFor="tentor-phone" className={LABEL}>No. WhatsApp *</label>
+          <input {...bind("phone")} type="tel" required maxLength={20} pattern="[0-9+\- ]{8,20}" title="Angka, spasi, + atau - (8-20 karakter)" />
+          <ErrorText>{errors.phone}</ErrorText>
+        </div>
+        <div>
+          <label htmlFor="tentor-email" className={LABEL}>Email Login</label>
+          <input id="tentor-email" type="email" readOnly value={form.email} className={`${INPUT} border-gray-200 !bg-gray-100 text-gray-500 cursor-not-allowed`} />
+          <ErrorText>{errors.email}</ErrorText>
+        </div>
+        <div>
+          <label htmlFor="tentor-education" className={LABEL}>Pendidikan Terakhir *</label>
+          <input {...bind("education")} type="text" required maxLength={150} placeholder="Contoh: S1 Pendidikan Matematika" />
+          <ErrorText>{errors.education}</ErrorText>
+        </div>
+        <div>
+          <label htmlFor="tentor-specialization" className={LABEL}>Spesialisasi *</label>
+          <select {...bind("specialization")} required>
+            <option value="">-- Pilih Spesialisasi --</option>
+            {legacy && <option value={form.specialization}>{form.specialization} (data lama)</option>}
+            {SPECIALIZATIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
+          <ErrorText>{errors.specialization}</ErrorText>
+        </div>
+        <div>
+          <label htmlFor="tentor-joining_date" className={LABEL}>Tanggal Bergabung</label>
+          <DateField
+            id="tentor-joining_date"
+            value={form.joining_date}
+            onChange={(joining_date) => set({ joining_date })}
+            minDate={new Date(2000, 0, 1)}
+            maxDate={new Date(new Date().getFullYear() + 1, 11, 31)}
+            className={border(errors.joining_date)}
+          />
+          <ErrorText>{errors.joining_date}</ErrorText>
+        </div>
+        <div>
+          <label className="flex items-center gap-2 text-sm font-semibold text-gray-900 cursor-pointer">
+            <input type="checkbox" checked={form.is_active} onChange={(e) => set({ is_active: e.target.checked })} />
+            Aktif (dapat diberi jadwal & mapel)
+          </label>
+          <ErrorText>{errors.is_active}</ErrorText>
+        </div>
       </div>
     </form>
   );

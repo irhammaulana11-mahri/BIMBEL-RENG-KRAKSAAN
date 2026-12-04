@@ -1,4 +1,5 @@
 import { Calendar, Clock, User, MapPin, Users } from "lucide-react";
+import { formatSessionDate } from "@/services/parent/parentService";
 
 // Daftar pola jadwal dari endpoint overview (mapel / tentor), sumbernya jadwal hasil generate
 export function ScheduleList({ schedules = [], showSubject = true, showTentor = true, empty = "Belum ada jadwal." }) {
@@ -30,7 +31,7 @@ export function ScheduleList({ schedules = [], showSubject = true, showTentor = 
             <span className="flex items-center gap-1.5 truncate"><MapPin size={13} className="text-rose-500 shrink-0" /> {s.location}</span>
           </div>
           <p className="text-[11px] text-gray-500">
-            {s.next_date ? <>Sesi berikutnya <b className="text-gray-800">{s.next_date}</b> • {s.remaining} sesi tersisa</> : "Tidak ada sesi mendatang."}
+            {s.next_date ? <>Sesi berikutnya <b className="text-gray-800">{formatSessionDate(s.next_date)}</b> • {s.remaining} sesi tersisa</> : "Tidak ada sesi mendatang."}
           </p>
         </div>
       ))}

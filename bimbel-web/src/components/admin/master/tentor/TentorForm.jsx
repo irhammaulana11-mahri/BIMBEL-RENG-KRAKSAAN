@@ -3,6 +3,7 @@ import { User, GraduationCap, ShieldCheck, Eye, EyeOff, Plus, X } from "lucide-r
 import { generatePassword } from "@/utils/tentor";
 import DateField from "../../../ui/DateField";
 import { Section, Field } from "../../../ui/FormSection";
+import { SPECIALIZATIONS } from "@/utils/tentor";
 
 const INPUT =
   "w-full min-w-0 rounded-xl border px-3.5 py-2 text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:border-blue-500";
@@ -78,10 +79,7 @@ export default function TentorForm({ formData, errors, onChange, onRemoveSubject
         <Field {...meta("specialization", "Spesialisasi")} required>
           <select {...bind("specialization")} required>
             <option value="">-- Pilih Spesialisasi --</option>
-            <option value="SAINTEK">Saintek (IPA/MTK/Sains)</option>
-            <option value="SOSHUM">Soshum (IPS/Sosial)</option>
-            <option value="BAHASA">Bahasa & Literasi</option>
-            <option value="UMUM">Umum / Semua Jenjang</option>
+            {SPECIALIZATIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
           </select>
         </Field>
 
