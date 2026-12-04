@@ -229,6 +229,8 @@ APK lama di folder itu tidak dihapus otomatis.
 
 ## Memperbarui server yang sudah berjalan
 
+Bila pembaruan membuat aplikasi bermasalah, ikuti [ROLLBACK.md](ROLLBACK.md).
+
 **Sekali saja, sebelum pembaruan yang memuat migration `add_unique_pair_constraints`:** pastikan tidak ada data
 ganda. Jalankan di server; semua angka harus `0`:
 

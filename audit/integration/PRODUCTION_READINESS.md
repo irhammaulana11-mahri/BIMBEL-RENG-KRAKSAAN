@@ -22,7 +22,7 @@ Environment yang diuji: komputer pengembangan (database uji); server diperiksa s
 | UAT admin | NOT STARTED | | |
 | UAT tentor | NOT STARTED | | |
 | UAT orang tua | NOT STARTED | | |
-| Rollback plan | NOT STARTED | | |
+| Rollback plan | WARNING | `docs/ROLLBACK.md` | Sudah ditulis; belum dilatih di server |
 
 ## Keputusan
 Pilih satu:
@@ -31,7 +31,7 @@ Pilih satu:
 - READY FOR PRODUCTION
 
 ## Alasan dan risiko tersisa
-**Usulan auditor (belum disetujui pemilik): NOT READY.** UAT per peran (termasuk APK di HP), rencana rollback, serta logging/monitoring belum ada.
+**Usulan auditor (belum disetujui pemilik): NOT READY.** UAT per peran (termasuk APK di HP), latihan rollback di server, serta logging/monitoring belum ada.
 Risiko yang sudah diterima pemilik: DB-002, DB-005, DB-010, token web di `localStorage` (FE-004).
 
 ## Persetujuan
