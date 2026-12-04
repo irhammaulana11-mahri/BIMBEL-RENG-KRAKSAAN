@@ -84,12 +84,18 @@ export default function LocationPicker({ value, onChange, radius, height = 240, 
       <p className="text-[11px] text-gray-400">Klik peta atau geser pin untuk menentukan titik.</p>
 
       <div className="grid grid-cols-2 gap-2">
-        <input type="number" step="any" placeholder="Latitude" value={value?.latitude ?? ""}
-          onChange={(e) => onChange({ latitude: e.target.value, longitude: value?.longitude ?? "" })}
-          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500" />
-        <input type="number" step="any" placeholder="Longitude" value={value?.longitude ?? ""}
-          onChange={(e) => onChange({ latitude: value?.latitude ?? "", longitude: e.target.value })}
-          className="w-full rounded-xl border border-gray-200 px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500" />
+        <label className="block">
+          <span className="text-[10px] font-bold text-gray-500 uppercase">Latitude</span>
+          <input type="number" step="any" placeholder="-7.756100" value={value?.latitude ?? ""}
+            onChange={(e) => onChange({ latitude: e.target.value, longitude: value?.longitude ?? "" })}
+            className="w-full mt-1 rounded-xl border border-gray-200 px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500" />
+        </label>
+        <label className="block">
+          <span className="text-[10px] font-bold text-gray-500 uppercase">Longitude</span>
+          <input type="number" step="any" placeholder="113.415700" value={value?.longitude ?? ""}
+            onChange={(e) => onChange({ latitude: value?.latitude ?? "", longitude: e.target.value })}
+            className="w-full mt-1 rounded-xl border border-gray-200 px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500" />
+        </label>
       </div>
       {gpsError && <p className="text-[11px] font-semibold text-rose-600">{gpsError}</p>}
     </div>

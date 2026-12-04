@@ -36,7 +36,7 @@ class LearningLocationRequest extends FormRequest
             'latitude'=>['required','numeric','between:-90,90'],
             'longitude'=>['required','numeric','between:-180,180'],
             'radius_meter'=>['required','integer','min:5','max:1000'],
-            'description'=>['nullable','string'],
+            'description'=>['nullable','string','max:150'],
             'is_active'=>['boolean'],
         ];
     }
@@ -45,10 +45,21 @@ class LearningLocationRequest extends FormRequest
         return [
             'code.required'=>'Kode lokasi wajib diisi.',
             'code.unique'=>'Kode lokasi sudah digunakan.',
+            'code.max'=>'Kode lokasi maksimal 20 karakter.',
             'location_name.required'=>'Nama lokasi wajib diisi.',
+            'location_name.max'=>'Nama lokasi maksimal 150 karakter.',
+            'address.required'=>'Alamat wajib diisi.',
             'latitude.required'=>'Latitude wajib diisi.',
             'longitude.required'=>'Longitude wajib diisi.',
             'radius_meter.required'=>'Radius absensi wajib diisi.',
+            'radius_meter.integer'=>'Radius absensi harus berupa angka bulat.',
+            'radius_meter.min'=>'Radius absensi harus di antara 5 dan 1000 meter.',
+            'radius_meter.max'=>'Radius absensi harus di antara 5 dan 1000 meter.',
+            'latitude.numeric'=>'Latitude harus berupa angka.',
+            'latitude.between'=>'Latitude harus di antara -90 dan 90.',
+            'longitude.numeric'=>'Longitude harus berupa angka.',
+            'longitude.between'=>'Longitude harus di antara -180 dan 180.',
+            'description.max'=>'Catatan maksimal 150 karakter.',
         ];
     }
 }

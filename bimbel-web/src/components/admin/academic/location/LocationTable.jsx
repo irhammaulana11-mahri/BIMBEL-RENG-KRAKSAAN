@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { Eye, Pencil, Power, CheckCircle2, XCircle, MapPin } from "lucide-react";
 import { TableLoading, TableEmpty, TablePagination } from "@/components/ui/table";
+import { mapsLink } from "@/utils/geo";
+import { hasPoint, usageSummary } from "@/utils/location";
 
 export default function LocationTable({ 
   locations = [], 
@@ -42,9 +44,13 @@ export default function LocationTable({
               <span className="font-medium text-gray-800 text-sm max-w-[280px] truncate" title={loc.address}>
                 {loc.address || "-"}
               </span>
-              <span className="text-xs font-mono text-gray-400 mt-0.5">
-                Koordinat: {loc.latitude && loc.longitude ? `${loc.latitude}, ${loc.longitude}` : "Belum di-set"}
-              </span>
+              {hasPoint(loc) ? (
+                <a href={mapsLink(loc.latitude, loc.longitude)} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-600 hover:underline mt-0.5 w-fit">
+                  Lihat peta
+                </a>
+              ) : (
+                <span className="text-xs font-bold text-amber-600 mt-0.5">Titik belum diatur</span>
+              )}
             </div>
           </td>
 
@@ -55,7 +61,12 @@ export default function LocationTable({
             </span>
           </td>
 
-          {/* 4. STATUS AKTIF / NONAKTIF */}
+          {/* 4. PEMAKAIAN */}
+          <td className="px-6 py-3.5 whitespace-nowrap text-sm font-semibold text-gray-600">
+            {usageSummary(loc)}
+          </td>
+
+          {/* 5. STATUS AKTIF / NONAKTIF */}
           <td className="px-4 py-3.5 text-center whitespace-nowrap">
             <span
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
@@ -69,7 +80,7 @@ export default function LocationTable({
             </span>
           </td>
 
-          {/* 5. AKSI */}
+          {/* 6. AKSI */}
           <td className="px-6 py-3.5 text-center w-32 whitespace-nowrap">
             <div className="flex justify-center gap-1.5">
               <button
@@ -116,16 +127,17 @@ export default function LocationTable({
           <thead>
             <tr className="border-b border-gray-100 bg-gray-50/50 text-[11px] font-black uppercase tracking-wider text-gray-500">
               <th className="px-6 py-3.5 text-left">Kode & Nama Lokasi</th>
-              <th className="px-6 py-3.5 text-left">Alamat & Koordinat</th>
+              <th className="px-6 py-3.5 text-left">Alamat & Peta</th>
               <th className="px-6 py-3.5 text-left whitespace-nowrap">Radius Absensi</th>
+              <th className="px-6 py-3.5 text-left whitespace-nowrap">Pemakaian</th>
               <th className="px-4 py-3.5 text-center whitespace-nowrap">Status</th>
               <th className="px-6 py-3.5 text-center whitespace-nowrap w-32">Aksi</th>
             </tr>
           </thead>
           {loading ? (
-            <TableLoading colSpan={5} message="Memuat data lokasi, mohon ditunggu..." />
+            <TableLoading colSpan={6} message="Memuat data lokasi, mohon ditunggu..." />
           ) : locations.length === 0 ? (
-            <TableEmpty colSpan={5} title="Belum ada data Lokasi Bimbel" description="Belum ada data lokasi belajar terdaftar." />
+            <TableEmpty colSpan={6} title="Belum ada data Lokasi Bimbel" description="Belum ada data lokasi belajar terdaftar." />
           ) : (
             <tbody className="divide-y divide-gray-50 text-base font-medium text-gray-700">
               {renderRows}
@@ -134,7 +146,7 @@ export default function LocationTable({
         </table>
       </div>
       {pagination && (
-        <TablePagination pagination={pagination} onPageChange={onPageChange} label="data Locations" />
+        <TablePagination pagination={pagination} onPageChange={onPageChange} label="data lokasi" />
       )}
     </div>
   );

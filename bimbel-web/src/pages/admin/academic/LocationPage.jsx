@@ -2,6 +2,9 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { MapPin, CheckCircle2, Plus, Search, Layers } from "lucide-react";
 import RefreshButton from "../../../components/ui/RefreshButton";
 import PremiumStatCard from "../../../components/ui/StatCard";
+import PageHeader from "../../../components/ui/PageHeader";
+import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
+import { deactivateMessage } from "@/utils/location";
 import LocationTable from "../../../components/admin/academic/location/LocationTable";
 import LocationPreview from "../../../components/admin/academic/location/LocationPreview";
 import LocationModal from "../../../components/admin/academic/location/LocationModal";
@@ -35,6 +38,8 @@ export default function LocationPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [previewLocation, setPreviewLocation] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
+  const [saving, setSaving] = useState(false);
   
   const { toast, showSuccess, showError, hideToast } = useToast();
   const confirm = useConfirm();
@@ -107,22 +112,35 @@ export default function LocationPage() {
     await Promise.all([loadData(), loadSummary()]);
   };
 
-  const handleSubmit = async (form) => {
+  // Panel detail yang sedang terbuka ikut diperbarui setelah lokasinya berubah
+  const refreshPreview = async (id) => {
+    if (!id || previewLocation?.id !== id) return;
     try {
-      setLoading(true);
+      const response = await getLocation(id);
+      setPreviewLocation(response.data);
+    } catch (_err) {
+      setPreviewLocation(null);
+    }
+  };
+
+  const handleSubmit = async (form) => {
+    setSaving(true);
+    setFormErrors({});
+    try {
       if (selectedLocation) {
         await updateLocation(selectedLocation.id, form);
-        showSuccess("Berhasil Memperbarui Data Lokasi Kelas.");
+        showSuccess("Berhasil memperbarui data lokasi.");
       } else {
         await createLocation(form);
-        showSuccess("Berhasil Membuat Lokasi Kelas Baru.");
+        showSuccess("Berhasil membuat lokasi baru.");
       }
-      await handleRefreshAll();
       setModalOpen(false);
-    } catch (_err) {
-      showError("Gagal Membuat/Memperbarui Data Lokasi Kelas.");
+      await Promise.all([handleRefreshAll(), refreshPreview(selectedLocation?.id)]);
+    } catch (err) {
+      setFormErrors(toFieldErrors(err));
+      showError(getApiErrorMessage(err, "Gagal menyimpan data lokasi."));
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -133,8 +151,8 @@ export default function LocationPage() {
 
     const ok = await confirm.confirm({
       title: `${actionText} Lokasi Belajar`,
-      message: `Apakah Anda yakin ingin ${actionText.toLowerCase()} gedung/lokasi "${loc.location_name}"?`,
-      confirmText: isActivating ? "Ya, Aktifkan" : "Ya, Non-Aktifkan",
+      message: isActivating ? `Aktifkan lokasi "${loc.location_name}"?` : deactivateMessage(loc),
+      confirmText: isActivating ? "Ya, Aktifkan" : "Ya, Nonaktifkan",
       confirmButtonClass: isActivating ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700",
     });
 
@@ -144,7 +162,7 @@ export default function LocationPage() {
       confirm.setLoading(true);
       await toggleLocationStatus(loc.id);
       showSuccess(`Status keaktifan gedung "${loc.location_name}" berhasil diperbarui.`);
-      await handleRefreshAll();
+      await Promise.all([handleRefreshAll(), refreshPreview(loc.id)]);
     } catch (err) {
       showError(err.response?.data?.message || "Gagal mengubah status keaktifan lokasi.");
     } finally {
@@ -153,6 +171,7 @@ export default function LocationPage() {
   };
 
   const handleEdit = (item) => {
+    setFormErrors({});
     setSelectedLocation(item);
     setModalOpen(true);
   };
@@ -171,19 +190,20 @@ export default function LocationPage() {
       
         <Toast {...toast} onClose={hideToast} />
 
-        {/* Header Area */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Manajemen Lokasi Belajar</h1>
-            <p className="text-base text-gray-500 mt-1">Atur titik koordinat pusat gedung bimbel dan radius absensi fisik untuk kelas reguler.</p>
-          </div>
-          <button
-            onClick={() => { setSelectedLocation(null); setModalOpen(true); }}
-            className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs cursor-pointer shrink-0"
-          >
-            <Plus size={16} /> Tambah Lokasi Baru
-          </button>
-        </div>
+        <PageHeader
+          className="mb-6"
+          icon={MapPin}
+          title="Manajemen Lokasi Belajar"
+          description="Atur titik koordinat pusat gedung bimbel dan radius absensi fisik untuk kelas reguler."
+          action={
+            <button
+              onClick={() => { setFormErrors({}); setSelectedLocation(null); setModalOpen(true); }}
+              className="flex items-center gap-2 px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold transition-colors shadow-xs cursor-pointer shrink-0"
+            >
+              <Plus size={16} /> Tambah Lokasi Baru
+            </button>
+          }
+        />
 
         {/* Stat Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -238,7 +258,8 @@ export default function LocationPage() {
           onClose={() => setModalOpen(false)} 
           data={selectedLocation} 
           onSubmit={handleSubmit} 
-          loading={loading} 
+          loading={saving} 
+          errors={formErrors}
         />
 
         {/* Drawer Preview Detail Lokasi Multi-Tab */}

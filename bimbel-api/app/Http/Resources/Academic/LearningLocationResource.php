@@ -21,7 +21,8 @@ class LearningLocationResource extends JsonResource
             'meeting_url'=>$this->meeting_url,
             'contact_person'=>$this->contact_person,
             'is_active'=>$this->is_active,
-            // 'schedule_count'=>$this->whenCounted('schedules'),
+            'classes_count'=>$this->whenHas('classes_count'),
+            'active_schedules_count'=>$this->whenHas('active_schedules_count'),
             'created_at'=>$this->created_at,
             'updated_at'=>$this->updated_at,
         ];

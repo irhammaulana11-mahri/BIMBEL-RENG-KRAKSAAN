@@ -37,12 +37,8 @@ class LearninglocationController extends Controller {
     }
 
     public function index(Request $request) {
-        $query = LearningLocation::query()
-            ->withCount([
-                'schedules as active_schedules_count' => function ($q) {
-                    $q->where('is_active', true);
-                }
-            ]);
+        // select() dulu supaya kolom tambahan dari withUsageCounts tidak menggantikan kolom tabel
+        $query = LearningLocation::query()->select('academic.learning_locations.*')->withUsageCounts();
 
         // Keyword Search
         if ($request->filled('keyword')) {
@@ -78,6 +74,10 @@ class LearninglocationController extends Controller {
                   ->where('is_active', true);
             }
         ])->loadCount(['schedules']);
+
+        $usage = LearningLocation::query()->select('id')->withUsageCounts()->findOrFail($location->id);
+        $location->classes_count = $usage->classes_count;
+        $location->active_schedules_count = $usage->active_schedules_count;
 
         return new LearningLocationResource($location);
     }
