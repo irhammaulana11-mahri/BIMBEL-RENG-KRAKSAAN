@@ -267,7 +267,7 @@ server {
     index index.html;
 
     # CSP (FE-004): token login web tersimpan di localStorage, jadi script asing harus diblokir browser
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://api-bimbel.bolinggo.org https://*.tile.openstreetmap.org https://ui-avatars.com; media-src 'self' blob:; connect-src 'self' https://api-bimbel.bolinggo.org; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://api-bimbel.bolinggo.org https://*.tile.openstreetmap.org https://ui-avatars.com; media-src 'self' blob:; connect-src 'self' https://api-bimbel.bolinggo.org; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
     location / {
         try_files $uri /index.html;
@@ -342,6 +342,21 @@ menampilkan JSON, bukan HTML.
 - Fitur Cloudflare yang menyisipkan script (Web Analytics, Rocket Loader) akan diblokir; biarkan nonaktif.
 - Bila ada halaman yang rusak dan belum sempat diperbaiki, ganti nama header menjadi
   `Content-Security-Policy-Report-Only` (hanya melaporkan, tidak memblokir).
+
+**Analytics (Cloudflare Web Analytics, tanpa cookie):**
+
+1. Dashboard Cloudflare → **Analytics & Logs → Web Analytics → Add a site**, pilih `bimbel.bolinggo.org`, pakai pemasangan
+   otomatis (skrip disisipkan Cloudflare; tidak ada token di kode).
+2. CSP harus memuat `https://static.cloudflareinsights.com` pada `script-src` (sudah ada di blok di atas). Pada server lama:
+
+   ```bash
+   sudo cp /etc/nginx/sites-available/bimbel ~/nginx-bimbel-$(date +%F).bak
+   sudo sed -i "s#script-src 'self';#script-src 'self' https://static.cloudflareinsights.com;#" /etc/nginx/sites-available/bimbel
+   sudo nginx -t && sudo systemctl reload nginx
+   ```
+
+3. Cek: buka situs, tekan F12 → Network, harus ada `beacon.min.js` dan permintaan `/cdn-cgi/rum`, tanpa pesan
+   Content Security Policy di Console. Pemblokir iklan di browser bisa menahannya.
 
 **Cek upload tidak bisa menjalankan PHP:** `echo '<?php echo 1;' > /srv/data/bimbel-reng-kraksaan/public/uji.php && curl -s -o /dev/null -w '%{http_code}\n' -H "Host: api-bimbel.bolinggo.org" http://127.0.0.1/storage/uji.php; rm /srv/data/bimbel-reng-kraksaan/public/uji.php` harus mencetak `403`.
 

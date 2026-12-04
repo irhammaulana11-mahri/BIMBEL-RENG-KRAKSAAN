@@ -248,7 +248,7 @@ SQL
 
 Bila ada yang bukan `0`, rapikan datanya dulu. Migration menolak berjalan dan tidak menghapus apa pun.
 
-**Nginx tidak diperbarui otomatis.** Salin blok `/storage/`, blok `/apk/`, dan header `Content-Security-Policy` dari
+**Nginx tidak diperbarui otomatis.** Salin blok `/storage/`, blok `/apk/`, dan header `Content-Security-Policy` (termasuk izin skrip analytics) dari
 `docs/SERVER-SETUP.md` bagian C6 bila server belum memilikinya.
 
 Cara otomatis (menarik kode, backup, migrasi, cache, build web, muat ulang PHP-FPM, cek `/up`):

@@ -56,6 +56,7 @@
 - Uji lokal 2026-12-03 (Chrome headless, build produksi, data dummy): 52 halaman publik dan portal admin/orang tua/tentor/siswa tanpa pelanggaran;
   script inline dan koneksi ke domain asing diblokir. Belum diuji: interaksi (modal peta, pratinjau PDF), dan penerapan di server. RETEST.
 - Retest server 2026-12-03 (pemilik): header CSP terkirim oleh Nginx; uji klik dengan Console browser tanpa pesan pelanggaran Content Security Policy. **CLOSED**; token tetap di `localStorage` sebagai risiko yang diterima.
+- Catatan 2026-12-04: atas keputusan pemilik memasang Cloudflare Web Analytics, `script-src` di panduan kini mengizinkan `static.cloudflareinsights.com`. Skrip pihak ketiga itu berjalan di halaman yang sama dengan token (termasuk portal). Penerapan di server belum diverifikasi.
 
 ### FE-005 — `ArticleDetailPage` tidak memiliki penanganan error (`try/catch`)
 - Severity: MEDIUM
