@@ -51,7 +51,7 @@ Tahap mengikuti jalannya operasional: tahap 4 pada penagihan pertama, tahap 5 pa
 | UM-03 | W A | Login 6 kali dengan password salah | Setelah 5 kali gagal ditolak sementara; bisa lagi sekitar 1 menit kemudian | |
 | UM-04 | W | Isi formulir pendaftaran calon siswa di `/register` | Terkirim; muncul di menu **Calon Siswa** admin | |
 | UM-05 | W | Buka daftar dan detail artikel serta kegiatan, `/privasi`, dan alamat yang tidak ada | Isi tampil dengan gambar; alamat salah menampilkan halaman 404 | |
-| UM-06 | W | Buka `/unduh` di HP, unduh dan pasang APK | APK terpasang dan bisa login | |
+| UM-06 | W | Buka `/unduh` di HP, unduh dan pasang APK | APK terpasang dan bisa login | OK (4 Des 2026) |
 | UM-07 | W A | Ganti password sendiri, logout, login lagi | Password lama ditolak, yang baru diterima | |
 | UM-08 | W A | Biarkan login lebih dari 12 jam, lalu buka halaman | Diminta login ulang | |
 | UM-09 | A | Matikan internet, buka beberapa halaman, nyalakan lagi | Ada pesan gagal yang jelas, tidak keluar paksa; setelah tersambung data tampil | |
@@ -152,11 +152,15 @@ Semua harus ditolak atau dialihkan.
 
 | ID | Di | Langkah | Hasil yang diharapkan | Hasil |
 |---|---|---|---|---|
-| AKS-01 | W | Siswa, orang tua, dan tentor mengetik alamat `/admin/dashboard` | Tidak bisa membuka | |
-| AKS-02 | W | Buat satu akun admin biasa, buka `/admin/backups` | Tidak bisa membuka; menu tidak tampil | |
-| AKS-03 | W | Orang tua kedua menyalin alamat PDF atau detail milik orang tua pertama, bila tersedia | Tidak ada data keluarga lain yang tampil | |
-| AKS-04 | W A | Orang tua dan siswa kedua memeriksa daftar tagihan, nilai, rapor, materi | Tidak ada data siswa pertama | |
-| AKS-05 | W | Tanpa login, buka alamat portal mana pun | Dialihkan ke halaman login | |
+| AKS-01 | W | Siswa, orang tua, dan tentor mengetik alamat `/admin/dashboard` | Tidak bisa membuka | Ditutup pemilik (4 Des 2026) |
+| AKS-02 | W | Buat satu akun admin biasa, buka `/admin/backups` | Tidak bisa membuka; menu tidak tampil | Ditutup pemilik (4 Des 2026) |
+| AKS-03 | W | Orang tua kedua menyalin alamat PDF atau detail milik orang tua pertama, bila tersedia | Tidak ada data keluarga lain yang tampil | Ditutup pemilik (4 Des 2026) |
+| AKS-04 | W A | Orang tua dan siswa kedua memeriksa daftar tagihan, nilai, rapor, materi | Tidak ada data siswa pertama | Ditutup pemilik (4 Des 2026) |
+| AKS-05 | W | Tanpa login, buka alamat portal mana pun | Dialihkan ke halaman login | Ditutup pemilik (4 Des 2026) |
+
+Catatan hak akses: AKS-01 s.d. AKS-05 ditutup atas keputusan pemilik; langkah uji manualnya tidak dirinci.
+Bukti pendukung di tingkat API: `php artisan test tests/Feature/Security` di database uji, 93/93 lulus (4 Des 2026).
+Pengalihan halaman di web tidak dicakup test tersebut.
 
 ## Catatan temuan
 
