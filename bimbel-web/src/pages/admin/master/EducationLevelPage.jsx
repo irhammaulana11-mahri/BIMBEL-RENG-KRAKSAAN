@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Plus, Search, BookOpen, FileText, ClipboardCheck } from "lucide-react";
+import { Plus, Search, Layers, CheckCircle, XCircle } from "lucide-react";
 import EducationLevelTable from "../../../components/admin/master/education-level/EducationLevelTable";
 import EducationLevelModal from "../../../components/admin/master/education-level/EducationLevelModal";
 import PremiumStatCard from "../../../components/ui/StatCard"
@@ -15,6 +15,7 @@ import {
   toggleEducationLevelStatus
 } from "../../../services/admin/educationLevelService";
 import { DEFAULT_EDUCATIONLEVEL_FILTER } from "../../../components/constants/educationLevel.constants";
+import { filterLevels, groupByJenjang, openedByFilter } from "../../../utils/educationLevel";
 
 
 export default function EducationLevelPage() {
@@ -22,84 +23,50 @@ export default function EducationLevelPage() {
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedData, setSelectedData] = useState(null);
-  const [keyword] = useState("");
   const { toast, showSuccess, showError, hideToast } = useToast();
   const [filters, setFilters] = useState(DEFAULT_EDUCATIONLEVEL_FILTER);
+  // Jenjang yang sedang dibuka; kosong = semua tertutup
+  const [expanded, setExpanded] = useState(() => new Set());
 
-    // State Pagination Dinamis
-  const [pagination, setPagination] = useState({
-      page: 1,
-      perPage: 10,
-      from: 0,
-      to: 0,
-      total: 0,
-      lastPage: 1,
+  const toggleGroup = useCallback((jenjang) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(jenjang)) next.add(jenjang);
+      return next;
     });
-
-  const updateFilter = useCallback((field, value) => {
-      setFilters((prev) => ({
-          ...prev,
-          [field]: value,
-      }));
-    }, []);
+  }, []);
 
   const statistics = {
-    totalSubjects : levels.length,
-    activeSubjects : levels.filter((s) => s.is_active === true).length,
-    inactiveSubjects : levels.filter((s) => s.is_active === false).length,
+    total: levels.length,
+    active: levels.filter((s) => s.is_active === true).length,
+    inactive: levels.filter((s) => s.is_active === false).length,
   };
 
-  const query = useMemo(() => ({
-      keyword,
-      status: filters.status,
-      page: pagination.page,
-      perPage: pagination.perPage,
-    }), [keyword,filters,pagination.page,pagination.perPage,]);
+  const groups = useMemo(() => groupByJenjang(filterLevels(levels, filters)), [levels, filters]);
 
+  const updateFilter = (field, value) => {
+    const next = { ...filters, [field]: value };
+    setFilters(next);
+    setExpanded(openedByFilter(levels, next));
+  };
 
-  const loadData = useCallback(async (params = query) => {
+  // Semua data dimuat sekaligus (200 = batas per_page API) supaya satu jenjang tidak terpotong halaman
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const response = await getEducationLevels(params);
-
-      const {data,meta} = response.data;
-      setLevels(data);
-      setPagination(prev => ({
-          ...prev,
-          page: meta.current_page,
-          from: meta.from,
-          to: meta.to,
-          total: meta.total,
-          lastPage: meta.last_page,
-          perPage: meta.per_page,
-      }));
+      const response = await getEducationLevels({ perPage: 200 });
+      setLevels(response.data.data);
     } catch (err) {
       console.error(err);
-      showError("Gagal Memuat Data Level dan Grade.");
+      showError("Gagal memuat data jenjang.");
     } finally {
       setLoading(false);
     }
-  }, [query,showError]);
-
-
-  useEffect(() => {
-    loadData();
-  }, []);
+  }, [showError]);
 
   useEffect(() => {
     loadData();
-  }, [query]);
-
-
-  useEffect(() => {
-    setPagination((prev) => {
-        if (prev.page === 1) return prev;
-        return {
-            ...prev,
-            page: 1,
-        };
-    });
-  }, [keyword,filters]); 
+  }, [loadData]);
 
 
   const handleRefresh = () => {
@@ -142,7 +109,7 @@ export default function EducationLevelPage() {
     if (item.is_active) {
       const { subjects, packages, classes } = item.usage_count;
       if (subjects > 0 || packages > 0 || classes > 0) {
-        showError(`Education Level ini masih digunakan oleh ${subjects} Subject, ${packages} Package, ${classes} Class. Tidak dapat dinonaktifkan.`);
+        showError(`Jenjang ini masih digunakan oleh ${subjects} mata pelajaran, ${packages} paket, ${classes} kelas. Tidak dapat dinonaktifkan.`);
         return; // Hentikan eksekusi
       }
     }
@@ -172,9 +139,9 @@ export default function EducationLevelPage() {
 
       {/* Row Kartu Statistik */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <PremiumStatCard title="Total Mata Pelajaran" value={statistics.totalSubjects} desc="Silabus Aktif terdaftar" icon={BookOpen} colorClass="bg-slate-50 text-slate-600" />
-        <PremiumStatCard title="Total Materi Terunggah" value={statistics.totalMaterials} desc="E-Book PDF Perlindungan Paket" icon={FileText} colorClass="bg-blue-50 text-blue-700" />
-        <PremiumStatCard title="Total Bank Ujian" value={statistics.totalExams} desc="Multiple Choice & Essay Terbit" icon={ClipboardCheck} colorClass="bg-green-50 text-green-700" />
+        <PremiumStatCard title="Total Tingkat" value={statistics.total} desc="Seluruh jenjang terdaftar" icon={Layers} colorClass="bg-slate-50 text-slate-600" />
+        <PremiumStatCard title="Aktif" value={statistics.active} desc="Dapat dipakai Mapel & Kelas" icon={CheckCircle} colorClass="bg-green-50 text-green-700" />
+        <PremiumStatCard title="Nonaktif" value={statistics.inactive} desc="Disembunyikan dari pilihan" icon={XCircle} colorClass="bg-red-50 text-red-700" />
       </div>
 
       {/* Toolbars */}
@@ -200,7 +167,7 @@ export default function EducationLevelPage() {
             >
               <option value="">Semua Status</option>
               <option value="1">Aktif</option>
-              <option value="0">Non-Aktif</option>
+              <option value="0">Nonaktif</option>
             </select>
         </div>
 
@@ -211,16 +178,12 @@ export default function EducationLevelPage() {
       </div>
 
       <EducationLevelTable 
-        data={levels} 
-        loading={loading} 
-        pagination={pagination}
-        onPageChange={(page, perPage) =>
-              setPagination((prev) => ({
-                  ...prev,
-                  page,
-                  ...(perPage ? { perPage } : {}),
-              }))
-          }
+        groups={groups}
+        loading={loading}
+        expanded={expanded}
+        onToggleGroup={toggleGroup}
+        onExpandAll={() => setExpanded(new Set(groups.map((g) => g.jenjang)))}
+        onCollapseAll={() => setExpanded(new Set())}
         onEdit={handleEdit}
         onToggleStatus={handleToggleStatus}
       />

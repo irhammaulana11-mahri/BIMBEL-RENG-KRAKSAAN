@@ -16,6 +16,20 @@ export const getSubjects = async (params = {}) => {
     return api.get("/admin/subjects", {params: query});
 };
 
+// Seluruh mapel untuk tabel berkelompok; API membatasi 200 per halaman sehingga diambil bertahap
+export const getAllSubjects = async () => {
+    const rows = [];
+    let page = 1;
+    let lastPage = 1;
+    do {
+        const { data } = await getSubjects({ page, perPage: 200 });
+        rows.push(...data.data);
+        lastPage = data.meta.last_page;
+        page += 1;
+    } while (page <= lastPage);
+    return rows;
+};
+
 export const getSubject = async (id) => {
     const response = await api.get(`/admin/subjects/${id}`);
     return response.data.data;

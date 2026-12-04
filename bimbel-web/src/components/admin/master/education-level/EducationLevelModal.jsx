@@ -64,7 +64,7 @@ export default function EducationLevelModal({ open, onClose, data, onSubmit, loa
           </div>
           <div>
             <h2 className="text-xl font-black text-gray-950 tracking-tight">
-              {data ? "Koreksi Education Level" : "Registrasi Education Level"}
+              {data ? "Ubah Jenjang" : "Tambah Jenjang"}
             </h2>
             <p className="text-xs text-gray-400 mt-0.5">
               Kelola master jenjang pendidikan, grade, dan urutan hierarki.
@@ -113,9 +113,9 @@ export default function EducationLevelModal({ open, onClose, data, onSubmit, loa
               />
             </div>
 
-            {/* 3. Grade */}
+            {/* 3. Tingkat */}
             <div>
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Grade (Tingkatan)</label>
+              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Tingkat Kelas</label>
               <input 
                 type="number" 
                 required
@@ -129,7 +129,7 @@ export default function EducationLevelModal({ open, onClose, data, onSubmit, loa
 
             {/* 4. Sort Order */}
             <div>
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Urutan Tampil (Sort Order)</label>
+              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Urutan Tampil</label>
               <input 
                 type="number"
                 value={formData.sort_order} 
@@ -141,7 +141,7 @@ export default function EducationLevelModal({ open, onClose, data, onSubmit, loa
 
             {/* 5. Display Name (Full Width / 2 Kolom) */}
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Nama Tampilan (Display Name)</label>
+              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Nama Tampilan</label>
               <input 
                 type="text" 
                 required
@@ -165,7 +165,7 @@ export default function EducationLevelModal({ open, onClose, data, onSubmit, loa
 
             {/* 7. Status Keaktifan (Full Width / 2 Kolom) */}
             <div className="sm:col-span-2">
-              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Status Education Level</label>
+              <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Status Jenjang</label>
               <select
                 value={formData.is_active ? "true" : "false"}
                 onChange={(e) => setFormData({ ...formData, is_active: e.target.value === "true" })}
@@ -192,7 +192,7 @@ export default function EducationLevelModal({ open, onClose, data, onSubmit, loa
               disabled={loading}
               className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-sm font-bold shadow-xs transition-all cursor-pointer"
             >
-              {loading ? "Menyimpan Data..." : "Simpan Data Level"}
+              {loading ? "Menyimpan Data..." : "Simpan Data Jenjang"}
             </button>
           </div>
 

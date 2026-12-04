@@ -106,7 +106,7 @@ export default function SubjectPreview({ subject: initialSubject, onClose }) {
     const ok = await confirm.confirm({
       title: `${actionText} Topik Kurikulum`,
       message: `Apakah Anda yakin ingin ${actionText.toLowerCase()} topik "${curr.title}"?`,
-      confirmText: isActivating ? "Ya, Aktifkan" : "Ya, Non-Aktifkan",
+      confirmText: isActivating ? "Ya, Aktifkan" : "Ya, Nonaktifkan",
       confirmButtonClass: isActivating ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700",
     });
 
@@ -177,13 +177,13 @@ export default function SubjectPreview({ subject: initialSubject, onClose }) {
                        <p className="text-sm font-bold text-gray-900 mt-1">{currentSubject.code}</p>
                     </div>
                     <div className="p-4 bg-slate-50/80 border border-slate-100 rounded-2xl">
-                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Jenjang (Level)</p>
+                       <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Tingkat Kelas</p>
                        <p className="text-sm font-bold text-gray-900 mt-1">{currentSubject.education_level_name || currentSubject.education_level?.display_name || "-"}</p>
                     </div>
                   </div>
 
                   <div>
-                    <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Statistik Sub-Data</h3>
+                    <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider mb-3">Ringkasan Data</h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       <StatBox label="Kurikulum" value={curriculums.length} color="text-purple-600" />
                       <StatBox label="Materi" value={currentSubject.materials_count || 0} color="text-blue-600" />

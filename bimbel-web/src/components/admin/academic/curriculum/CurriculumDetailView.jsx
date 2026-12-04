@@ -65,7 +65,7 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
 
   const handleDeleteMaterial = async (id) => {
     const ok = await confirm.confirm({
-      title: "Hapus Material Pembelajaran",
+      title: "Hapus Materi Pembelajaran",
       message: "Apakah Anda yakin ingin menghapus material ini dari kurikulum? Tindakan ini tidak dapat dibatalkan.",
       confirmText: "Ya, Hapus Material",
       confirmButtonClass: "bg-red-600 hover:bg-red-700",
@@ -168,7 +168,7 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
       {subTab === "material" && (
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Daftar Learning Resources</span>
+            <span className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Daftar Materi Pembelajaran</span>
             <button
               type="button"
               onClick={() => setMaterialMode("select_type")} // Memicu pemilihan tipe secara inline

@@ -17,7 +17,7 @@ export default function CurriculumEmptyState({ onAdd }) {
         onClick={onAdd}
         className="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
       >
-        <Plus size={15} /> Buat Curriculum Pertama
+        <Plus size={15} /> Buat Kurikulum Pertama
       </button>
     </div>
   );

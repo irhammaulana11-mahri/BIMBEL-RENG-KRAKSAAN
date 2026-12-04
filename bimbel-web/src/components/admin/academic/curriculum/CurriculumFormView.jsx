@@ -64,7 +64,7 @@ export default function CurriculumFormView({ subject, initialData, onBack, onSub
         </button>
         <div>
           <h3 className="text-sm font-black text-gray-950">
-            {initialData ? "Edit Topik Kurikulum" : "Tambah Curriculum Baru"}
+            {initialData ? "Ubah Topik Kurikulum" : "Tambah Kurikulum Baru"}
           </h3>
           <p className="text-[11px] text-gray-400">{subject?.name} • {subject?.education_level_name || subject?.education_level?.display_name || "-"}</p>
         </div>
@@ -88,7 +88,7 @@ export default function CurriculumFormView({ subject, initialData, onBack, onSub
         </div>
 
         <div>
-          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Urutan (Order) *</label>
+          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Urutan *</label>
           <input
             type="number"
             required
@@ -133,7 +133,7 @@ export default function CurriculumFormView({ subject, initialData, onBack, onSub
           className="w-full mt-1 rounded-xl border border-gray-200 px-3 py-2 text-xs font-bold bg-white focus:outline-none focus:border-blue-500 cursor-pointer"
         >
           <option value="true">Aktif (Topik Dapat Digunakan)</option>
-          <option value="false">Non-aktif (Topik Tidak Dapat Digunakan)</option>
+          <option value="false">Nonaktif (Topik Tidak Dapat Digunakan)</option>
         </select>
       </div>
 

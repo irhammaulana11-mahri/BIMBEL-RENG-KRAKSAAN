@@ -39,7 +39,7 @@ export default function CurriculumListView({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider">Curriculum Framework</h3>
+        <h3 className="text-xs font-black text-gray-400 uppercase tracking-wider">Struktur Kurikulum</h3>
         <button
           type="button"
           onClick={onAdd}
@@ -158,7 +158,7 @@ export default function CurriculumListView({
                                   }}
                                   className="w-full text-left px-3 py-2 hover:bg-gray-50 rounded-xl flex items-center gap-2 text-gray-700 cursor-pointer"
                                 >
-                                  <Pencil size={14} className="text-amber-500" /> Edit Topik
+                                  <Pencil size={14} className="text-amber-500" /> Ubah Topik
                                 </button>
 
                                 <button
@@ -186,7 +186,7 @@ export default function CurriculumListView({
                                 >
                                   {isActive ? (
                                     <>
-                                      <Power size={14} className="text-red-500" /> Non-Aktifkan
+                                      <Power size={14} className="text-red-500" /> Nonaktifkan
                                     </>
                                   ) : (
                                     <>

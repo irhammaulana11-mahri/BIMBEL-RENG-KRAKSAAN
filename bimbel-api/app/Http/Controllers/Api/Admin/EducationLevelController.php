@@ -60,7 +60,7 @@ class EducationLevelController extends Controller {
 
             if ($subjCount > 0 || $classCount > 0 || $packCount > 0) {
                 return response()->json([
-                    'message' => "Education Level ini masih digunakan oleh {$subjCount} Subject, {$packCount} Package, dan {$classCount} Class. Tidak dapat dinonaktifkan."
+                    'message' => "Jenjang ini masih digunakan oleh {$subjCount} mata pelajaran, {$packCount} paket, dan {$classCount} kelas. Tidak dapat dinonaktifkan."
                 ], 422);
             }
         }

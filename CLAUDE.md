@@ -82,6 +82,9 @@ rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK
 `ProtectedRoute` + `RequireRole`; tiap portal punya layout di `layouts/`. Panggilan API terpusat di `services/<domain>`
 di atas instance `api/axios.js`; auth di `context/AuthContext.jsx`. Tabel memakai kelas global `ui-table`
 (`styles/table.css`) dan `TablePagination` (10/25/50/100; server-side bila API berpaginasi, selain itu `useClientPagination`).
+Pengecualian: tabel berkelompok (Jenjang & Tingkatan Kelas, Mata Pelajaran) memuat seluruh data tanpa paginasi,
+awalnya tertutup, dengan tombol +/− (`ExpandCollapseButton`) dan footer ringkasan (`TableSummary`); jangan dikembalikan
+ke `TablePagination`. Isian dropdown yang panjang memakai `components/ui/SearchSelect.jsx`.
 
 ## Arsitektur Android (`bimbel-android/lib`)
 
