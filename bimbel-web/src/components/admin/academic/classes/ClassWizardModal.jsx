@@ -150,8 +150,8 @@ function Wizard({ classData, initialStep, onClose, onSubmit }) {
           {/* Langkah isian tetap terpasang agar daftar pilihan tidak dimuat ulang saat berpindah */}
           <div hidden={step !== 1}><StepInfo form={form} set={set} errors={errors} {...masters} /></div>
           <div hidden={step !== 2}><StepSubjects form={form} set={set} errors={errors} levelName={levelName} /></div>
-          <div hidden={step !== 3}><StepTentors form={form} set={set} errors={errors} /></div>
-          <div hidden={step !== 4}><StepStudents form={form} set={set} errors={errors} enrolled={detail?.students || []} /></div>
+          <div hidden={step !== 3}><StepTentors form={form} set={set} errors={errors} levelName={levelName} /></div>
+          <div hidden={step !== 4}><StepStudents form={form} set={set} errors={errors} enrolled={detail?.students || []} levelName={levelName} /></div>
           {step === 5 && <StepReview form={form} {...masters} onJump={goTo} />}
         </div>
       )}

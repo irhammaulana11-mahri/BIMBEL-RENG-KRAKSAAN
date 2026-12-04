@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  addSubjects, applyPackage, classStatusLabel, classWarnings, filterByName, tentorCountLabel, isFinishedClass, mergeById, qualifiedTentors,
+  addSubjects, applyPackage, autoAssignTentors, classStatusLabel, classWarnings, filterByName, filterStudents,
+  filterTentorRows, selectUpTo, tentorCountLabel, isFinishedClass, mergeById, qualifiedTentors,
   infoStepErrors, stepOfError, studentLimit, toClassForm, toClassPayload,
 } from "./classRoom";
 
@@ -153,5 +154,57 @@ describe("tentorCountLabel", () => {
   it("merangkum jumlah tentor yang menguasai mapel", () => {
     expect(tentorCountLabel(2)).toBe("2 tentor tersedia");
     expect(tentorCountLabel(0)).toBe("Belum ada tentor");
+  });
+});
+
+const people = [
+  { id: "t1", name: "Ana", subjects: [{ id: "m" }] },
+  { id: "t2", name: "Budi", subjects: [{ id: "m" }, { id: "i" }] },
+];
+const picked = [
+  { subject_id: "m", subject_name: "Matematika", tentor_id: "", tentor_name: "" },
+  { subject_id: "i", subject_name: "IPA", tentor_id: "", tentor_name: "" },
+];
+
+describe("autoAssignTentors", () => {
+  it("mengisi hanya mapel kosong yang punya tepat satu tentor", () => {
+    const result = autoAssignTentors(picked, people);
+
+    expect(result[0]).toEqual(picked[0]);
+    expect(result[1]).toMatchObject({ tentor_id: "t2", tentor_name: "Budi" });
+  });
+
+  it("tidak menimpa tentor yang sudah dipilih", () => {
+    const chosen = [{ ...picked[1], tentor_id: "lama", tentor_name: "Lama" }];
+
+    expect(autoAssignTentors(chosen, people)).toEqual(chosen);
+  });
+});
+
+describe("filterTentorRows", () => {
+  it("mencari pada nama mapel dan nama tentor yang menguasainya", () => {
+    expect(filterTentorRows(picked, people, "ipa").map((s) => s.subject_id)).toEqual(["i"]);
+    expect(filterTentorRows(picked, people, "ana").map((s) => s.subject_id)).toEqual(["m"]);
+    expect(filterTentorRows(picked, people, "")).toEqual(picked);
+  });
+});
+
+describe("selectUpTo", () => {
+  it("menambah pilihan hanya sampai batas kapasitas, tanpa menggandakan", () => {
+    const rows = [{ id: "a" }, { id: "b" }, { id: "c" }];
+
+    expect(selectUpTo(["a"], rows, 2)).toEqual(["a", "b"]);
+    expect(selectUpTo([], rows, Infinity)).toEqual(["a", "b", "c"]);
+    expect(selectUpTo(["x", "y"], rows, 1)).toEqual(["x", "y"]);
+  });
+});
+
+describe("filterStudents", () => {
+  it("mencari pada nama, NIS, dan sekolah", () => {
+    const rows = [{ full_name: "Citra", nis: "24001", school_name: "SDN 1" }, { full_name: "Dimas", nis: "24002", school_name: "MI Huda" }];
+
+    expect(filterStudents(rows, "huda")).toEqual([rows[1]]);
+    expect(filterStudents(rows, "24001")).toEqual([rows[0]]);
+    expect(filterStudents(rows, " ")).toEqual(rows);
   });
 });

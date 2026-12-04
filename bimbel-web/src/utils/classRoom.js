@@ -143,3 +143,38 @@ export function filterByName(rows, term) {
 }
 
 export const tentorCountLabel = (count) => (count > 0 ? `${count} tentor tersedia` : "Belum ada tentor");
+
+const withTentor = (subject, tentor) => ({ ...subject, tentor_id: tentor.id, tentor_name: tentor.name });
+
+/** Mengisi mapel yang masih kosong dan hanya punya satu tentor yang menguasai. */
+export const autoAssignTentors = (subjects, tentors) =>
+  subjects.map((s) => {
+    const options = qualifiedTentors(tentors, s.subject_id);
+    return !s.tentor_id && options.length === 1 ? withTentor(s, options[0]) : s;
+  });
+
+export function filterTentorRows(subjects, tentors, term) {
+  const needle = term.trim().toLowerCase();
+  if (!needle) return subjects;
+
+  return subjects.filter((s) =>
+    [s.subject_name, ...qualifiedTentors(tentors, s.subject_id).map((t) => t.name)].some((v) => String(v ?? "").toLowerCase().includes(needle))
+  );
+}
+
+/** "Pilih semua": menambah dari daftar sampai batas kapasitas; pilihan lama tidak dikurangi. */
+export function selectUpTo(selectedIds, rows, limit) {
+  const result = [...selectedIds];
+  for (const row of rows) {
+    if (result.length >= limit) break;
+    if (!result.includes(String(row.id))) result.push(String(row.id));
+  }
+  return result;
+}
+
+export function filterStudents(rows, term) {
+  const needle = term.trim().toLowerCase();
+  return needle
+    ? rows.filter((s) => [s.full_name, s.nis, s.school_name].some((v) => String(v ?? "").toLowerCase().includes(needle)))
+    : rows;
+}

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ExternalLink, RefreshCw, Search, X } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 import { getSubjectsForClass, getTentorsForClass } from "@/services/academic/classService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { addSubjects, filterByName, mergeById, qualifiedTentors, tentorCountLabel } from "@/utils/classRoom";
-
-const SEARCH_FROM = 9; // cari & pilih semua hanya berguna bila daftarnya panjang
+import { FixLink, NeedLevel, SearchBox, StepHeading, TEXT_BUTTON } from "./StepParts";
 
 /** Centang mata pelajaran kelas; tentornya dipilih di langkah berikutnya. */
 export default function StepSubjects({ form, set, errors, levelName }) {
@@ -38,7 +37,7 @@ export default function StepSubjects({ form, set, errors, levelName }) {
     load();
   }, [load]);
 
-  if (!level) return <p className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed text-gray-400 text-sm">Pilih paket dan tingkat kelas dulu di langkah Info Kelas.</p>;
+  if (!level) return <NeedLevel />;
 
   const rows = mergeById(subjects, form.subjects.map((s) => ({ id: s.subject_id, name: s.subject_name })));
   const visible = filterByName(rows, search);
@@ -50,10 +49,7 @@ export default function StepSubjects({ form, set, errors, levelName }) {
 
   return (
     <div className="space-y-3">
-      <div>
-        <h4 className="text-sm font-black text-gray-950">Mata pelajaran untuk {levelName || "tingkat ini"}</h4>
-        <p className="text-xs text-gray-500 mt-0.5">Centang mapel yang diajarkan di kelas ini. Tentornya dipilih di langkah berikutnya.</p>
-      </div>
+      <StepHeading title={`Mata pelajaran untuk ${levelName || "tingkat ini"}`} hint="Centang mapel yang diajarkan di kelas ini. Tentornya dipilih di langkah berikutnya." />
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold text-gray-600">Dipilih ({chosen.size}):</span>
@@ -70,37 +66,18 @@ export default function StepSubjects({ form, set, errors, levelName }) {
 
       {(error || subjectError) && <p className="text-xs font-semibold text-rose-600">{error || subjectError}</p>}
 
-      {rows.length >= SEARCH_FROM && (
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1">
-            <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari mapel..."
-              className="w-full border border-gray-200 rounded-xl pl-9 pr-4 py-2 text-sm bg-white focus:outline-none focus:border-blue-500"
-            />
-          </div>
-          <button type="button" onClick={() => add(visible)} className="text-xs font-bold text-blue-600 hover:underline whitespace-nowrap cursor-pointer">Pilih semua</button>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={search} onChange={setSearch} placeholder="Cari mapel..." />
+        <button type="button" disabled={visible.every((row) => chosen.has(String(row.id)))} onClick={() => add(visible)} className={TEXT_BUTTON}>Pilih semua</button>
+      </div>
 
       {loading && rows.length === 0 ? (
         <p className="text-center text-sm text-gray-400 py-8">Memuat mata pelajaran...</p>
       ) : rows.length === 0 ? (
         !error && (
-          <div className="p-6 text-center bg-slate-50 rounded-2xl border border-dashed space-y-2">
+          <div className="p-6 flex flex-col items-center gap-2 bg-slate-50 rounded-2xl border border-dashed">
             <p className="text-sm text-gray-500">Belum ada mata pelajaran untuk {levelName || "tingkat ini"}.</p>
-            <div className="flex justify-center gap-4">
-              {/* Tab baru agar isian wizard tidak hilang */}
-              <a href="/admin/subjects" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline">
-                <ExternalLink size={12} /> Tambahkan di menu Mata Pelajaran
-              </a>
-              <button type="button" onClick={load} className="inline-flex items-center gap-1 text-xs font-bold text-gray-600 hover:underline cursor-pointer">
-                <RefreshCw size={12} /> Muat ulang
-              </button>
-            </div>
+            <FixLink href="/admin/subjects" label="Tambahkan di menu Mata Pelajaran" onReload={load} />
           </div>
         )
       ) : (
