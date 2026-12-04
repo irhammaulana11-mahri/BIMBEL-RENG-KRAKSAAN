@@ -110,25 +110,25 @@ class BimbelApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Bimbel Reng Kraksaan',
-      debugShowCheckedModeBanner: false,
-      theme: _theme(Brightness.light),
-      darkTheme: _theme(Brightness.dark),
-      home: ListenableBuilder(
-        listenable: auth,
-        builder: (context, _) {
-          if (auth.initializing) {
-            return const _SplashScreen();
-          }
-          return switch (auth.role) {
-            'siswa' => const StudentHome(),
-            'orang_tua' => const ParentHome(),
-            'tentor' => const TentorHome(),
-            'admin' || 'super_admin' => const AdminHome(),
-            _ => const LoginScreen(),
-          };
-        },
+    // Navigator baru setiap berpindah antara "belum login" dan "sudah login": halaman dalam dan dialog yang
+    // masih terbuka ikut dibuang, jadi tidak tertinggal di atas layar login saat sesi berakhir.
+    return ListenableBuilder(
+      listenable: auth,
+      builder: (context, _) => MaterialApp(
+        key: ValueKey(auth.user == null),
+        title: 'Bimbel Reng Kraksaan',
+        debugShowCheckedModeBanner: false,
+        theme: _theme(Brightness.light),
+        darkTheme: _theme(Brightness.dark),
+        home: auth.initializing
+            ? const _SplashScreen()
+            : switch (auth.role) {
+                'siswa' => const StudentHome(),
+                'orang_tua' => const ParentHome(),
+                'tentor' => const TentorHome(),
+                'admin' || 'super_admin' => const AdminHome(),
+                _ => const LoginScreen(),
+              },
       ),
     );
   }
