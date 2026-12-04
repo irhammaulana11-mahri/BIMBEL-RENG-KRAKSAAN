@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X, Info } from "lucide-react";
+import { X, Info, UserCog } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import { getUserOptions } from "@/services/admin/userService";
 import { getApiErrorMessage } from "@/utils/apiError";
 
@@ -63,9 +64,12 @@ export default function UserFormModal({ open, user, onClose, onSubmit }) {
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between border-b pb-3 mb-4">
-          <div>
-            <h3 className="text-xl font-black text-gray-950 tracking-tight">{isEdit ? "Ubah Akun" : "Tambah Akun"}</h3>
-            {isEdit && <p className="text-xs text-gray-500 mt-0.5">{user.role_label}{user.profile && ` • ${user.profile.name}`}</p>}
+          <div className="flex items-start gap-3">
+            <ModalIcon icon={UserCog} />
+            <div>
+              <h3 className="text-xl font-black text-gray-950 tracking-tight">{isEdit ? "Ubah Akun" : "Tambah Akun"}</h3>
+              {isEdit && <p className="text-xs text-gray-500 mt-0.5">{user.role_label}{user.profile && ` • ${user.profile.name}`}</p>}
+            </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>

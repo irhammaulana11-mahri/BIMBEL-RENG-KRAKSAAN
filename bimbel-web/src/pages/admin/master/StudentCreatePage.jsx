@@ -1,70 +1,74 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 
 import StudentForm from "../../../components/admin/master/student/StudentForm";
-import StudentGuardianCard from "../../../components/admin/master/student/StudentGuardianCard";
+import { useEducationLevels } from "../../../components/admin/master/student/StudentLevelFields";
 import { createStudent } from "../../../services/admin/studentService";
-import { getParent } from "../../../services/admin/parentService";
+import { getAllParents } from "../../../services/admin/parentService";
 import Toast from "../../../components/ui/Toast";
+import Button from "../../../components/ui/Button";
+import PageHeader from "../../../components/ui/PageHeader";
 import { useToast } from "../../../hooks/useToast";
+import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
+import { toStudentLevel } from "@/utils/student";
 
 export default function StudentCreatePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const parentIdFromUrl = searchParams.get("parent");
 
+  const [form, setForm] = useState(() => ({
+    parent_id: searchParams.get("parent") ?? "",
+    full_name: "",
+    gender: "",
+    birth_date: "",
+    levelId: "",
+    rombel: "",
+    school_name: "",
+  }));
+  const [errors, setErrors] = useState({});
+  const [parents, setParents] = useState([]);
+  const [parentsLoading, setParentsLoading] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [parentLoading, setParentLoading] = useState(false);
-  const [parent, setParent] = useState(null);
-  
+  const [saved, setSaved] = useState(false);
+  const { levels, failed: levelsFailed } = useEducationLevels();
   const { toast, showSuccess, showError, hideToast } = useToast();
 
-  // Otomatis muat data wali murid jika ID dikirimkan melalui URL parameter
   useEffect(() => {
-    if (parentIdFromUrl) {
-      loadParent(parentIdFromUrl);
-    }
-  }, [parentIdFromUrl]);
+    getAllParents()
+      .then(setParents)
+      .catch(() => showError("Gagal memuat data orang tua / wali."))
+      .finally(() => setParentsLoading(false));
+  }, [showError]);
 
-  const loadParent = async (id) => {
-    try {
-      setParentLoading(true);
-      const response = await getParent(id);
-      setParent(response.data?.data || response.data);
-    } catch (error) {
-      console.error(error);
-      showError("Data wali murid tidak ditemukan.");
-    } finally {
-      setParentLoading(false);
-    }
+  useEffect(() => {
+    if (levelsFailed) showError("Gagal memuat data tingkat kelas.");
+  }, [levelsFailed, showError]);
+
+  const handleChange = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined, ...(field === "levelId" && { grade: undefined }) }));
   };
 
-  const handleSubmit = async (values) => {
-    // Validasi: Wajib memilih orang tua / wali murid terlebih dahulu
-    if (!parent) {
-      showError("Silakan pilih Orang Tua / Wali murid terlebih dahulu.");
-      return;
-    }
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const { levelId, rombel, ...values } = form;
 
     try {
       setLoading(true);
-      const payload = {
+      setErrors({});
+      await createStudent({
         ...values,
-        parent_id: parent.id, // Menggunakan ID dari state parent yang terpilih
-      };
-
-      await createStudent(payload);
+        full_name: values.full_name.trim(),
+        birth_date: values.birth_date || null,
+        ...toStudentLevel(levels, levelId, rombel),
+      });
+      setSaved(true); // tombol tetap nonaktif sampai pindah halaman agar tidak tersimpan dua kali
       showSuccess("Murid berhasil didaftarkan.");
-      
-      setTimeout(() => {
-        navigate(-1);
-      }, 1500);
+      setTimeout(() => navigate(-1), 1500);
     } catch (error) {
-      console.error(error);
-      showError(
-        error.response?.data?.message ?? "Gagal mendaftarkan murid."
-      );
+      setErrors(toFieldErrors(error));
+      showError(getApiErrorMessage(error, "Gagal mendaftarkan murid."));
     } finally {
       setLoading(false);
     }
@@ -74,39 +78,33 @@ export default function StudentCreatePage() {
     <div className="page-card space-y-6">
       <Toast {...toast} onClose={hideToast} />
 
-      {/* Header Page */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-gray-950 tracking-tight">Daftarkan Murid Baru</h1>
-          <p className="text-sm text-gray-500 mt-1">Lengkapi biodata murid untuk proses registrasi.</p>
+      <PageHeader
+        title="Daftarkan Murid Baru"
+        description="Pilih wali, lalu lengkapi biodata dan sekolah. Tanda * wajib diisi. NIS dibuat otomatis."
+        actions={
+          <Button variant="secondary" onClick={() => navigate(-1)} className="self-start md:self-auto shrink-0">
+            <ArrowLeft size={16} /> Kembali
+          </Button>
+        }
+      />
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <StudentForm
+          form={form}
+          errors={errors}
+          parents={parents}
+          parentsLoading={parentsLoading}
+          levels={levels}
+          onChange={handleChange}
+        />
+
+        <div className="sticky bottom-0 z-10 flex justify-end gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-md">
+          <Button variant="secondary" onClick={() => navigate(-1)}>Batal</Button>
+          <Button type="submit" loading={loading} disabled={saved}>
+            {!loading && <Save size={16} />} Simpan Murid
+          </Button>
         </div>
-
-        <button
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-2 hover:bg-gray-50 text-gray-700 font-bold text-xs transition-colors cursor-pointer"
-        >
-          <ArrowLeft size={16} /> Kembali
-        </button>
-      </div>
-
-      {/* Grid Layout Main Content */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-        
-        {/* Kolom Kiri (2/3): Form Biodata Siswa */}
-        <div className="xl:col-span-2">
-          <StudentForm loading={loading} parent={parent} onSubmit={handleSubmit} />
-        </div>
-
-        {/* Kolom Kanan (1/3): Card Penanggung Jawab / Wali Murid */}
-        <div className="xl:col-span-1">
-          <StudentGuardianCard
-            loading={parentLoading}
-            parent={parent}
-            onSelectParent={(selectedParent) => setParent(selectedParent)}
-          />
-        </div>
-
-      </div>
+      </form>
     </div>
   );
 }

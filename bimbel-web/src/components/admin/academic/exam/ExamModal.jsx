@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X, CalendarClock } from "lucide-react";
+import { X, CalendarClock, ClipboardList } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import { getSubjects } from "@/services/admin/subjectService";
 import { getTentors } from "@/services/admin/tentorService";
 import { getClasses } from "@/services/academic/classService";
@@ -112,9 +113,12 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
           <X className="w-6 h-6" />
         </button>
 
-        <div className="mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">{data ? "Edit Konfigurasi Ujian" : "Buat Modul Ujian Baru"}</h2>
-          <p className="text-sm text-gray-500">Ujian dapat dijalankan tentor saat sesi KBM, atau dijadwalkan untuk kelas tertentu.</p>
+        <div className="mb-6 flex items-start gap-3">
+          <ModalIcon icon={ClipboardList} />
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">{data ? "Edit Konfigurasi Ujian" : "Buat Modul Ujian Baru"}</h2>
+            <p className="text-sm text-gray-500">Ujian dapat dijalankan tentor saat sesi KBM, atau dijadwalkan untuk kelas tertentu.</p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

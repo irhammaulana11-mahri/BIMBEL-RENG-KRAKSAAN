@@ -194,6 +194,7 @@ Route::prefix('admin')
         Route::patch('students/{student}/toggle', [StudentController::class, 'toggleStatus']);
         Route::get('students/{student}/overview', [StudentController::class, 'overview']);
         Route::post('students/{student}/account', [StudentController::class, 'createAccount']);
+        Route::get('students/statistics', [StudentController::class, 'statistics']);
         Route::apiResource('students', StudentController::class);
 
         // --- MASTER JENJANG EDUCATION LEVEL ---

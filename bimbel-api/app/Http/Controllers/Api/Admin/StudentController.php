@@ -69,6 +69,14 @@ class StudentController extends Controller
     }
 
 
+    // GET: Kartu statistik halaman Murid, dihitung dari seluruh data (tabel berpaginasi)
+    public function statistics() {
+        $total = Student::count();
+        $active = Student::where('is_active', true)->count();
+
+        return response()->json(['total' => $total, 'active' => $active, 'inactive' => $total - $active]);
+    }
+
     public function show(Student $student) {
         return new StudentResource($student->load(['user','parents.user','educationLevel']));
     }

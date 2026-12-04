@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
-import { X } from "lucide-react";
+import { X, ClipboardPen } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import { requestAttendanceCorrection, getMyAttendanceCorrections } from "@/services/tentor/scheduleService";
 
 const STATUSES = ["HADIR", "IZIN", "SAKIT", "ALPA"];
@@ -66,9 +67,12 @@ export default function AttendanceCorrectionSection({ sessionId, student, refres
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-black text-gray-900">Ajukan koreksi absensi</h3>
-                <p className="text-xs text-gray-500 mt-0.5">{student.full_name}: status saat ini <b>{student.attendance_status || "BELUM"}</b></p>
+              <div className="flex items-start gap-3">
+                <ModalIcon icon={ClipboardPen} tone="amber" />
+                <div>
+                  <h3 className="text-lg font-black text-gray-900">Ajukan koreksi absensi</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">{student.full_name}: status saat ini <b>{student.attendance_status || "BELUM"}</b></p>
+                </div>
               </div>
               <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700" aria-label="Tutup"><X size={18} /></button>
             </div>

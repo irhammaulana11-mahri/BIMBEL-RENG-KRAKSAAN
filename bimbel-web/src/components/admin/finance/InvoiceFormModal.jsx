@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X, Plus, Trash2 } from "lucide-react";
+import { X, Plus, Trash2, Receipt } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import { getClasses, getClassStudents } from "@/services/academic/classService";
 import { createInvoice } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -70,9 +71,12 @@ export default function InvoiceFormModal({ open, onClose, onDone }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <div className="w-full max-w-2xl bg-white rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         <button onClick={onClose} className="absolute right-6 top-6 text-gray-400 hover:text-gray-600"><X className="w-6 h-6" /></button>
-        <div className="mb-5">
-          <h2 className="text-2xl font-bold text-gray-900">Tagihan Manual</h2>
-          <p className="text-sm text-gray-500">Untuk biaya pendaftaran, modul, atau biaya lain di luar tagihan bulanan.</p>
+        <div className="mb-5 flex items-start gap-3">
+          <ModalIcon icon={Receipt} />
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">Tagihan Manual</h2>
+            <p className="text-sm text-gray-500">Untuk biaya pendaftaran, modul, atau biaya lain di luar tagihan bulanan.</p>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">

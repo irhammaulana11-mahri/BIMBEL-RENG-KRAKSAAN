@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { X, Check, BookOpen, Layers, ArrowRight } from "lucide-react";
+import { X, Check, BookOpen, Layers, ArrowRight, FileText } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import MaterialTypeSelector from "./MaterialTypeSelector";
 import MaterialFormView from "./MaterialFormView";
 import { getSubjectOptions, getCurriculumOptions } from "@/services/academic/materialService";
@@ -84,15 +85,18 @@ function MaterialEditorModalBody({ material, onClose, onSubmit }) {
         {/* Header + Wizard Stepper */}
         <div className="px-6 pt-6 pb-4 border-b border-gray-100 bg-slate-50/70">
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-xl font-black text-gray-950">
-                {isEdit ? "Ubah Materi" : "Tambah Materi Baru"}
-              </h3>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {isEdit
-                  ? `Perbarui materi pada bab ${curriculum?.title || ""}`
-                  : "Ikuti 3 langkah berikut untuk menambahkan materi ke pustaka modul."}
-              </p>
+            <div className="flex items-start gap-3">
+              <ModalIcon icon={FileText} />
+              <div>
+                <h3 className="text-xl font-black text-gray-950">
+                  {isEdit ? "Ubah Materi" : "Tambah Materi Baru"}
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {isEdit
+                    ? `Perbarui materi pada bab ${curriculum?.title || ""}`
+                    : "Ikuti 3 langkah berikut untuk menambahkan materi ke pustaka modul."}
+                </p>
+              </div>
             </div>
             <button
               type="button"

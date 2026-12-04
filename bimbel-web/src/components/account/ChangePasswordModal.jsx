@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { X, KeyRound } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import { getApiErrorMessage } from "@/utils/apiError";
 
 const EMPTY = { current_password: "", password: "", password_confirmation: "" };
@@ -41,9 +42,12 @@ export default function ChangePasswordModal({ open, submit, onClose, onDone }) {
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
         <div className="flex items-start justify-between border-b pb-3 mb-4">
-          <div>
-            <h3 className="text-xl font-black text-gray-950 tracking-tight">Ganti Password</h3>
-            <p className="text-xs text-gray-500 mt-0.5">Setelah diganti, login di perangkat lain akan dikeluarkan.</p>
+          <div className="flex items-start gap-3">
+            <ModalIcon icon={KeyRound} tone="amber" />
+            <div>
+              <h3 className="text-xl font-black text-gray-950 tracking-tight">Ganti Password</h3>
+              <p className="text-xs text-gray-500 mt-0.5">Setelah diganti, login di perangkat lain akan dikeluarkan.</p>
+            </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>

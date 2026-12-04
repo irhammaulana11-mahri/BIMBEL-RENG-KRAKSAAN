@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FileText, CheckCircle, Clock, Upload, AlertTriangle, X, Hourglass, Eye, FileDown, Wallet, Receipt } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import { getParentInvoices, submitParentPayment, INVOICE_STATUS } from "@/services/finance/financeService";
@@ -228,8 +229,13 @@ function PaymentProofModal({ invoice, onClose, onDone }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         <button onClick={onClose} className="absolute right-6 top-6 text-gray-400 hover:text-gray-600"><X className="w-6 h-6" /></button>
-        <h2 className="text-xl font-bold text-gray-900">Konfirmasi Pembayaran</h2>
-        <p className="text-sm text-gray-500 mb-5">{invoice.invoice_no} • sisa {formatRupiah(invoice.remaining_amount)}</p>
+        <div className="mb-5 flex items-start gap-3 pr-8">
+          <ModalIcon icon={Wallet} tone="emerald" />
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">Konfirmasi Pembayaran</h2>
+            <p className="text-sm text-gray-500">{invoice.invoice_no} • sisa {formatRupiah(invoice.remaining_amount)}</p>
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">

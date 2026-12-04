@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import LocationPicker from "../../components/ui/LocationPicker";
-import { GraduationCap, Phone, Mail, Plus, Package, MapPin, Briefcase, KeyRound, Pencil, X, School } from "lucide-react";
+import { GraduationCap, Phone, Mail, Plus, Package, MapPin, Briefcase, KeyRound, Pencil, X, School, UserPlus } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
@@ -173,14 +174,17 @@ export default function ParentProfilePage() {
   );
 }
 
-function ModalShell({ title, desc, onClose, children }) {
+function ModalShell({ title, desc, icon, onClose, children }) {
   return (
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-start justify-between border-b pb-3 mb-4">
-          <div>
-            <h3 className="text-xl font-black text-gray-950 tracking-tight">{title}</h3>
-            {desc && <p className="text-xs text-gray-500 mt-0.5">{desc}</p>}
+          <div className="flex items-start gap-3">
+            <ModalIcon icon={icon} />
+            <div>
+              <h3 className="text-xl font-black text-gray-950 tracking-tight">{title}</h3>
+              {desc && <p className="text-xs text-gray-500 mt-0.5">{desc}</p>}
+            </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>
@@ -231,7 +235,7 @@ function EditProfileModal({ open, profile, onClose, onDone }) {
   if (!open) return null;
 
   return (
-    <ModalShell title="Ubah Data Kontak" onClose={onClose}>
+    <ModalShell icon={Pencil} title="Ubah Data Kontak" onClose={onClose}>
       <form onSubmit={handle} className="space-y-4">
         <div><label className={labelClass}>No. HP / WhatsApp</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="08xxxxxxxxxx" className={inputClass} /></div>
         <div><label className={labelClass}>Pekerjaan</label><input value={form.occupation} maxLength={100} onChange={(e) => setForm({ ...form, occupation: e.target.value })} className={inputClass} /></div>
@@ -270,7 +274,7 @@ function RegistrationModal({ open, onClose, onDone }) {
   const packages = level ? options.packages.filter((p) => p.level === level.level) : options.packages;
 
   return (
-    <ModalShell title="Daftarkan Anak" desc="Admin akan memeriksa dan menghubungi Anda sebelum anak ditempatkan di kelas." onClose={onClose}>
+    <ModalShell icon={UserPlus} title="Daftarkan Anak" desc="Admin akan memeriksa dan menghubungi Anda sebelum anak ditempatkan di kelas." onClose={onClose}>
       <form onSubmit={handle} className="space-y-4">
         <div><label className={labelClass}>Nama Lengkap Anak</label><input required maxLength={150} value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className={inputClass} /></div>
         <div className="grid grid-cols-2 gap-3">

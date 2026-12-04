@@ -1,139 +1,100 @@
-import { useEffect, useState } from "react";
-import { Save, RotateCcw, } from "lucide-react";
+import { Users, User, School, Info } from "lucide-react";
+import { Section, Field } from "../../../ui/FormSection";
+import SearchSelect from "../../../ui/SearchSelect";
+import DateField from "../../../ui/DateField";
+import { LevelSelect, RombelAvailable, levelOptions } from "./StudentLevelFields";
 
-const DEFAULT_VALUES = {
-    full_name: "",
-    gender: "",
-    birth_date: "",
-    education_level: "",
-    school_name: "",
-    grade: "",
-    address: "",
-};
+const INPUT =
+  "w-full min-w-0 rounded-xl border px-3.5 py-2 text-sm font-semibold text-gray-900 bg-white focus:outline-none focus:border-blue-500";
 
-export default function StudentForm({initialValues = DEFAULT_VALUES,loading = false,onSubmit,}) {
-    const [form, setForm] = useState(DEFAULT_VALUES);
-    useEffect(() => {
-        setForm({
-            ...DEFAULT_VALUES,
-            ...initialValues,
-        });
+const parentOption = (p) => ({ value: p.id, label: [p.full_name, p.user?.phone, p.user?.email].filter(Boolean).join(" · ") });
 
-    }, [initialValues]);
+export default function StudentForm({ form, errors, parents, parentsLoading, levels, onChange }) {
+  const parent = parents.find((p) => p.id === form.parent_id);
+  const border = (name) => (errors[name] ? "border-red-400" : "border-gray-200");
+  const meta = (name, label) => ({ id: `student-${name}`, label, error: errors[name] });
+  const bind = (name) => ({
+    id: `student-${name}`,
+    name: `student-${name}`,
+    value: form[name],
+    onChange: (e) => onChange(name, e.target.value),
+    autoComplete: "off",
+    className: `${INPUT} ${border(name)}`,
+  });
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setForm((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
+  return (
+    <div className="space-y-6">
+      <Section icon={Users} title="1. Orang Tua / Wali">
+        <Field {...meta("parent_id", "Orang Tua / Wali")} required className="col-span-full">
+          <SearchSelect
+            id="student-parent_id"
+            required
+            value={form.parent_id}
+            onChange={(value) => onChange("parent_id", value)}
+            options={parents.map(parentOption)}
+            placeholder={parentsLoading ? "Memuat data wali..." : "Cari nama, nomor HP, atau email wali..."}
+            className={`${INPUT} ${border("parent_id")}`}
+          />
+        </Field>
+        <div className="col-span-full flex gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">
+          <Info size={15} className="mt-0.5 shrink-0 text-blue-600" />
+          {parent ? (
+            <p>
+              <strong className="text-slate-900">{parent.full_name}</strong> · {parent.students_count ?? parent.students?.length ?? 0} anak terdaftar.
+              <br />
+              Alamat & titik rumah murid mengikuti wali: {parent.address || "belum diisi"}.
+            </p>
+          ) : (
+            <p>Alamat & titik rumah murid mengikuti wali yang dipilih.</p>
+          )}
+        </div>
+      </Section>
 
-    };
+      <Section icon={User} title="2. Biodata Murid">
+        <Field {...meta("full_name", "Nama Lengkap")} required>
+          <input {...bind("full_name")} type="text" required maxLength={150} placeholder="Nama lengkap murid" />
+        </Field>
+        <Field {...meta("gender", "Jenis Kelamin")} required>
+          <div className="flex gap-6 py-2">
+            {[["L", "Laki-Laki"], ["P", "Perempuan"]].map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2 text-sm font-semibold text-gray-900 cursor-pointer">
+                <input type="radio" name="student-gender" value={value} required checked={form.gender === value} onChange={() => onChange("gender", value)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        </Field>
+        <Field {...meta("birth_date", "Tanggal Lahir")}>
+          <DateField
+            id="student-birth_date"
+            value={form.birth_date}
+            onChange={(value) => onChange("birth_date", value)}
+            minDate={new Date(1970, 0, 1)}
+            maxDate={new Date()}
+            className={`${INPUT} ${border("birth_date")}`}
+          />
+        </Field>
+      </Section>
 
-    const handleReset = () => {setForm(DEFAULT_VALUES);};
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        onSubmit?.(form);
-    };
-
-    return (
-
-        <form
-            onSubmit={handleSubmit}
-            className="rounded-2xl border border-gray-200 bg-white shadow-sm"
-        >
-
-            {/* Header */}
-            <div className="border-b px-6 py-5">
-                <h2 className="text-lg font-semibold">Biodata Murid</h2>
-                <p className="text-sm text-gray-500 mt-1">Lengkapi informasi murid yang akan didaftarkan.</p>
-            </div>
-
-            {/* Body */}
-
-            <div className="p-6 space-y-6">
-
-                {/* Nama */}
-                <div>
-                    <label className="block mb-2 text-sm font-medium">Nama Lengkap</label>
-                    <input type="text" name="full_name" value={form.full_name} onChange={handleChange}
-                        className="w-full rounded-lg border px-3 py-2" placeholder="Nama lengkap murid"
-                        required
-                    />
-                </div>
-
-                {/* Gender + Birth */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div>
-                        <label className="block mb-2 text-sm font-medium">Jenis Kelamin</label>
-                        <select name="gender" value={form.gender} onChange={handleChange}
-                            className="w-full rounded-lg border px-3 py-2"
-                        >
-                            <option value="">Pilih</option>
-                            <option value="L">Laki-laki</option>
-                            <option value="P">Perempuan</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label className="block mb-2 text-sm font-medium">Tanggal Lahir</label>
-                        <input type="date" name="birth_date" value={form.birth_date} onChange={handleChange}
-                            className="w-full rounded-lg border px-3 py-2"
-                        />
-
-                    </div>
-                </div>
-
-                {/* Jenjang */}
-                <div>
-                    <label className="block mb-2 text-sm font-medium">Jenjang Pendidikan</label>
-                    <select name="education_level" value={form.education_level} onChange={handleChange}
-                        className="w-full rounded-lg border px-3 py-2"
-                    >
-                        <option value="">Pilih Jenjang</option>
-                        <option value="TK">TK</option>
-                        <option value="SD">SD</option>
-                        <option value="SMP">SMP</option>
-                        <option value="SMA">SMA</option>
-                        <option value="SMK">SMK</option>
-                        <option value="Mahasiswa">Mahasiswa</option>
-                    </select>
-                </div>
-
-                {/* Sekolah */}
-                <div>
-                    <label className="block mb-2 text-sm font-medium">Nama Sekolah</label>
-                    <input type="text" name="school_name" value={form.school_name} onChange={handleChange}
-                        className="w-full rounded-lg border px-3 py-2" placeholder="Nama Sekolah"
-                    />
-
-                </div>
-
-                {/* Kelas */}
-                <div>
-                    <label className="block mb-2 text-sm font-medium">Kelas</label>
-                    <input type="text" name="grade" value={form.grade} onChange={handleChange}
-                        className="w-full rounded-lg border px-3 py-2" placeholder="Contoh: 5A"
-                    />
-                </div>
-            </div>
-
-            {/* Footer */}
-            <div className="flex justify-end gap-3 border-t px-6 py-4">
-                <button type="button" onClick={handleReset}
-                    className="inline-flex items-center gap-2 rounded-lg border px-4 py-2"
-                >
-                    <RotateCcw size={18} />Reset</button>
-                <button type="submit" disabled={loading}
-                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                    <Save size={18} />
-                    {loading
-                        ? "Menyimpan..."
-                        : "Simpan Murid"}
-
-                </button>
-            </div>
-        </form>
-    );
+      <Section icon={School} title="3. Sekolah">
+        <Field {...meta("levelId", "Tingkat Kelas")} error={errors.grade || errors.education_level} required>
+          <LevelSelect
+            id="student-levelId"
+            value={form.levelId}
+            onChange={(value) => onChange("levelId", value)}
+            options={levelOptions(levels, form.levelId, {})}
+            className={`${INPUT} ${border("grade")}`}
+          />
+        </Field>
+        <RombelAvailable levels={levels} levelId={form.levelId}>
+          <Field {...meta("rombel", "Rombel")} hint="Opsional, misalnya A atau IPA">
+            <input {...bind("rombel")} type="text" maxLength={5} />
+          </Field>
+        </RombelAvailable>
+        <Field {...meta("school_name", "Nama Sekolah")}>
+          <input {...bind("school_name")} type="text" maxLength={150} placeholder="Contoh: SDN Patokan 1" />
+        </Field>
+      </Section>
+    </div>
+  );
 }

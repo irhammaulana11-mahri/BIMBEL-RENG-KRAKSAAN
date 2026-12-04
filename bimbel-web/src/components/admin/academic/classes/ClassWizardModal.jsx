@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { X, Check, ChevronRight, ChevronLeft, Save } from "lucide-react";
+import { X, Check, ChevronRight, ChevronLeft, Save, School } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import StepPackage from "./steps/StepPackage";
 import StepSubjects from "./steps/StepSubjects";
 import StepTentors from "./steps/StepTentors";
@@ -100,11 +101,14 @@ export default function ClassWizardModal({ open, onClose, onSubmit, loading, ini
         
         {/* Header Drawer Wizard */}
         <div className="flex items-center justify-between border-b border-gray-100 pb-4 shrink-0">
-          <div>
-            <h2 className="text-xl font-black text-gray-950 tracking-tight">
-              {initialData ? "Koreksi / Edit Class" : "Wizard Buat Kelas Baru"}
-            </h2>
-            <p className="text-xs text-gray-400">Langkah {step} dari 5 — Setup rombel, mapel, tentor, & siswa.</p>
+          <div className="flex items-start gap-3">
+            <ModalIcon icon={School} />
+            <div>
+              <h2 className="text-xl font-black text-gray-950 tracking-tight">
+                {initialData ? "Koreksi / Edit Class" : "Wizard Buat Kelas Baru"}
+              </h2>
+              <p className="text-xs text-gray-400">Langkah {step} dari 5 — Setup rombel, mapel, tentor, & siswa.</p>
+            </div>
           </div>
           <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-700 rounded-xl hover:bg-gray-100 transition-all cursor-pointer">
             <X size={20} />

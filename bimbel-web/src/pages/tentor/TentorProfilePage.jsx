@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Mail, Phone, MapPin, GraduationCap, Briefcase, CalendarDays, KeyRound, Pencil, X, BookOpen, School } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import ChangePasswordModal from "@/components/account/ChangePasswordModal";
@@ -163,7 +164,7 @@ function EditContactModal({ open, profile, onClose, onDone }) {
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b pb-3 mb-4">
-          <h3 className="text-xl font-black text-gray-950">Ubah Kontak</h3>
+          <h3 className="flex items-center gap-3 text-xl font-black text-gray-950"><ModalIcon icon={Pencil} tone="amber" />Ubah Kontak</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4">

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { getApiErrorMessage } from "@/utils/apiError";
+import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
 import { useNavigate } from "react-router-dom";
 import { Search, UserCheck, UserX, Users, Plus } from "lucide-react";
 import StudentModal from "../../../components/admin/master/student/StudentModal";
@@ -9,7 +9,7 @@ import PremiumStatCard from "../../../components/ui/StatCard";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
 import RefreshButton from "../../../components/ui/RefreshButton";
-import {getStudents, updateStudent, toggleStudentStatus} from "../../../services/admin/studentService";
+import {getStudents, getStudentStatistics, updateStudent, toggleStudentStatus} from "../../../services/admin/studentService";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import useDebounce from "@/hooks/useDebounce";
@@ -23,6 +23,7 @@ export default function StudentPage() {
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
+  const [formErrors, setFormErrors] = useState({});
   const [previewStudent, setPreviewStudent] = useState(null);
   const [filters, setFilters] = useState(DEFAULT_LEAD_FILTER);
   const keyword = useDebounce(filters.keyword, 500);
@@ -40,11 +41,8 @@ export default function StudentPage() {
     lastPage: 1,
   });
 
-  const statistics = {
-    totalStudents : students.length,
-    activeStudents : students.filter((s) => s.is_active === true).length,
-    inactiveStudents : students.filter((s) => s.is_active === false).length,
-  };
+  // null = belum termuat atau gagal; kartu menampilkan "-" agar tidak terbaca sebagai nol murid
+  const [statistics, setStatistics] = useState(null);
     
 
   // Handler Aksi Tambah Murid Baru
@@ -75,6 +73,10 @@ export default function StudentPage() {
   const loadData = useCallback(async (params = query) => {
     try {
       setLoading(true);
+      // Dimuat bersama tabel agar kartu ikut berubah setelah simpan, ubah status, atau muat ulang
+      getStudentStatistics()
+        .then((res) => setStatistics(res.data))
+        .catch(() => setStatistics(null));
       const response = await getStudents(params);
 
       const {data,meta} = response.data;
@@ -118,6 +120,7 @@ export default function StudentPage() {
 
   const handleEdit = (item) => {
     setSelectedStudent(item);
+    setFormErrors({});
     setModalOpen(true);
   };
 
@@ -129,12 +132,14 @@ export default function StudentPage() {
   const handleSubmit = async (form) => {
     try {
       setLoading(true);
+      setFormErrors({});
       if (selectedStudent) await updateStudent(selectedStudent.id, form);
         await loadData();
         setModalOpen(false);
         showSuccess("Berhasil Memperbarui Data Murid");
-    } catch (_err) {
-      showError("Gagal Memperbarui Data Murid");
+    } catch (err) {
+      setFormErrors(toFieldErrors(err));
+      showError(getApiErrorMessage(err, "Gagal memperbarui data murid."));
     } finally {
       setLoading(false);
     }
@@ -181,9 +186,9 @@ export default function StudentPage() {
 
       {/* Row Kartu Statistik */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <PremiumStatCard title="Total Murid" value={statistics.totalStudents} desc="Terdaftar di Halaman Ini" icon={Users} colorClass="bg-slate-50 text-slate-600" />
-        <PremiumStatCard title="Murid Aktif" value={statistics.activeStudents} desc="Mengikuti Kegiatan Belajar" icon={UserCheck} colorClass="bg-green-50 text-green-700" />
-        <PremiumStatCard title="Murid Nonaktif" value={statistics.inactiveStudents} desc="Cuti / Paket Habis" icon={UserX} colorClass="bg-red-50 text-red-700" />
+        <PremiumStatCard title="Total Murid" value={statistics?.total ?? "-"} desc="Seluruh Murid Terdaftar" icon={Users} colorClass="bg-slate-50 text-slate-600" />
+        <PremiumStatCard title="Murid Aktif" value={statistics?.active ?? "-"} desc="Mengikuti Kegiatan Belajar" icon={UserCheck} colorClass="bg-green-50 text-green-700" />
+        <PremiumStatCard title="Murid Nonaktif" value={statistics?.inactive ?? "-"} desc="Cuti / Paket Habis" icon={UserX} colorClass="bg-red-50 text-red-700" />
       </div>
 
       {/* Toolbars */}
@@ -253,7 +258,8 @@ export default function StudentPage() {
           onClose={() => setModalOpen(false)} 
           data={selectedStudent} 
           onSubmit={handleSubmit} 
-          loading={loading} />
+          loading={loading}
+          errors={formErrors} />
 
       <StudentPreview 
           student={previewStudent} 

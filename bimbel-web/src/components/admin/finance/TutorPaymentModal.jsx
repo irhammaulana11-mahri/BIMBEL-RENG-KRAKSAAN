@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { X, Send, Paperclip } from "lucide-react";
+import { X, Send, Paperclip, Wallet } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import useAuth from "@/hooks/useAuth";
 import ApprovalFields from "./ApprovalFields";
 import { approvalReady } from "./approval";
@@ -58,8 +59,13 @@ export default function TutorPaymentModal({ open, payroll, mode, tentor, onClose
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <div className="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
         <button onClick={onClose} className="absolute right-6 top-6 text-gray-400 hover:text-gray-600"><X className="w-6 h-6" /></button>
-        <h2 className="text-xl font-bold text-gray-900">Transfer Honor</h2>
-        <p className="text-sm text-gray-500 mb-5">{tentor.tentor_name} • {tentor.total_sessions} sesi</p>
+        <div className="mb-5 flex items-start gap-3 pr-8">
+          <ModalIcon icon={Wallet} tone="emerald" />
+          <div>
+            <h2 className="text-xl font-bold text-gray-900">Transfer Honor</h2>
+            <p className="text-sm text-gray-500">{tentor.tentor_name} • {tentor.total_sessions} sesi</p>
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="bg-emerald-50 rounded-2xl p-4 flex justify-between items-center">

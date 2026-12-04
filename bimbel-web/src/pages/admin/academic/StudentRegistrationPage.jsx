@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, X, Phone, Mail, Hourglass, UserCheck, UserX, XCircle } from "lucide-react";
+import { Check, X, Phone, Mail, Hourglass, UserCheck, UserX, XCircle, UserPlus } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import api from "@/api/axios";
 import Toast from "../../../components/ui/Toast";
@@ -160,7 +161,7 @@ function DecisionModal({ decision, onClose, onDone }) {
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b pb-3 mb-4">
-          <h3 className="text-lg font-black text-gray-950">{isApprove ? "Setujui Pendaftaran" : "Tolak Pendaftaran"}</h3>
+          <h3 className="flex items-center gap-3 text-lg font-black text-gray-950"><ModalIcon icon={UserPlus} />{isApprove ? "Setujui Pendaftaran" : "Tolak Pendaftaran"}</h3>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>
         {issued ? (

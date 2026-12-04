@@ -55,7 +55,14 @@ class StudentRequest extends FormRequest
     }
 
     public function messages(): array {
+        // Ditampilkan di bawah isian yang salah pada form web
         return [
+            'full_name.required' => 'Nama lengkap wajib diisi.',
+            'full_name.max'      => 'Nama lengkap maksimal 150 karakter.',
+            'parent_id.required' => 'Orang tua / wali wajib dipilih.',
+            'birth_date.date'    => 'Tanggal lahir tidak valid.',
+            'school_name.max'    => 'Nama sekolah maksimal 150 karakter.',
+            'grade.max'          => 'Tingkat dan rombel terlalu panjang.',
             'home_latitude.required_with'  => 'Titik rumah belum lengkap (latitude dan longitude wajib diisi bersamaan).',
             'home_longitude.required_with' => 'Titik rumah belum lengkap (latitude dan longitude wajib diisi bersamaan).',
         ];

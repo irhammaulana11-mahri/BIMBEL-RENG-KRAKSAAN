@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Calendar, Clock, User, ArrowRightLeft, AlertCircle, Video, MapPin, MapPinned, X } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import LocationChangeModal from "../../components/shared/LocationChangeModal";
 import Toast from "../../components/ui/Toast";
 import { useToast } from "../../hooks/useToast";
@@ -289,9 +290,12 @@ function RescheduleModal({ session, onClose, onDone }) {
     <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
         <div className="flex items-center justify-between border-b pb-3 mb-4">
-          <div>
-            <h3 className="text-lg font-black text-gray-950 tracking-tight">Ajukan Pindah Jadwal</h3>
-            <p className="text-xs text-gray-500">{session.subject_name} • {formatSessionDate(session.session_date, { weekday: "short", day: "numeric", month: "short" })} {session.start_time}-{session.end_time}</p>
+          <div className="flex items-start gap-3">
+            <ModalIcon icon={ArrowRightLeft} />
+            <div>
+              <h3 className="text-lg font-black text-gray-950 tracking-tight">Ajukan Pindah Jadwal</h3>
+              <p className="text-xs text-gray-500">{session.subject_name} • {formatSessionDate(session.session_date, { weekday: "short", day: "numeric", month: "short" })} {session.start_time}-{session.end_time}</p>
+            </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={20} /></button>
         </div>

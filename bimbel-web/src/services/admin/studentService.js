@@ -11,6 +11,9 @@ export const getStudents = async (params = {}) => {
     return api.get("/admin/students", {params: query,});
   };
 
+// Jumlah seluruh murid (bukan hanya halaman tabel): { total, active, inactive }
+export const getStudentStatistics = () => api.get("/admin/students/statistics");
+
 export const getStudent = async (id) => {
     const response = await api.get(`/admin/students/${id}`);
     return response.data;

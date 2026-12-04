@@ -1,3 +1,4 @@
+import { Edit } from "lucide-react";
 import ModalShell from "../../../ui/ModalShell";
 import Button from "../../../ui/Button";
 import ParentForm from "./ParentForm";
@@ -12,6 +13,8 @@ export default function ParentModal({ open, onClose, data, onSubmit, loading, er
       open
       onClose={onClose}
       maxWidth="max-w-4xl"
+      icon={Edit}
+      iconClass="bg-amber-50 text-amber-600"
       title="Ubah Data Orang Tua / Wali"
       description={[data.full_name, data.user?.email].filter(Boolean).join(" · ")}
       footer={

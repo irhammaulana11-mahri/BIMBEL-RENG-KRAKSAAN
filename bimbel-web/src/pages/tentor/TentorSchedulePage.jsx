@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, Clock, PlayCircle, Eye, ArrowRightCircle, X } from "lucide-react";
+import { Search, Clock, PlayCircle, Eye, ArrowRightCircle, X, CalendarClock } from "lucide-react";
+import ModalIcon from "@/components/ui/ModalIcon";
 import { useNavigate } from "react-router-dom";
 import { getTentorSchedules, requestReschedule, getTentorRescheduleRequests, cancelTentorRescheduleRequest, requestLocationChange, getTentorLocationRequests, cancelTentorLocationRequest } from "@/services/tentor/scheduleService";
 import LocationChangeModal from "../../components/shared/LocationChangeModal";
@@ -315,9 +316,12 @@ function RescheduleModal({ open, session, onClose, onSubmit }) {
     <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in p-4">
       <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
         <div className="px-5 py-4 bg-slate-50 border-b border-gray-100 flex justify-between items-center">
-          <div>
-            <h3 className="font-black text-gray-900 text-sm">Ajukan Reschedule</h3>
-            {session && <p className="text-[11px] text-gray-500">{session.subject_name} • {session.class_name} • {session.start_time}</p>}
+          <div className="flex items-start gap-3">
+            <ModalIcon icon={CalendarClock} />
+            <div>
+              <h3 className="font-black text-gray-900 text-sm">Ajukan Reschedule</h3>
+              {session && <p className="text-[11px] text-gray-500">{session.subject_name} • {session.class_name} • {session.start_time}</p>}
+            </div>
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-700"><X size={18}/></button>
         </div>
