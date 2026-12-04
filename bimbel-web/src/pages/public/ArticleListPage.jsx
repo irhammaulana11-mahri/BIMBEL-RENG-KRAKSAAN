@@ -1,21 +1,26 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { Link } from "react-router-dom";
 import { CalendarDays, Eye, ArrowRight } from "lucide-react";
 import { getArticles } from "@/services/public/websiteService";
 import { formatDateId } from "@/utils/format";
+import ListStatus from "@/components/public/ListStatus";
 
 export default function ArticleListPage() {
-  const [articles, setArticles] = useState([]);
+  // null = masih memuat
+  const [articles, setArticles] = useState(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     getArticles()
       .then((res) => setArticles(res.data?.data || []))
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
 
   return (
     <section className="py-16 sm:py-20 bg-slate-50 min-h-[70vh]">
+      <PageMeta title="Artikel" description="Tips belajar, strategi ujian, dan informasi pendidikan untuk siswa dan orang tua." />
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="inline-block text-brand-600 font-bold text-xs uppercase tracking-widest mb-2">
@@ -29,8 +34,10 @@ export default function ArticleListPage() {
           </p>
         </div>
 
+        <ListStatus items={articles} failed={failed} label="artikel" />
+
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-7">
-          {articles.map((item) => {
+          {articles?.map((item) => {
             const pubDate = formatDateId(item.publish_date);
             return (
               <Link

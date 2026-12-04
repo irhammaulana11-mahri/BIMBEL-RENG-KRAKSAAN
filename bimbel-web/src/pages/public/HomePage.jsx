@@ -1,3 +1,4 @@
+import PageMeta from "@/components/layout/PageMeta";
 import HeroSection from "../../components/public/HeroSection";
 import FeatureSection from "../../components/public/FeatureSection";
 import HowItWorksSection from "../../components/public/HowItWorksSection";
@@ -11,6 +12,7 @@ import CallToActionSection from "../../components/public/CallToActionSection";
 export default function HomePage() {
   return (
     <>
+    <PageMeta description="Bimbingan belajar SD, SMP, dan SMA di Kraksaan: kelas gedung, home visit, dan online. Daftar sekarang." />
     <HeroSection />
     <FeatureSection />
     <HowItWorksSection />

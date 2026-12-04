@@ -1,3 +1,4 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useState, useEffect } from "react";
 import { login as loginApi } from "../../services/auth/authService";
 import { redirectByRole } from "../../services/utils/redirectByRole";
@@ -94,6 +95,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex bg-slate-50 relative">
+      <PageMeta title="Masuk" description="Masuk ke portal admin, tentor, orang tua, dan siswa Bimbel Reng Kraksaan." />
       <Toast {...toast} onClose={hideToast} />
 
       {/* SISI KIRI - BRANDING & MINI-GAME */}

@@ -1,3 +1,4 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useEffect, useState } from "react";
 import { Download, Loader2, Smartphone } from "lucide-react";
 import { getAppRelease } from "@/services/public/appReleaseService";
@@ -24,6 +25,7 @@ export default function DownloadPage() {
 
   return (
     <section className="bg-slate-50 min-h-[70vh] py-16 px-4">
+      <PageMeta title="Unduh Aplikasi Android" description="Unduh aplikasi Android Bimbel Reng Kraksaan untuk siswa, orang tua, tentor, dan admin." />
       <div className="max-w-xl mx-auto bg-white rounded-3xl border border-slate-100 shadow-xl p-7 sm:p-9 space-y-6">
         <div className="text-center space-y-2">
           <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">

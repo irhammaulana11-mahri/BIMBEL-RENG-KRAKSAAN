@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin
+Disallow: /parent
+Disallow: /tentor
+Disallow: /student
+Disallow: /preview
+
+Sitemap: https://bimbel.bolinggo.org/sitemap.xml

@@ -1,9 +1,11 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { Link } from "react-router-dom";
 import { ArrowLeft, FileQuestion } from "lucide-react";
 
 export default function NotFoundPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <PageMeta title="Halaman tidak ditemukan" noindex />
       <div className="max-w-md w-full bg-white rounded-3xl border border-slate-100 shadow-xl p-8 text-center space-y-4">
         <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
           <FileQuestion size={32} />

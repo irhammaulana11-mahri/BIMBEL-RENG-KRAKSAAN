@@ -1,3 +1,4 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useEffect, useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { getPackages, getCompanyProfile } from "@/services/public/websiteService";
@@ -199,6 +200,7 @@ export default function LeadRegisterPage() {
 
   return (
     <section className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-slate-100 py-8 lg:py-12">
+      <PageMeta title="Pendaftaran" description="Daftar bimbingan belajar SD, SMP, atau SMA di Bimbel Reng Kraksaan: pilih jenjang dan paket." />
       <Toast {...toast} onClose={hideToast} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
@@ -725,6 +727,14 @@ export default function LeadRegisterPage() {
                   )}
                 </button>
               </div>
+
+              <p className="text-xs text-slate-500 text-center">
+                Dengan mengirim formulir ini, Anda menyetujui{" "}
+                <a href="/privasi" target="_blank" rel="noreferrer" className="font-bold text-blue-600 hover:underline">
+                  Kebijakan Privasi
+                </a>
+                .
+              </p>
             </form>
           </div>
         )}

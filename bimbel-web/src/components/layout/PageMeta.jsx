@@ -1,21 +1,16 @@
-import { Helmet,HelmetProvider, } from "react-helmet-async";
+import { Helmet, HelmetProvider } from "react-helmet-async";
 
-const PageMeta = ({title,description,}) => {
-  return (
-    <Helmet>
-      <title>{title}</title>
+const SITUS = "Bimbel Reng Kraksaan";
 
-      <meta name="description" content={description}/>
-    </Helmet>
-  );
-};
+// Judul & deskripsi per halaman. Tanpa `title` dipakai nama lembaga saja.
+const PageMeta = ({ title, description, noindex = false }) => (
+  <Helmet>
+    <title>{title ? `${title} | ${SITUS}` : SITUS}</title>
+    {description && <meta name="description" content={description} />}
+    {noindex && <meta name="robots" content="noindex" />}
+  </Helmet>
+);
 
-export const AppWrapper = ({children,}) => {
-  return (
-    <HelmetProvider>
-      {children}
-    </HelmetProvider>
-  );
-};
+export const AppWrapper = ({ children }) => <HelmetProvider>{children}</HelmetProvider>;
 
 export default PageMeta;

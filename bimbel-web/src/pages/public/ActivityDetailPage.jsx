@@ -1,6 +1,7 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useEffect,useState } from "react";
 import { assetUrl } from "@/config/env";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import {
   getActivityById
@@ -14,33 +15,53 @@ export default function ActivityDetailPage() {
   const [activity,setActivity] =
     useState(null);
 
+  const [failed,setFailed] =
+    useState(false);
+
   useEffect(() => {
     loadData();
   }, [id]);
 
   const loadData = async () => {
 
-    const res =
-      await getActivityById(id);
+    try {
+      const res =
+        await getActivityById(id);
 
-    setActivity(res.data.data);
+      setActivity(res.data.data);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   };
+
+  if (failed) {
+    return (
+      <div className="py-20 px-6 text-center space-y-3">
+        <PageMeta title="Kegiatan tidak ditemukan" noindex />
+        <p className="font-semibold text-slate-700">Kegiatan tidak ditemukan atau gagal dimuat.</p>
+        <Link to="/activities" className="font-bold text-blue-600 hover:underline">Kembali ke daftar kegiatan</Link>
+      </div>
+    );
+  }
 
   if (!activity) {
     return (
-      <div className="py-20 text-center">
-        Loading...
+      <div className="py-20 text-center text-slate-500">
+        Memuat...
       </div>
     );
   }
 
   return (
     <section className="py-20">
+      <PageMeta title={activity.title} description={(activity.description || "").slice(0, 155)} />
 
       <div className="max-w-5xl mx-auto px-6">
 
         <img
           src={assetUrl(activity.cover_image)}
+          alt={activity.title}
           className="
           w-full
           h-[500px]

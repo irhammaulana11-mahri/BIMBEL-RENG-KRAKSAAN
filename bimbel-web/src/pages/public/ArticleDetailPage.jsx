@@ -1,3 +1,4 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { Link, useParams } from "react-router-dom";
@@ -51,6 +52,7 @@ export default function ArticleDetailPage() {
   if (error || !article) {
     return (
       <section className="py-20 px-6">
+        <PageMeta title="Artikel tidak ditemukan" noindex />
         <div className="max-w-md mx-auto bg-white rounded-3xl border border-slate-100 shadow-lg p-8 text-center space-y-4">
           <div className="w-14 h-14 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
             <AlertCircle size={28} />
@@ -78,6 +80,7 @@ export default function ArticleDetailPage() {
 
   return (
     <section className="py-12 sm:py-16 bg-slate-50/70">
+      <PageMeta title={article.title} description={(article.summary || article.content || "").slice(0, 155)} />
       <div className="max-w-4xl mx-auto px-6">
         <Link
           to="/articles"

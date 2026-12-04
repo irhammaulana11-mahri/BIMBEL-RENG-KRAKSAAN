@@ -27,7 +27,7 @@ export default function Footer() {
           {/* Company */}
           <div>
             {company?.logo_url && (
-              <img src={assetUrl(company.logo_url)} alt="logo" className="h-20 mb-4"/>)}
+              <img src={assetUrl(company.logo_url)} alt={company.company_name || "Logo Bimbel"} className="h-20 mb-4"/>)}
             <h3 className="text-2xl font-bold mb-3">{company?.company_name}</h3>
 
             <p className="text-gray-400 leading-relaxed">
@@ -48,6 +48,7 @@ export default function Footer() {
               <li><a href="#articles">Artikel</a></li>
               <li><a href="#faq">FAQ</a></li>
               <li><a href="/unduh">Unduh Aplikasi Android</a></li>
+              <li><a href="/privasi">Kebijakan Privasi</a></li>
             </ul>
 
           </div>

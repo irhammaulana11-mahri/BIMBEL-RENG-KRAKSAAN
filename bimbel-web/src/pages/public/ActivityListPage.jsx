@@ -1,22 +1,31 @@
+import PageMeta from "@/components/layout/PageMeta";
 import { useEffect, useState } from "react";
 import { assetUrl } from "@/config/env";
 import { Link } from "react-router-dom";
 import { getActivities } from "@/services/public/websiteService";
+import ListStatus from "@/components/public/ListStatus";
 
 export default function ActivityListPage() {
-  const [activities,setActivities] = useState([]);
+  // null = masih memuat
+  const [activities,setActivities] = useState(null);
+  const [failed,setFailed] = useState(false);
 
   useEffect(() => {
     loadData();
   }, []);
 
   const loadData = async () => {
-    const res = await getActivities();
-    setActivities(res.data.data || []);
+    try {
+      const res = await getActivities();
+      setActivities(res.data.data || []);
+    } catch {
+      setFailed(true);
+    }
   };
 
   return (
     <section className="py-20">
+      <PageMeta title="Kegiatan" description="Dokumentasi kegiatan belajar di Bimbel Reng Kraksaan." />
       <div className="max-w-7xl mx-auto px-6">
         <div className="text-center mb-12">
           <p className="text-blue-600 font-semibold">KEGIATAN BIMBEL8</p>
@@ -24,9 +33,11 @@ export default function ActivityListPage() {
 
         </div>
 
+        <ListStatus items={activities} failed={failed} label="kegiatan" />
+
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-8">
 
-          {activities.map((item) => (
+          {activities?.map((item) => (
 
             <Link
               key={item.id}
@@ -44,6 +55,7 @@ export default function ActivityListPage() {
 
               <img
                 src={assetUrl(item.cover_image)}
+                alt={item.title}
                 className="
                 w-full
                 h-60
