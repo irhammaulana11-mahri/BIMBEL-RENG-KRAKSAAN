@@ -63,7 +63,10 @@ TXT;
 
     // Suntingan Admin atas rekomendasi (tetap draf sampai rapor diterbitkan)
     public function update(Student $student, ClassRoom $class, int $year, int $month, array $recommendation): ProgressReport {
-        return $this->reports->saveRecommendation($student, $class, $year, $month, $this->normalize($recommendation), true);
+        $normalized = $this->normalize($recommendation);
+
+        // Semua isian kosong = rekomendasi dihapus, agar rapor tidak menampilkan kotak kosong
+        return $this->reports->saveRecommendation($student, $class, $year, $month, array_filter($normalized) ? $normalized : null, true);
     }
 
     /*

@@ -3,6 +3,7 @@ import { Sparkles, Save, RefreshCw } from "lucide-react";
 import { generateRecommendation, saveRecommendation } from "@/services/academic/progressReportService";
 import { RECOMMENDATION_SECTIONS } from "@/components/report/RecommendationView";
 import { getApiErrorMessage } from "@/utils/apiError";
+import { generateErrorMessage } from "@/utils/report";
 
 // Daftar butir disunting sebagai teks satu butir per baris
 const toForm = (rec) => ({
@@ -20,7 +21,7 @@ const toPayload = (form) => ({
  * Rekomendasi perkembangan pada rapor DRAFT: buat dengan AI, lalu tinjau & sunting.
  * Ikut dibekukan dan tampil ke orang tua/siswa saat rapor diterbitkan.
  */
-export default function RecommendationEditor({ target, period, value, aiEnabled, onChange }) {
+export default function RecommendationEditor({ target, period, value, aiEnabled, onChange, onDirtyChange }) {
   const [form, setForm] = useState(toForm(value));
   const [busy, setBusy] = useState(null); // "generate" | "save"
   const [message, setMessage] = useState("");
@@ -30,6 +31,9 @@ export default function RecommendationEditor({ target, period, value, aiEnabled,
 
   const params = { period, class_id: target.class_id, student_id: target.student_id };
   const changed = JSON.stringify(toPayload(form)) !== JSON.stringify(toPayload(toForm(value)));
+
+  // Dipakai konfirmasi terbit untuk memperingatkan suntingan yang belum disimpan
+  useEffect(() => { onDirtyChange?.(changed); }, [changed, onDirtyChange]);
 
   const run = async (kind) => {
     setBusy(kind);
@@ -42,7 +46,7 @@ export default function RecommendationEditor({ target, period, value, aiEnabled,
       onChange(res.data.data);
       setMessage(res.data.message);
     } catch (err) {
-      setError(getApiErrorMessage(err, kind === "generate" ? "Gagal menyusun rekomendasi." : "Gagal menyimpan rekomendasi."));
+      setError(kind === "generate" ? generateErrorMessage(err) : getApiErrorMessage(err, "Gagal menyimpan rekomendasi."));
     } finally {
       setBusy(null);
     }

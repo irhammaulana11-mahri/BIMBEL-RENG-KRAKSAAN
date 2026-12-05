@@ -16,11 +16,13 @@ export default function ReportDetailModal({ target, period, reloadKey, onClose, 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [recommendationChanged, setRecommendationChanged] = useState(false);
 
   useEffect(() => {
     if (!target) return;
     setReport(null);
     setError("");
+    setRecommendationChanged(false);
     getProgressReportDetail({ period, class_id: target.class_id, student_id: target.student_id })
       .then((res) => {
         setReport(res.data.data);
@@ -78,6 +80,7 @@ export default function ReportDetailModal({ target, period, reloadKey, onClose, 
                   value={report.ai_recommendation}
                   aiEnabled={aiEnabled}
                   onChange={(rec) => setReport((prev) => ({ ...prev, ai_recommendation: rec }))}
+                  onDirtyChange={setRecommendationChanged}
                 />
               )}
 
@@ -97,7 +100,7 @@ export default function ReportDetailModal({ target, period, reloadKey, onClose, 
         {report && (
           <div className="p-4 border-t border-gray-100 flex justify-end gap-2">
             {isDraft ? (
-              <button onClick={() => onPublish(target, noteChanged)} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center gap-1.5">
+              <button onClick={() => onPublish(target, { note: noteChanged, recommendation: recommendationChanged })} className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center gap-1.5">
                 <Send className="w-4 h-4" /> Terbitkan Rapor
               </button>
             ) : (

@@ -123,7 +123,7 @@ export default function ReportCardView({ report }) {
         )}
       </div>
 
-      <RecommendationView recommendation={ai_recommendation} />
+      <RecommendationView recommendation={ai_recommendation} fromAi={report.recommendation_from_ai !== false} />
 
       {general_note && (
         <div className="p-4 bg-slate-50 border border-slate-100 rounded-2xl">

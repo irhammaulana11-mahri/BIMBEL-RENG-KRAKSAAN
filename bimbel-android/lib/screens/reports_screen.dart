@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../utils/report.dart';
 import '../widgets/common.dart';
 
 /// Daftar rapor bulanan yang sudah diterbitkan (portal siswa & orang tua).
@@ -68,7 +69,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: Icon(Icons.description_outlined, color: scheme.primary, size: 20),
                   ),
                   title: Text('${label(r['period'])} • ${label(r['class'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text('${label(r['student'])}\nKehadiran ${r['attendance_percentage'] ?? 0}%'),
+                  subtitle: Text('${label(r['student'])}\nKehadiran ${percentText(r['attendance_percentage'])}'),
                   isThreeLine: true,
                   trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                     if (r['exam_average'] != null) ScoreBadge(score: r['exam_average']),
@@ -117,7 +118,7 @@ class _ReportDetailScreen extends StatelessWidget {
             StatGrid([
               StatCard(
                   label: 'Kehadiran (${att['hadir'] ?? 0}/${att['held_sessions'] ?? 0})',
-                  value: '${att['percentage'] ?? 0}%',
+                  value: percentText(att['percentage']),
                   icon: Icons.fact_check_outlined,
                   color: Colors.green),
               StatCard(
@@ -134,7 +135,8 @@ class _ReportDetailScreen extends StatelessWidget {
                 _MiniAttChip('Alpa', '${att['alpa'] ?? 0}', Colors.red),
               ]),
             ),
-            if (r['ai_recommendation'] is Map) ..._recommendation(r['ai_recommendation'] as Map),
+            if (hasRecommendation(r['ai_recommendation']))
+              ..._recommendation(r['ai_recommendation'] as Map, r['recommendation_from_ai'] != false),
             if (general != null && '$general'.isNotEmpty) ...[
               const SectionTitle('Catatan umum'),
               Card(child: Padding(padding: const EdgeInsets.all(14), child: Text('$general'))),
@@ -149,7 +151,7 @@ class _ReportDetailScreen extends StatelessWidget {
                     Text(text(s['subject_name']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     Text(text(s['tentor_name']), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),
                     const SizedBox(height: 6),
-                    InfoRow('Kehadiran', '${s['hadir']}/${s['held_sessions']} (${s['attendance_percentage'] ?? 0}%)'),
+                    InfoRow('Kehadiran', '${s['hadir']}/${s['held_sessions']} (${percentText(s['attendance_percentage'])})'),
                     InfoRow('Rata-rata ujian', '${text(s['exam_average'])} (${s['exam_count']} ujian)'),
                     if (s['note'] != null) InfoRow('Catatan tentor', text(s['note'])),
                   ]),
@@ -163,7 +165,7 @@ class _ReportDetailScreen extends StatelessWidget {
 }
 
 // Rekomendasi perkembangan (disusun AI, ditinjau bimbel) pada rapor terbit
-List<Widget> _recommendation(Map r) {
+List<Widget> _recommendation(Map r, bool fromAi) {
   const sections = [
     ('strengths', 'Kekuatan Ananda', Icons.star_outline),
     ('growth_areas', 'Area untuk dikembangkan', Icons.spa_outlined),
@@ -189,8 +191,7 @@ List<Widget> _recommendation(Map r) {
             Text('${r['developmental_note']}'),
           ],
           const SizedBox(height: 8),
-          const Text('Disusun dengan bantuan AI dan ditinjau pihak bimbel. Bukan diagnosis psikologis.',
-              style: TextStyle(fontSize: 11, color: Colors.grey)),
+          Text(recommendationDisclaimer(fromAi), style: const TextStyle(fontSize: 11, color: Colors.grey)),
         ]),
       ),
     ),

@@ -98,7 +98,7 @@ class ProgressReportService {
         $reports = ProgressReport::where('class_id', $class->id)
             ->where('period_year', $year)->where('period_month', $month)
             ->whereIn('student_id', $studentIds)
-            ->get(['student_id', 'general_note', 'ai_recommendation'])
+            ->get(['student_id', 'general_note', 'ai_recommendation', 'ai_generated_at'])
             ->keyBy('student_id');
 
         $subjects = $this->subjectsOf($class, $sessions, $results, $notes->flatten());
@@ -170,6 +170,8 @@ class ProgressReportService {
                 'general_note' => $reports->get($studentId)?->general_note,
                 // Rekomendasi AI yang sudah ditinjau Admin (dibekukan bersama rapor saat terbit)
                 'ai_recommendation' => $reports->get($studentId)?->ai_recommendation,
+                // false = ditulis manual, sehingga tidak diberi label buatan AI
+                'recommendation_from_ai' => $reports->get($studentId)?->ai_generated_at !== null,
             ];
         }
 
@@ -265,10 +267,8 @@ class ProgressReportService {
      * Daftar rapor satu periode: siswa aktif per kelas + rapor terbit milik siswa yang sudah keluar kelas.
      */
     public function listForPeriod(int $year, int $month, array $filters = []): array {
-        $classes = ClassRoom::query()
-            ->when(!empty($filters['class_id']), fn($q) => $q->where('id', $filters['class_id']))
-            ->orderBy('name')
-            ->get();
+        $allClasses = ClassRoom::orderBy('name')->get();
+        $classes = empty($filters['class_id']) ? $allClasses : $allClasses->where('id', $filters['class_id']);
 
         $published = ProgressReport::where('period_year', $year)->where('period_month', $month)->get()
             ->groupBy('class_id');
@@ -330,7 +330,8 @@ class ProgressReportService {
                 'notes_filled'       => $rows->sum('notes_filled'),
                 'notes_expected'     => $rows->sum('subjects_count'),
             ],
-            'classes' => $classes->map(fn($c) => ['id' => $c->id, 'name' => $c->name])->values(),
+            // Pilihan dropdown: selalu semua kelas, walau daftarnya sedang disaring
+            'classes' => $allClasses->map(fn($c) => ['id' => $c->id, 'name' => $c->name])->values(),
         ];
     }
 
@@ -355,7 +356,7 @@ class ProgressReportService {
     }
 
     // Simpan rekomendasi AI (hasil generate atau suntingan Admin) pada rapor DRAFT
-    public function saveRecommendation(Student $student, ClassRoom $class, int $year, int $month, array $recommendation, bool $edited): ProgressReport {
+    public function saveRecommendation(Student $student, ClassRoom $class, int $year, int $month, ?array $recommendation, bool $edited): ProgressReport {
         $this->ensureEnrolled($student->id, $class->id);
 
         return DB::transaction(function () use ($student, $class, $year, $month, $recommendation, $edited) {
@@ -364,7 +365,11 @@ class ProgressReportService {
             $report->update([
                 'ai_recommendation' => $recommendation,
                 'ai_edited'         => $edited,
-                'ai_generated_at'   => $edited ? $report->ai_generated_at : now(),
+                'ai_generated_at'   => match (true) {
+                    $recommendation === null => null,
+                    $edited => $report->ai_generated_at,
+                    default => now(),
+                },
             ]);
             return $report;
         });
@@ -445,6 +450,8 @@ class ProgressReportService {
     // Bentuk rapor terbit untuk ditampilkan (Admin, orang tua, siswa)
     public function present(ProgressReport $report): array {
         return array_merge($report->snapshot, [
+            // Dibaca dari baris rapor agar snapshot lama ikut benar
+            'recommendation_from_ai' => $report->ai_generated_at !== null,
             'report_id'    => $report->id,
             'status'       => $report->status,
             'published_at' => LocalTime::format($report->published_at, 'Y-m-d H:i'),

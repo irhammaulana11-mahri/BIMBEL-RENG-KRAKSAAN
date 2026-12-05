@@ -1,4 +1,5 @@
 import { Sparkles, Star, Sprout, BookOpen, Home, Brain } from "lucide-react";
+import { hasRecommendation, recommendationDisclaimer } from "@/utils/report";
 
 // Bagian rekomendasi perkembangan pada rapor (disusun AI, ditinjau Admin)
 export const RECOMMENDATION_SECTIONS = [
@@ -8,8 +9,8 @@ export const RECOMMENDATION_SECTIONS = [
   { key: "parent_tips", label: "Saran Pendampingan di Rumah", icon: Home, tone: "bg-purple-50 border-purple-100 text-purple-800" },
 ];
 
-export default function RecommendationView({ recommendation }) {
-  if (!recommendation) return null;
+export default function RecommendationView({ recommendation, fromAi = true }) {
+  if (!hasRecommendation(recommendation)) return null;
   const r = recommendation;
 
   return (
@@ -32,7 +33,7 @@ export default function RecommendationView({ recommendation }) {
           <p className="text-sm text-gray-700 mt-1 whitespace-pre-line">{r.developmental_note}</p>
         </div>
       )}
-      <p className="text-[10px] text-gray-400">Disusun dengan bantuan AI berdasarkan kehadiran, nilai ujian, dan catatan tentor, lalu ditinjau pihak bimbel. Bukan diagnosis psikologis.</p>
+      <p className="text-[10px] text-gray-400">{recommendationDisclaimer(fromAi)}</p>
     </div>
   );
 }

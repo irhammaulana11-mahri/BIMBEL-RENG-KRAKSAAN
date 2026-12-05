@@ -6,7 +6,8 @@ export const getProgressReports = (params = {}) => api.get("/admin/progress-repo
 export const getProgressReportDetail = (params) => api.get("/admin/progress-reports/detail", { params });
 export const saveGeneralNote = (data) => api.put("/admin/progress-reports/general-note", data);
 // Rekomendasi perkembangan: disusun AI (POST) lalu bisa disunting Admin (PUT) selama rapor masih draft
-export const generateRecommendation = (data) => api.post("/admin/progress-reports/ai-recommendation", data);
+// Penyusunan AI bisa lebih dari 1 menit, jauh di atas batas bawaan 20 detik
+export const generateRecommendation = (data) => api.post("/admin/progress-reports/ai-recommendation", data, { timeout: 300000 });
 export const saveRecommendation = (data) => api.put("/admin/progress-reports/ai-recommendation", data);
 export const publishProgressReports = (data) => api.post("/admin/progress-reports/publish", data);
 export const unpublishProgressReport = (reportId) => api.post(`/admin/progress-reports/${reportId}/unpublish`);

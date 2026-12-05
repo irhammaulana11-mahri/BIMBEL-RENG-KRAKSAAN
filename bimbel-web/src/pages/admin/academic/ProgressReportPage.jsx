@@ -16,6 +16,7 @@ import {
 } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatPeriod, currentPeriod } from "@/utils/format";
+import { publishWarning } from "@/utils/report";
 import PremiumStatCard from "../../../components/ui/StatCard";
 
 
@@ -85,9 +86,9 @@ export default function ProgressReportPage() {
     });
   };
 
-  const handlePublish = (row, unsavedNote = false) => runConfirmed({
+  const handlePublish = (row, unsaved = {}) => runConfirmed({
     title: "Terbitkan Rapor?",
-    message: `Rapor ${formatPeriod(period)} untuk ${row.student_name} akan dibekukan dan terlihat oleh orang tua & siswa.${unsavedNote ? " Catatan umum yang belum disimpan akan diabaikan." : ""}`,
+    message: `Rapor ${formatPeriod(period)} untuk ${row.student_name} akan dibekukan dan terlihat oleh orang tua & siswa.${publishWarning(unsaved)}`,
     variant: "success",
   }, async () => {
     const res = await publishProgressReports({ period, class_id: row.class_id, student_ids: [row.student_id] });

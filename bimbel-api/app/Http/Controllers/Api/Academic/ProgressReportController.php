@@ -66,7 +66,9 @@ class ProgressReportController extends Controller {
         [$year, $month] = $request->period();
         $report = $ai->update(Student::findOrFail($request->student_id), ClassRoom::findOrFail($request->class_id), $year, $month, $request->recommendation);
 
-        return response()->json(['success' => true, 'message' => 'Rekomendasi disimpan.', 'data' => $report->ai_recommendation]);
+        $message = $report->ai_recommendation ? 'Rekomendasi disimpan.' : 'Rekomendasi dikosongkan.';
+
+        return response()->json(['success' => true, 'message' => $message, 'data' => $report->ai_recommendation]);
     }
 
     // POST: Terbitkan rapor (satu, beberapa, atau seluruh siswa kelas)
