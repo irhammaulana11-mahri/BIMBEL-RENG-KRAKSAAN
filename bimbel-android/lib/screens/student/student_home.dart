@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
+import '../../utils/exam.dart';
+import '../../widgets/dashboard.dart';
 import '../../widgets/portal_shell.dart';
 import '../reports_screen.dart';
 import 'student_exams.dart';
@@ -31,34 +33,104 @@ void _openSession(BuildContext context, Map s) =>
 class _DashboardTab extends StatelessWidget {
   const _DashboardTab();
 
+  static String _score(dynamic value) {
+    final n = num.tryParse('$value');
+    return n == null ? '-' : '${n == n.roundToDouble() ? n.toInt() : n}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return AsyncView<Map>(
-      load: () async => (await api.get('/student/dashboard'))['data'],
-      builder: (context, d, _) {
+      load: () async {
+        final res = await Future.wait([api.get('/student/dashboard'), api.get('/student/exams')]);
+        return {'dash': res[0]['data'], 'exams': res[1]['data']};
+      },
+      builder: (context, loaded, reload) {
+        final d = loaded['dash'] as Map;
+        final exams = loaded['exams'] as Map? ?? {};
         final att = d['attendance'] ?? {};
         final today = d['today_sessions'] as List? ?? [];
         final upcoming = d['upcoming_sessions'] as List? ?? [];
         final materials = d['recent_materials'] as List? ?? [];
         final classes = d['classes'] as List? ?? [];
+        final available = exams['available'] as List? ?? [];
+        final scheduled = exams['upcoming'] as List? ?? [];
+        final history = exams['history'] as List? ?? [];
+        final graded = history.where((r) => r['status'] == 'GRADED').toList();
+        final waiting = history.where((r) => r['status'] == 'SUBMITTED').length;
         return ListView(padding: const EdgeInsets.all(12), children: [
-          HeroBanner(title: 'Halo, ${text(d['student']?['name'])}', subtitle: 'Semangat belajar hari ini!', colors: const [Color(0xFF6D28D9), Color(0xFF4F46E5)]),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              'NIS ${text(d['student']?['nis'])}',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurfaceVariant),
-            ),
+          HeroBanner(
+            title: 'Dashboard Siswa',
+            subtitle: 'Ringkasan belajar ${text(d['student']?['name'])} periode ${text(att['period'])}.'
+                '${classes.isEmpty ? '' : ' Kelas: ${classes.map((c) => c['name']).join(', ')}'}',
           ),
           const SizedBox(height: 12),
           StatGrid([
-            StatCard(
-                label: 'Kehadiran ${text(att['period'], '')}',
-                value: percentText(att['percentage']),
-                icon: Icons.fact_check_outlined,
-                color: Colors.green),
-            StatCard(label: 'Kelas diikuti', value: '${classes.length}', icon: Icons.groups_outlined),
+            StatCard(label: 'Kehadiran', value: percentText(att['percentage']), icon: Icons.fact_check_outlined, color: Colors.green),
+            StatCard(label: 'Ujian dikerjakan', value: '${history.length}', icon: Icons.assignment_turned_in_outlined),
+            StatCard(label: 'Rata-rata nilai', value: averagePercent(history), icon: Icons.emoji_events_outlined, color: Colors.indigo),
+            StatCard(label: 'Menunggu nilai', value: '$waiting', icon: Icons.hourglass_empty, color: Colors.orange),
           ]),
+          HighlightCard(
+            title: 'Ujian',
+            icon: Icons.assignment_outlined,
+            figures: [
+              (label: 'Sedang dibuka', value: '${available.length}', color: available.isEmpty ? null : const Color(0xFF34D399)),
+              (label: 'Akan datang', value: '${scheduled.length}', color: scheduled.isEmpty ? null : const Color(0xFFFCD34D)),
+              (label: 'Menunggu nilai', value: '$waiting', color: null),
+            ],
+            children: [
+              const SizedBox(height: 8),
+              for (final e in available)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(children: [
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(text(e['title']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(
+                          '${text(e['subject_name'])} • ${e['duration']} menit'
+                          '${e['closes_at'] != null ? ' • tutup ${waktuUjian(e['closes_at'])}' : ''}',
+                          style: const TextStyle(fontSize: 12, color: HighlightCard.muted),
+                        ),
+                      ]),
+                    ),
+                    FilledButton(
+                      onPressed: () async {
+                        await startExam(context, examId: e['exam_id'], sessionActivityId: e['session_activity_id']);
+                        reload();
+                      },
+                      child: Text(e['result_id'] != null ? 'Lanjutkan' : 'Kerjakan'),
+                    ),
+                  ]),
+                ),
+              for (final e in scheduled.take(3))
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(text(e['title']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text('${text(e['subject_name'])} • dibuka ${waktuUjian(e['opens_at'])}',
+                        style: const TextStyle(fontSize: 12, color: HighlightCard.muted)),
+                  ]),
+                ),
+              if (available.isEmpty && scheduled.isEmpty)
+                const Text('Tidak ada ujian yang dibuka atau dijadwalkan.', style: TextStyle(color: HighlightCard.muted)),
+            ],
+          ),
+          if (graded.isNotEmpty) ...[
+            const SectionTitle('Hasil terbaru'),
+            Card(
+              child: Column(children: [
+                for (final r in graded.take(5))
+                  ListTile(
+                    title: Text(text(r['exam_title']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(text(r['subject_name'])),
+                    trailing: Text('${_score(r['score'])}/${r['total_score']}',
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  ),
+              ]),
+            ),
+          ],
           const SectionTitle('Jadwal hari ini'),
           if (today.isEmpty) const EmptyState('Tidak ada sesi hari ini.', icon: Icons.event_available),
           for (final s in today) SessionCard(s, showDate: false, onTap: () => _openSession(context, s)),

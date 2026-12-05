@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../utils/dashboard.dart';
 import '../../utils/exam.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dashboard.dart';
 import '../../widgets/file_opener.dart';
 import '../../widgets/portal_shell.dart';
 import '../student/student_exams.dart' show ExamResultView;
@@ -15,34 +17,52 @@ class TentorHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PortalShell(
+    return PortalShell(
       portalName: 'Tentor',
-      accentColor: Color(0xFF465FFF),
-      tabs: [
+      accentColor: const Color(0xFF465FFF),
+      tabs: const [
         PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
-        PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab(), links: ['/tentor/schedules']),
-        PortalTab('Penilaian', Icons.rate_review_outlined, _GradingTab()),
+        // Koreksi absensi dan sesi yang diselesaikan Admin dibuka dari jadwal
+        PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab(), links: ['/tentor/schedules', '/tentor/attendances']),
+        PortalTab('Penilaian', Icons.rate_review_outlined, _GradingTab(), links: ['/tentor/evaluations']),
         PortalTab('Honor', Icons.payments_outlined, _HonorTab(), links: ['/tentor/honor']),
         PortalTab('Profil', Icons.person_outline, _ProfileTab()),
       ],
+      pages: {'/tentor/progress': (_) => const TentorProgressScreen()},
     );
   }
 }
 
-// Tujuan notifikasi "Perlu perhatian" mengikuti link versi web
-Future<void> _openAlert(BuildContext context, Map a, VoidCallback reload) async {
-  if (a['session_id'] != null) return _openWorkspace(context, a['session_id'], reload);
-  final Widget? page = switch (a['link']) {
-    '/tentor/progress' => const TentorProgressScreen(),
-    '/tentor/evaluations' => Scaffold(
-      appBar: AppBar(title: const Text('Penilaian')),
-      body: const _GradingTab(),
+// Pekerjaan pada "Perlu tindakan": satu sesi langsung dibuka, beberapa sesi dipilih dari daftarnya
+const _sessionAlerts = {'stuck': 'Sesi', 'attendance': 'Absensi', 'material': 'Materi'};
+
+Future<void> _openAction(BuildContext context, Map item, List alerts, VoidCallback reload) async {
+  final type = _sessionAlerts[item['key']];
+  if (type == null) {
+    final page = item['key'] == 'notes'
+        ? const TentorProgressScreen()
+        : Scaffold(appBar: AppBar(title: const Text('Penilaian')), body: const _GradingTab());
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    return reload();
+  }
+
+  final matches = alerts.where((a) => a['type'] == type && a['session_id'] != null).toList();
+  if (matches.length == 1) return _openWorkspace(context, matches.first['session_id'], reload);
+  final id = await showModalBottomSheet<String>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: ListView(shrinkWrap: true, children: [
+        for (final a in matches)
+          ListTile(title: Text(text(a['message'])), onTap: () => Navigator.pop(ctx, '${a['session_id']}')),
+      ]),
     ),
-    _ => null,
-  };
-  if (page == null) return;
-  await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-  reload();
+  );
+  if (id != null && context.mounted) await _openWorkspace(context, id, reload);
+}
+
+String _waktu(dynamic value) {
+  final parts = '${value ?? ''}'.split(' ');
+  return parts.length < 2 ? tanggal(value, withDay: false) : '${tanggal(parts[0], withDay: false)} ${parts[1]}';
 }
 
 Future<void> _openWorkspace(BuildContext context, String id, VoidCallback reload) async {
@@ -60,36 +80,49 @@ class _DashboardTab extends StatelessWidget {
       builder: (context, d, reload) {
         final sum = d['summary'] ?? {};
         final next = d['next_session'];
+        final following = d['following_session'];
         final today = d['today_schedules'] as List? ?? [];
         final alerts = d['needs_attention'] as List? ?? [];
+        final actions = d['attention_summary'] as List? ?? [];
         final recent = d['recent_activities'] as List? ?? [];
+        int countOf(String key) => actions.where((a) => a['key'] == key).fold<int>(0, (n, a) => n + (a['count'] as num).toInt());
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            HeroBanner(title: 'Halo, ${text(d['tentor_name'])}', subtitle: 'Siap mengajar hari ini?'),
+            HeroBanner(title: 'Dashboard Tentor', subtitle: 'Ringkasan mengajar ${text(d['tentor_name'])} hari ini.'),
             const SizedBox(height: 12),
             StatGrid([
               StatCard(label: 'Sesi hari ini', value: '${sum['total'] ?? 0}', icon: Icons.today),
-              StatCard(label: 'Selesai', value: '${sum['completed'] ?? 0}', icon: Icons.check_circle_outline, color: Colors.green),
-              StatCard(label: 'Akan datang', value: '${sum['upcoming'] ?? 0}', icon: Icons.schedule, color: Colors.orange),
-              StatCard(label: 'Sesi minggu ini', value: '${sum['week_total'] ?? 0}', icon: Icons.date_range, color: Colors.purple),
+              StatCard(label: 'Sesi minggu ini', value: '${sum['week_total'] ?? 0}', icon: Icons.date_range, color: Colors.indigo),
+              StatCard(label: 'Essay menunggu', value: '${countOf('essays')}', icon: Icons.rate_review_outlined, color: Colors.purple),
+              StatCard(label: 'Catatan rapor', value: '${countOf('notes')}', icon: Icons.edit_note, color: Colors.green),
             ]),
-            if (next != null) ...[
-              const SectionTitle('Sesi berikutnya'),
-              SessionCard(next, showDate: false, onTap: () => _openWorkspace(context, next['id'], reload)),
-            ],
-            if (alerts.isNotEmpty) ...[
-              const SectionTitle('Perlu perhatian'),
-              for (final a in alerts)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.warning_amber, color: Colors.orange),
-                    title: Text(text(a['type'])),
-                    subtitle: Text(text(a['message'])),
-                    onTap: () => _openAlert(context, a, reload),
+            HighlightCard(
+              title: next?['status'] == 'IN_PROGRESS' ? 'Sesi sedang berlangsung' : 'Sesi berikutnya',
+              icon: Icons.schedule,
+              children: [
+                if (next == null && following == null)
+                  const Text('Belum ada sesi mengajar yang dijadwalkan.', style: TextStyle(color: HighlightCard.muted))
+                else ...[
+                  Text(
+                    next != null ? '${next['start_time']}-${next['end_time']}' : sessionWhen(following as Map, DateTime.now()),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF34D399)),
                   ),
-                ),
-            ],
+                  Text('${text((next ?? following)['subject_name'])} • ${text((next ?? following)['class_name'])}',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (next == null) const Text('Hari ini tidak ada sesi lagi.', style: TextStyle(fontSize: 12, color: HighlightCard.muted)),
+                ],
+                if (next != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: FilledButton(
+                      onPressed: () => _openWorkspace(context, next['id'], reload),
+                      child: Text(next['status'] == 'IN_PROGRESS' ? 'Lanjutkan sesi' : 'Buka sesi'),
+                    ),
+                  ),
+              ],
+            ),
+            ActionList(items: actions, onTap: (item) => _openAction(context, item, alerts, reload)),
             const SectionTitle('Jadwal hari ini'),
             if (today.isEmpty) const EmptyState('Tidak ada sesi hari ini.', icon: Icons.event_available),
             for (final s in today)
@@ -106,7 +139,7 @@ class _DashboardTab extends StatelessWidget {
               const SectionTitle('Aktivitas terakhir'),
               Card(
                 child: Column(
-                  children: [for (final r in recent) ListTile(dense: true, title: Text(text(r['message'])), subtitle: Text(text(r['at'])))],
+                  children: [for (final r in recent) ListTile(dense: true, title: Text(text(r['message'])), subtitle: Text(_waktu(r['at'])))],
                 ),
               ),
             ],
@@ -227,7 +260,8 @@ class _GradingTabState extends State<_GradingTab> {
               ),
               segments: const [
                 ButtonSegment(value: 'SUBMITTED', label: Text('Perlu dinilai', maxLines: 1, softWrap: false)),
-                ButtonSegment(value: 'GRADED', label: Text('Sudah dinilai', maxLines: 1, softWrap: false)),
+                ButtonSegment(value: 'GRADED', label: Text('Dinilai', maxLines: 1, softWrap: false)),
+                ButtonSegment(value: 'BELUM', label: Text('Belum', maxLines: 1, softWrap: false)),
               ],
               selected: {_status},
               onSelectionChanged: (v) => setState(() {
@@ -237,85 +271,118 @@ class _GradingTabState extends State<_GradingTab> {
             ),
           ),
         ),
-        Expanded(
-          child: AsyncView<Map>(
-            key: ValueKey(_status),
-            load: () async => await api.get('/tentor/exam-results', query: {'status': _status}),
-            builder: (context, res, reload) {
-              final results = res['data'] as List? ?? [];
-              final sum = res['summary'] as Map? ?? {};
-              final counts = <String, int>{};
-              for (final r in results) {
-                final k = monthKeyFrom(r['submitted_at']);
-                if (k != null) counts[k] = (counts[k] ?? 0) + 1;
-              }
-              final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
-              final activeMonth = _selectedMonth;
-              final filtered = activeMonth == null
-                  ? results
-                  : results.where((r) => monthKeyFrom(r['submitted_at']) == activeMonth).toList();
-              return ListView(
-                padding: const EdgeInsets.all(12),
-                children: [
-                  StatGrid([
-                    StatCard(label: 'Perlu dinilai', value: '${sum['pending'] ?? 0}', icon: Icons.edit_note, color: Colors.orange),
-                    StatCard(label: 'Sudah dinilai', value: '${sum['graded'] ?? 0}', icon: Icons.task_alt, color: Colors.green),
-                    StatCard(
-                      label: 'Rata-rata nilai',
-                      value: '${sum['average'] ?? '-'}',
-                      icon: Icons.emoji_events_outlined,
-                      color: Colors.indigo,
-                    ),
-                    StatCard(label: 'Siswa', value: '${sum['students'] ?? 0}', icon: Icons.people_outline, color: Colors.blue),
-                  ]),
-                  const SectionTitle('Daftar jawaban'),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Row(
-                      children: [
-                        if (months.isNotEmpty)
-                          MonthFilterButton(
-                            selected: activeMonth,
-                            totalCount: results.length,
-                            unitLabel: 'jawaban',
-                            options: [
-                              for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
-                            ],
-                            onSelected: (v) => setState(() => _selectedMonth = v),
+        if (_status == 'BELUM')
+          const Expanded(child: _NotSubmittedView())
+        else
+          Expanded(
+            child: AsyncView<Map>(
+              key: ValueKey(_status),
+              load: () async => await api.get('/tentor/exam-results', query: {'status': _status}),
+              builder: (context, res, reload) {
+                final results = res['data'] as List? ?? [];
+                final sum = res['summary'] as Map? ?? {};
+                final counts = <String, int>{};
+                for (final r in results) {
+                  final k = monthKeyFrom(r['submitted_at']);
+                  if (k != null) counts[k] = (counts[k] ?? 0) + 1;
+                }
+                final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
+                final activeMonth = _selectedMonth;
+                final filtered = activeMonth == null
+                    ? results
+                    : results.where((r) => monthKeyFrom(r['submitted_at']) == activeMonth).toList();
+                return ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: [
+                    StatGrid([
+                      StatCard(label: 'Perlu dinilai', value: '${sum['pending'] ?? 0}', icon: Icons.edit_note, color: Colors.orange),
+                      StatCard(label: 'Sudah dinilai', value: '${sum['graded'] ?? 0}', icon: Icons.task_alt, color: Colors.green),
+                      StatCard(
+                        label: 'Rata-rata nilai',
+                        value: '${sum['average'] ?? '-'}',
+                        icon: Icons.emoji_events_outlined,
+                        color: Colors.indigo,
+                      ),
+                      StatCard(label: 'Siswa', value: '${sum['students'] ?? 0}', icon: Icons.people_outline, color: Colors.blue),
+                    ]),
+                    const SectionTitle('Daftar jawaban'),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Row(
+                        children: [
+                          if (months.isNotEmpty)
+                            MonthFilterButton(
+                              selected: activeMonth,
+                              totalCount: results.length,
+                              unitLabel: 'jawaban',
+                              options: [
+                                for (final m in months) MonthOption(m, formatMonthKey(m), counts[m] ?? 0),
+                              ],
+                              onSelected: (v) => setState(() => _selectedMonth = v),
+                            ),
+                          const Spacer(),
+                          OutlinedButton.icon(
+                            onPressed: results.isEmpty
+                                ? null
+                                : () => openPrivateFile(context, '/tentor/exam-results/export?status=$_status', 'Rekap Evaluasi'),
+                            icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
+                            label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
                           ),
-                        const Spacer(),
-                        OutlinedButton.icon(
-                          onPressed: results.isEmpty
-                              ? null
-                              : () => openPrivateFile(context, '/tentor/exam-results/export?status=$_status', 'Rekap Evaluasi'),
-                          icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
-                          label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (filtered.isEmpty) const EmptyState('Tidak ada jawaban ujian.', icon: Icons.rate_review_outlined),
-                  for (final r in filtered)
-                    Card(
-                      child: ListTile(
-                        title: Text(text(r['student_name'])),
-                        subtitle: Text('${text(r['exam_title'])}\n${text(r['class_name'])} • ${tanggal(r['submitted_at'])}'),
-                        isThreeLine: true,
-                        trailing: r['status'] == 'GRADED'
-                            ? ScoreBadge(score: r['score'], total: r['total_score'])
-                            : StatusChip(r['status']),
-                        onTap: () async {
-                          await Navigator.push(context, MaterialPageRoute(builder: (_) => _GradeScreen(r['id'])));
-                          reload();
-                        },
+                        ],
                       ),
                     ),
-                ],
-              );
-            },
+                    if (filtered.isEmpty) const EmptyState('Tidak ada jawaban ujian.', icon: Icons.rate_review_outlined),
+                    for (final r in filtered)
+                      Card(
+                        child: ListTile(
+                          title: Text(text(r['student_name'])),
+                          subtitle: Text('${text(r['exam_title'])}\n${text(r['class_name'])} • ${tanggal(r['submitted_at'])}'),
+                          isThreeLine: true,
+                          trailing: r['status'] == 'GRADED'
+                              ? ScoreBadge(score: r['score'], total: r['total_score'])
+                              : StatusChip(r['status']),
+                          onTap: () async {
+                            await Navigator.push(context, MaterialPageRoute(builder: (_) => _GradeScreen(r['id'])));
+                            reload();
+                          },
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
       ],
+    );
+  }
+}
+
+/// Siswa yang belum mengumpulkan ujian, per ujian (ujian 30 hari terakhir).
+class _NotSubmittedView extends StatelessWidget {
+  const _NotSubmittedView();
+
+  @override
+  Widget build(BuildContext context) {
+    return AsyncView<List>(
+      load: () async => (await api.get('/tentor/exam-results/not-submitted'))['data'],
+      builder: (context, exams, _) => ListView(padding: const EdgeInsets.all(12), children: [
+        if (exams.isEmpty) const EmptyState('Semua peserta sudah mengumpulkan.', icon: Icons.task_alt),
+        for (final e in exams) ...[
+          SectionTitle('${text(e['exam_title'])} • ${(e['students'] as List).length} belum'),
+          if (e['closes_at'] != null) Text('Ditutup ${waktuUjian(e['closes_at'])}', style: const TextStyle(fontSize: 12)),
+          Card(
+            child: Column(children: [
+              for (final s in e['students'] as List)
+                ListTile(
+                  dense: true,
+                  title: Text(text(s['student_name'])),
+                  subtitle: Text(text(s['class_name'])),
+                  trailing: Text(s['status'] == 'IN_PROGRESS' ? 'Sedang mengerjakan' : 'Belum mulai'),
+                ),
+            ]),
+          ),
+        ],
+      ]),
     );
   }
 }

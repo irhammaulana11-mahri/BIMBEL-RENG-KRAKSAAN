@@ -129,6 +129,43 @@ class ExamFollowUpTest extends TestCase
         $this->assertSame('/admin/exam?perlu=nilai', $inbox['essays']['link']);
     }
 
+    public function test_tentor_melihat_siswa_yang_belum_mengumpulkan_pada_ujiannya(): void
+    {
+        [$exam] = $this->essayExam(['tutor_id' => $this->f['tA']]);
+        $this->submit('suA', $exam);
+
+        $this->as_('tuA', 'GET', '/tentor/exam-results/not-submitted')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.exam_id', $exam)
+            ->assertJsonPath('data.0.exam_title', 'Essay Uji')
+            // Waktu dikirim dalam WIB seperti daftar ujian lain
+            ->assertJsonPath('data.0.closes_at', '2027-03-10T12:00')
+            ->assertJsonCount(1, 'data.0.students')
+            ->assertJsonPath('data.0.students.0.student_id', $this->f['sB'])
+            ->assertJsonPath('data.0.students.0.status', 'NOT_STARTED');
+        $this->as_('tuB', 'GET', '/tentor/exam-results/not-submitted')->assertOk()->assertJsonCount(0, 'data');
+
+        // Ujian yang sudah ditutup lebih dari 30 hari tidak lagi ditagih
+        Carbon::setTestNow(Carbon::parse('2027-05-01 08:00', 'Asia/Jakarta'));
+        $this->as_('tuA', 'GET', '/tentor/exam-results/not-submitted')->assertJsonCount(0, 'data');
+    }
+
+    public function test_tentor_melihat_peserta_ujian_pada_sesinya_saja(): void
+    {
+        // Ujian terjadwal untuk Kelas A dan B; tentor B hanya menjalankan di sesinya (Kelas B)
+        [$exam] = $this->essayExam(['class_ids' => [$this->f['cA'], $this->f['cB']], 'opens_at' => '2027-03-10 07:00', 'closes_at' => '2027-03-10 12:00']);
+        DB::table('academic.schedule_sessions')->where('id', $this->f['ssB'])->update(['session_date' => '2027-03-09']);
+        $this->insert('academic.session_activities', [
+            'schedule_session_id' => $this->f['ssB'], 'activity_type' => 'EXAM', 'title' => 'Kuis', 'activityable_type' => 'exam',
+            'activityable_id' => $exam, 'status' => 'COMPLETED', 'display_order' => 1,
+        ]);
+
+        $this->as_('tuB', 'GET', '/tentor/exam-results/not-submitted')->assertOk()
+            ->assertJsonCount(1, 'data.0.students')
+            ->assertJsonPath('data.0.students.0.student_id', $this->f['sB']);
+        $this->as_('tuA', 'GET', '/tentor/exam-results/not-submitted')->assertJsonCount(0, 'data');
+    }
+
     private function as_(string $who, string $method, string $uri, array $data = []): TestResponse
     {
         return $this->api($method, $uri, $this->tokenFor($this->f[$who]), $data);

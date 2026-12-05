@@ -9,6 +9,7 @@ use App\Http\Resources\Exam\ExamResultResource;
 use App\Models\Admin\Tentor;
 use App\Models\Exam\ExamResult;
 use App\Services\Exam\ExamAttemptService;
+use App\Services\Exam\ExamService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,6 +31,14 @@ class TentorExamResultController extends Controller {
             'data'    => ExamResultResource::collection($results),
             'summary' => $this->summarize($results),
         ]);
+    }
+
+    // GET: Siswa yang belum mengumpulkan, per ujian tentor ini
+    public function notSubmitted(ExamService $exams) {
+        $tentorId = Tentor::where('user_id', Auth::id())->value('id');
+        abort_unless($tentorId, 403, 'Akun ini tidak terhubung dengan data tentor.');
+
+        return response()->json(['success' => true, 'data' => $exams->notSubmittedForTentor($tentorId)]);
     }
 
     // GET: Rekap hasil sesuai filter yang sama dengan daftar, dalam PDF

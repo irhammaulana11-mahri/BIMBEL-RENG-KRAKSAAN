@@ -499,6 +499,7 @@ Route::prefix('tentor')
         // Hasil ujian & penilaian essay
         Route::get('/exam-results', [TentorExamResultController::class, 'index']);
         Route::get('/exam-results/export', [TentorExamResultController::class, 'export']);
+        Route::get('/exam-results/not-submitted', [TentorExamResultController::class, 'notSubmitted']);
         Route::get('/exam-results/{id}', [TentorExamResultController::class, 'show']);
         Route::put('/exam-results/{id}/grade', [TentorExamResultController::class, 'grade']);
 

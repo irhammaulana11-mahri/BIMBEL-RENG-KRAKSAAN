@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityConfirmMessage, formatExamTime, isExamClosed, joinDateTime, reviewNotice, splitDateTime, importScopeChoices, pickImportScope } from "./exam";
+import { activityConfirmMessage, formatExamTime, isExamClosed, joinDateTime, reviewNotice, splitDateTime, importScopeChoices, pickImportScope, filterNotSubmitted } from "./exam";
 
 describe("reviewNotice", () => {
   it("menyebut jam buka pembahasan untuk ujian terjadwal", () => {
@@ -120,5 +120,19 @@ describe("pickImportScope", () => {
 
   it("memilih semua tingkat mempertahankan jenjang", () => {
     expect(pickImportScope(importSubjects, start, "education_level_id", "")).toEqual({ education_level: "SD", education_level_id: "", subject_id: "" });
+  });
+});
+
+describe("daftar belum mengumpulkan", () => {
+  const groups = [
+    { exam_id: "a", exam_title: "Kuis Pecahan", students: [{ student_name: "Rani" }, { student_name: "Doni" }] },
+    { exam_id: "b", exam_title: "Ulangan IPA", students: [{ student_name: "Doni" }] },
+  ];
+
+  it("mencari nama siswa atau judul ujian", () => {
+    expect(filterNotSubmitted(groups, "")).toEqual(groups);
+    expect(filterNotSubmitted(groups, "rani")).toEqual([{ ...groups[0], students: [{ student_name: "Rani" }] }]);
+    expect(filterNotSubmitted(groups, "ipa")).toEqual([groups[1]]);
+    expect(filterNotSubmitted(groups, "zzz")).toEqual([]);
   });
 });

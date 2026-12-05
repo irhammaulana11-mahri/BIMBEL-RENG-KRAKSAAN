@@ -34,6 +34,7 @@ export const resetExamResult = (resultId, reason) => api.post(`/admin/exam-resul
 /* ===================== TENTOR: HASIL & PENILAIAN ===================== */
 
 export const getTentorExamResults = (params = {}) => api.get("/tentor/exam-results", { params });
+export const getTentorNotSubmitted = () => api.get("/tentor/exam-results/not-submitted");
 export const getTentorExamResultDetail = (resultId) => api.get(`/tentor/exam-results/${resultId}`);
 export const gradeTentorExamResult = (resultId, data) => api.put(`/tentor/exam-results/${resultId}/grade`, data);
 

@@ -78,3 +78,12 @@ export function pickImportScope(subjects, scope, field, chosen) {
   }
   return chosen ? resolveImportScope(subjects, { subject_id: chosen }) : { ...current, subject_id: "" };
 }
+
+/** Saring daftar "belum mengumpulkan": judul cocok menampilkan semua siswanya, selain itu hanya nama yang cocok. */
+export const filterNotSubmitted = (groups, keyword) => {
+  const q = keyword.trim().toLowerCase();
+  if (!q) return groups;
+  return groups
+    .map((g) => (g.exam_title.toLowerCase().includes(q) ? g : { ...g, students: g.students.filter((s) => s.student_name.toLowerCase().includes(q)) }))
+    .filter((g) => g.students.length > 0);
+};

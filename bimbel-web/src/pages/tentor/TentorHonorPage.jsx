@@ -5,7 +5,7 @@ import RefreshButton from "../../components/ui/RefreshButton";
 import { downloadFile } from "@/utils/download";
 import { getTentorHonor, confirmHonorReceipt, getHonorTransferProof, PAYROLL_STATUS, RECEIPT_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatRupiah } from "@/utils/format";
+import { formatRupiah, formatDateId } from "@/utils/format";
 import { EmptyState } from "@/components/ui/StateViews";
 
 export default function TentorHonorPage() {
@@ -172,7 +172,7 @@ export default function TentorHonorPage() {
                       <thead><tr className="text-gray-400 uppercase"><th className="p-2 text-left">Tanggal</th><th className="p-2 text-left">Kelas & Mapel</th><th className="p-2 text-right">Menit</th><th className="p-2 text-right">Honor</th></tr></thead>
                       <tbody className="divide-y divide-white">
                         {h.sessions.map((s, i) => (
-                          <tr key={i}><td className="p-2">{s.session_date} {s.start_time}</td><td className="p-2">{s.class_name} • {s.subject_name}</td><td className="p-2 text-right">{s.teaching_minutes}</td><td className="p-2 text-right font-semibold">{formatRupiah(s.subtotal)}</td></tr>
+                          <tr key={i}><td className="p-2">{formatDateId(s.session_date)} {s.start_time}</td><td className="p-2">{s.class_name} • {s.subject_name}</td><td className="p-2 text-right">{s.teaching_minutes}</td><td className="p-2 text-right font-semibold">{formatRupiah(s.subtotal)}</td></tr>
                         ))}
                       </tbody>
                     </table>

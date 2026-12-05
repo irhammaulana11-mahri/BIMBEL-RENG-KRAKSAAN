@@ -33,8 +33,10 @@ class TentorDashboardService {
                 'tentor_name'       => $firstName,
                 'summary'           => ['total' => 0, 'completed' => 0, 'upcoming' => 0, 'in_progress' => 0, 'week_total' => 0],
                 'next_session'      => null,
+                'following_session' => null,
                 'today_schedules'   => [],
                 'needs_attention'   => [],
+                'attention_summary' => $this->summarizeAttention([]),
                 'recent_activities' => [],
             ];
         }
@@ -86,14 +88,60 @@ class TentorDashboardService {
             'activities_count'  => $s->activities->count(),
         ])->values();
 
+        $alerts = $this->needsAttention($tentor, $now, $todaySessions);
+
         return [
             'tentor_name'       => $firstName,
             'summary'           => $summary,
             'next_session'      => $nextSession,
+            'following_session' => $this->followingSession($tentor, $today),
             'today_schedules'   => $todaySchedules,
-            'needs_attention'   => $this->needsAttention($tentor, $now, $todaySessions),
+            'needs_attention'   => $alerts,
+            'attention_summary' => $this->summarizeAttention($alerts),
             'recent_activities' => $this->recentActivities($tentor),
         ];
+    }
+
+    /** Sesi pertama setelah hari ini, agar tentor tahu kapan mengajar lagi. */
+    private function followingSession(Tentor $tentor, string $today): ?array {
+        $s = ScheduleSession::with(['subject', 'schedule.classroom'])
+            ->where('tentor_id', $tentor->id)
+            ->whereDate('session_date', '>', $today)
+            ->where('status', '!=', 'CANCELLED')
+            ->orderBy('session_date')->orderBy('start_time')
+            ->first();
+
+        return $s ? [
+            'session_date' => Carbon::parse($s->session_date)->toDateString(),
+            'start_time'   => substr($s->start_time, 0, 5),
+            'end_time'     => substr($s->end_time, 0, 5),
+            'subject_name' => $s->subject?->name ?? '-',
+            'class_name'   => $s->schedule?->classroom?->name,
+        ] : null;
+    }
+
+    // Jenis peringatan => [kunci, judul ringkas, halaman daftarnya]
+    private const ATTENTION = [
+        'Sesi'      => ['stuck', 'Sesi belum diakhiri', '/tentor/schedules'],
+        'Absensi'   => ['attendance', 'Absensi belum lengkap', '/tentor/attendances'],
+        'Materi'    => ['material', 'Sesi hari ini tanpa materi', '/tentor/schedules'],
+        'Penilaian' => ['essays', 'Essay menunggu dinilai', '/tentor/evaluations'],
+        'Rapor'     => ['notes', 'Catatan rapor belum diisi', '/tentor/progress'],
+    ];
+
+    /** Satu baris per jenis pekerjaan; bila hanya satu sesi, langsung menuju sesi itu. */
+    private function summarizeAttention(array $alerts): array {
+        return collect(self::ATTENTION)->map(function (array $info, string $type) use ($alerts) {
+            [$key, $label, $page] = $info;
+            $matches = collect($alerts)->where('type', $type)->values();
+
+            return [
+                'key'   => $key,
+                'label' => $label,
+                'count' => $matches->sum(fn($a) => $a['count'] ?? 1),
+                'link'  => $matches->count() === 1 ? $matches[0]['link'] : $page,
+            ];
+        })->values()->all();
     }
 
     private function needsAttention(Tentor $tentor, Carbon $now, $todaySessions): array {
@@ -140,7 +188,7 @@ class TentorDashboardService {
         // 4. Essay menunggu dinilai
         $pendingEssays = TentorExamResultController::ownedQuery($tentor->id)->where('status', 'SUBMITTED')->count();
         if ($pendingEssays > 0) {
-            $alerts[] = ['session_id' => null, 'type' => 'Penilaian', 'link' => '/tentor/evaluations',
+            $alerts[] = ['session_id' => null, 'type' => 'Penilaian', 'link' => '/tentor/evaluations', 'count' => $pendingEssays,
                 'message' => "{$pendingEssays} jawaban ujian menunggu penilaian essay."];
         }
 
@@ -148,7 +196,7 @@ class TentorDashboardService {
         $groups = $this->reportService->notesForTentor($tentor, $now->year, $now->month);
         $missingNotes = collect($groups)->sum(fn($g) => collect($g['students'])->filter(fn($s) => !$s['locked'] && !$s['note'] && $s['held_sessions'] > 0)->count());
         if ($missingNotes > 0) {
-            $alerts[] = ['session_id' => null, 'type' => 'Rapor', 'link' => '/tentor/progress',
+            $alerts[] = ['session_id' => null, 'type' => 'Rapor', 'link' => '/tentor/progress', 'count' => $missingNotes,
                 'message' => "{$missingNotes} catatan perkembangan siswa bulan " . ProgressReportService::periodLabel($now->year, $now->month) . ' belum diisi.'];
         }
 

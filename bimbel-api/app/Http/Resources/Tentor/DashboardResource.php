@@ -16,8 +16,10 @@ class DashboardResource extends JsonResource {
             'tentor_name'       => $this['tentor_name'],
             'summary'           => $this['summary'],
             'next_session'      => $this['next_session'],
+            'following_session' => $this['following_session'],
             'today_schedules'   => $this['today_schedules'],
             'needs_attention'   => $this['needs_attention'],
+            'attention_summary' => $this['attention_summary'],
             'recent_activities' => $this['recent_activities']
         ];
     }

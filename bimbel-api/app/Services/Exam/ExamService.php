@@ -151,11 +151,12 @@ class ExamService {
      * Peserta yang belum mengumpulkan: anggota kelas sasaran ujian terjadwal, ditambah anggota kelas yang
      * sesinya sedang atau sudah menjalankan ujian ini.
      */
-    public function notSubmitted(Exam $exam, ?string $keyword = null): Collection {
+    public function notSubmitted(Exam $exam, ?string $keyword = null, ?Collection $onlyClassIds = null): Collection {
         $classIds = $exam->classes()->pluck('academic.classes.id')->merge(
             $exam->sessionActivities()->whereIn('status', ['IN_PROGRESS', 'COMPLETED'])
                 ->with('session.schedule')->get()->pluck('session.schedule.class_id')
         )->filter()->unique()->values();
+        if ($onlyClassIds) $classIds = $classIds->intersect($onlyClassIds)->values();
         if ($classIds->isEmpty()) return collect();
 
         $statuses = $exam->results()->get(['student_id', 'status'])->groupBy('student_id');
@@ -172,6 +173,44 @@ class ExamService {
             ->reject(fn($row) => $statuses->get($row['student_id'])?->contains(fn($r) => $r->status !== 'IN_PROGRESS'))
             ->when($keyword, fn($rows) => $rows->filter(fn($row) => mb_stripos($row['student_name'], $keyword) !== false))
             ->sortBy('student_name')
+            ->values();
+    }
+
+    // Ujian yang lewat lebih lama dari ini tidak lagi ditagih ke tentor
+    private const FOLLOW_UP_DAYS = 30;
+
+    /**
+     * Peserta yang belum mengumpulkan, per ujian terbit milik tentor. Untuk ujian yang bukan buatannya,
+     * hanya kelas yang ujiannya ia jalankan di sesinya.
+     */
+    public function notSubmittedForTentor(string $tentorId): Collection {
+        $since = now()->subDays(self::FOLLOW_UP_DAYS);
+        $recent = fn($q) => $q->whereIn('status', ['IN_PROGRESS', 'COMPLETED'])
+            ->whereHas('session', fn($s) => $s->whereDate('session_date', '>=', $since->toDateString()));
+        $ownSession = fn($q) => $recent($q)->whereHas('session', fn($s) => $s->where('tentor_id', $tentorId));
+
+        return Exam::with('subject')
+            ->where('status', 'PUBLISHED')
+            ->where(fn($q) => $q
+                ->where(fn($own) => $own->where('tutor_id', $tentorId)->where(fn($w) => $w
+                    ->where(fn($s) => $s->where('opens_at', '<=', now())->where('closes_at', '>=', $since))
+                    ->orWhereHas('sessionActivities', $recent)))
+                ->orWhereHas('sessionActivities', $ownSession))
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function (Exam $exam) use ($tentorId, $ownSession) {
+                $classes = $exam->tutor_id === $tentorId ? null : $ownSession($exam->sessionActivities())
+                    ->with('session.schedule')->get()->pluck('session.schedule.class_id')->filter()->unique();
+
+                return [
+                    'exam_id'      => $exam->id,
+                    'exam_title'   => $exam->title,
+                    'subject_name' => $exam->subject?->name,
+                    'closes_at'    => LocalTime::format($exam->closes_at),
+                    'students'     => $this->notSubmitted($exam, null, $classes),
+                ];
+            })
+            ->filter(fn($row) => $row['students']->isNotEmpty())
             ->values();
     }
 

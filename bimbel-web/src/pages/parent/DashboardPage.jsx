@@ -7,9 +7,11 @@ import {
   ClipboardList,
   TrendingUp,
   Hourglass,
-  ArrowRight,
+  Users,
+  CheckCircle2,
+  Receipt,
+  Wallet,
 } from "lucide-react";
-import DueCard from "../../components/parent/DueCard";
 import ChildCard from "../../components/parent/ChildCard";
 import { TrendBadge } from "@/components/report/ReportCardView";
 import {
@@ -21,7 +23,12 @@ import {
 } from "@/services/parent/parentService";
 import { formatScore, formatPercent } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { todayDate } from "@/utils/format";
+import { todayDate, formatRupiah, formatDateId } from "@/utils/format";
+import { dueNote } from "@/utils/dashboard";
+import PremiumStatCard from "../../components/ui/StatCard";
+import HighlightPanel from "../../components/ui/dashboard/HighlightPanel";
+import ActionList from "../../components/ui/dashboard/ActionList";
+import { PendingButton, DashboardSkeleton, DashboardError } from "../../components/ui/dashboard/DashboardFrame";
 import DashboardHero from "../../components/ui/DashboardHero";
 import Panel from "../../components/ui/DashboardPanel";
 
@@ -97,29 +104,6 @@ function Section({ color, title, desc, link, children }) {
   );
 }
 
-function DashboardSkeleton() {
-  return (
-    <div className="page-card space-y-6 animate-pulse">
-      <div className="h-28 rounded-2xl bg-slate-100" />
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="h-28 rounded-2xl bg-slate-100" />
-        ))}
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-6">
-          <div className="h-56 rounded-2xl bg-slate-100" />
-          <div className="h-44 rounded-2xl bg-slate-100" />
-        </div>
-        <div className="space-y-6">
-          <div className="h-48 rounded-2xl bg-slate-100" />
-          <div className="h-40 rounded-2xl bg-slate-100" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function ParentDashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -132,48 +116,72 @@ export default function ParentDashboardPage() {
       );
   }, []);
 
-  if (error) {
-    return (
-      <div className="page-card">
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm font-semibold text-rose-700">
-          {error}
-        </div>
-      </div>
-    );
-  }
-
+  if (error) return <DashboardError message={error} />;
   if (!data) return <DashboardSkeleton />;
 
   const { summary } = data;
+  const note = dueNote(summary);
+  const actions = [
+    { key: "overdue", label: "Tagihan lewat jatuh tempo", count: summary.overdue_count, link: "/parent/billing" },
+    { key: "proof", label: "Bukti bayar sedang diperiksa", count: summary.pending_proof_count, link: "/parent/billing" },
+    { key: "requests", label: "Pengajuan menunggu Admin", count: summary.pending_requests, link: "/parent/schedule" },
+  ];
+  // Yang masih harus dibayar; tagihan yang buktinya sedang diperiksa tidak perlu tindakan
+  const toPay = Math.max(0, summary.open_invoices_count - summary.pending_proof_count);
 
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
-      <DashboardHero
-        title={`Selamat datang, ${data.parent.name}`}
-        subtitle="Pantau jadwal, kehadiran, nilai, dan administrasi belajar anak Anda."
-        tone="emerald"
-      />
+      <DashboardHero title="Dashboard Orang Tua" subtitle={`Ringkasan belajar anak ${data.parent.name} periode ${summary.attendance_period}.`}>
+        <PendingButton count={toPay} label="tagihan perlu dibayar" />
+      </DashboardHero>
 
-      {summary.pending_requests > 0 && (
-        <Link
-          to="/parent/schedule"
-          className="text-sm bg-amber-50 hover:bg-amber-100/70 text-amber-800 border border-amber-200/70 rounded-xl px-4 py-3 flex items-center justify-between gap-2 transition-colors"
-        >
-          <span className="flex items-center gap-2 font-medium">
-            <Hourglass size={16} className="shrink-0" />
-            {summary.pending_requests} pengajuan Anda sedang menunggu keputusan
-            Admin.
-          </span>
-          <ArrowRight size={16} className="shrink-0" />
-        </Link>
-      )}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5">
+        <PremiumStatCard compact title="Anak" value={summary.children_count} desc={`${summary.active_classes_count} kelas diikuti`} icon={Users} colorClass="text-blue-700" />
+        <PremiumStatCard compact title="Kehadiran" value={formatPercent(summary.attendance_percentage)} desc={summary.attendance_period} icon={CheckCircle2} colorClass="text-emerald-700" />
+        <PremiumStatCard compact title="Tagihan Terbuka" value={summary.open_invoices_count} desc={`${summary.overdue_count} lewat jatuh tempo`} icon={Receipt} colorClass="text-purple-700" />
+        <PremiumStatCard compact title="Pengajuan" value={summary.pending_requests} desc="Menunggu keputusan" icon={Hourglass} colorClass="text-amber-700" />
+      </div>
 
-      <DueCard summary={summary} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <div className="lg:col-span-2">
+          <HighlightPanel
+            title="Tagihan & Pembayaran"
+            icon={Wallet}
+            link={{ to: "/parent/billing", label: "Detail" }}
+            figures={[
+              { label: "Harus dibayar", value: formatRupiah(summary.outstanding), color: summary.outstanding > 0 ? (summary.overdue_count ? "bad" : "warn") : "good" },
+              { label: "Lewat jatuh tempo", value: summary.overdue_count, color: summary.overdue_count ? "bad" : "plain" },
+              { label: "Bukti diperiksa", value: summary.pending_proof_count },
+            ]}
+          >
+            <ul className="mt-5 divide-y divide-white/10">
+              {data.open_invoices.map((i) => (
+                <li key={i.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold">{i.student_name} • {i.class_name}</p>
+                    <p className={`text-xs ${i.is_overdue ? "text-rose-300" : "text-slate-400"}`}>{i.has_pending_payment ? "Bukti sedang diperiksa" : `Jatuh tempo ${formatDateId(i.due_date)}`}</p>
+                  </div>
+                  <span className="text-sm font-extrabold font-mono">{formatRupiah(i.remaining_amount)}</span>
+                </li>
+              ))}
+            </ul>
+            {note ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <p className={`text-sm font-semibold ${note.overdue ? "text-rose-300" : "text-slate-300"}`}>{note.text}</p>
+                <Link to="/parent/billing" className="w-full sm:w-auto text-center px-6 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-bold">{note.action}</Link>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-emerald-300 font-semibold">Tidak ada tagihan yang perlu dibayar.</p>
+            )}
+          </HighlightPanel>
+        </div>
+        <ActionList title="Perlu Perhatian" items={actions} />
+      </div>
 
       {data.children.length === 0 ? (
         <p className="text-sm bg-amber-50 text-amber-800 border border-amber-200/70 rounded-xl px-4 py-3">Belum ada anak yang terhubung ke akun ini. Hubungi Admin bimbel.</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {data.children.map((child) => (
             <ChildCard
               key={child.id}
@@ -188,7 +196,7 @@ export default function ParentDashboardPage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2">
           <Section
             icon={CalendarDays}
             color="bg-blue-50 text-blue-600"
@@ -221,7 +229,6 @@ export default function ParentDashboardPage() {
               </>
             )}
           </Section>
-
         </div>
 
         <div className="space-y-6">

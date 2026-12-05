@@ -5,11 +5,12 @@ import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import { downloadFile } from "@/utils/download";
 import ExamResultDetailModal from "@/components/exam/ExamResultDetailModal";
-import { formatExamTime } from "@/utils/exam";
+import { formatExamTime, filterNotSubmitted } from "@/utils/exam";
+import NotSubmittedList from "@/components/admin/academic/exam/NotSubmittedList";
 import { useToast } from "@/hooks/useToast";
 import Toast from "@/components/ui/Toast";
 import {
-  getTentorExamResults, getTentorExamResultDetail, gradeTentorExamResult, getApiErrorMessage,
+  getTentorExamResults, getTentorNotSubmitted, getTentorExamResultDetail, gradeTentorExamResult, getApiErrorMessage,
 } from "@/services/exam/examService";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
@@ -39,9 +40,24 @@ export default function TentorEvaluationPage() {
   const [status, setStatus] = useState(activityId ? "" : "SUBMITTED");
   const [keyword, setKeyword] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const [missing, setMissing] = useState([]);
   const { toast, showSuccess, hideToast } = useToast();
+  const showMissing = status === "BELUM";
+
+  const fetchMissing = () => getTentorNotSubmitted()
+    .then((res) => setMissing(res.data.data || []))
+    .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat siswa yang belum mengumpulkan.")));
+
+  useEffect(() => { fetchMissing(); }, []);
+
+  const missingGroups = filterNotSubmitted(missing, keyword);
+  const missingCount = missing.reduce((sum, g) => sum + g.students.length, 0);
 
   const fetchResults = async () => {
+    if (status === "BELUM") {
+      setLoading(false);
+      return;
+    }
     try {
       const res = await getTentorExamResults({ status, keyword, session_activity_id: activityId });
       setResults(res.data.data || []);
@@ -70,7 +86,7 @@ export default function TentorEvaluationPage() {
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Evaluasi Murid</h1>
           <p className="text-sm text-gray-500 mt-0.5">Hasil ujian online siswa pada sesi Anda. Nilai essay agar hasil tampil ke siswa.</p>
         </div>
-        <RefreshButton onClick={() => { setLoading(true); fetchResults(); }} loading={loading} className="self-start md:self-auto shrink-0" />
+        <RefreshButton onClick={() => { setLoading(true); setError(""); fetchMissing(); fetchResults(); }} loading={loading} className="self-start md:self-auto shrink-0" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -81,9 +97,9 @@ export default function TentorEvaluationPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3 bg-white p-3 rounded-2xl border border-gray-200">
-        <div className="flex bg-gray-100 p-0.5 rounded-xl">
-          {[["SUBMITTED", "Perlu Dinilai"], ["GRADED", "Sudah Dinilai"], ["", "Semua"]].map(([value, label]) => (
-            <button key={label} onClick={() => setStatus(value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${status === value ? "bg-white text-indigo-700 shadow-sm" : "text-gray-500"}`}>{label}</button>
+        <div className="flex flex-wrap bg-gray-100 p-0.5 rounded-xl">
+          {[["SUBMITTED", "Perlu Dinilai"], ["GRADED", "Sudah Dinilai"], ["", "Semua"], ["BELUM", `Belum Mengumpulkan (${missingCount})`]].map(([value, label]) => (
+            <button key={value || "all"} onClick={() => setStatus(value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${status === value ? "bg-white text-indigo-700 shadow-sm" : "text-gray-500"}`}>{label}</button>
           ))}
         </div>
         <div className="relative flex-1 min-w-[200px] max-w-xs">
@@ -91,14 +107,29 @@ export default function TentorEvaluationPage() {
           <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Cari siswa atau judul ujian..." className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-gray-300 rounded-xl outline-none focus:border-indigo-500" />
         </div>
         {activityId && <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">Filter: satu aktivitas sesi</span>}
-        <button onClick={exportPdf} disabled={exporting || results.length === 0} className="w-full sm:w-auto sm:ml-auto justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
+        <button onClick={exportPdf} hidden={showMissing} disabled={exporting || results.length === 0} className="w-full sm:w-auto sm:ml-auto justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
           <FileDown size={14} /> {exporting ? "Mengekspor..." : "Export PDF"}
         </button>
       </div>
 
       {error && <p className="text-sm font-bold text-rose-600">{error}</p>}
 
-      {loading ? (
+      {showMissing ? (
+        missingGroups.length === 0 ? (
+          <EmptyState card title="Tidak ada yang tertinggal" description="Semua peserta ujian Anda sudah mengumpulkan (ujian 30 hari terakhir)." />
+        ) : (
+          <div className="space-y-6">
+            {missingGroups.map((g) => (
+              <section key={g.exam_id} className="space-y-2">
+                <h2 className="text-sm font-black text-gray-900">
+                  {g.exam_title} <span className="font-semibold text-gray-500">• {g.subject_name} • {g.students.length} belum{g.closes_at && ` • tutup ${formatExamTime(g.closes_at)}`}</span>
+                </h2>
+                <NotSubmittedList students={g.students} />
+              </section>
+            ))}
+          </div>
+        )
+      ) : loading ? (
         <div className="p-12 text-center text-sm font-bold text-gray-400 animate-pulse">Memuat hasil ujian...</div>
       ) : results.length === 0 ? (
         <EmptyState card title="Tidak ada hasil ujian" description={status === "SUBMITTED" ? "Tidak ada jawaban yang perlu dinilai." : "Belum ada hasil ujian."} />

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
+import '../../widgets/dashboard.dart';
+import '../../utils/dashboard.dart';
 import '../../widgets/location.dart';
 import '../../widgets/portal_shell.dart';
 import '../reports_screen.dart';
@@ -37,33 +39,92 @@ class _DashboardTab extends StatelessWidget {
   Widget build(BuildContext context) {
     return AsyncView<Map>(
       load: () async => (await api.get('/parent/dashboard'))['data'],
-      builder: (context, d, _) {
+      builder: (context, d, reload) {
         final sum = d['summary'] ?? {};
         final today = d['today_sessions'] as List? ?? [];
         final upcoming = d['upcoming_sessions'] as List? ?? [];
         final invoices = d['open_invoices'] as List? ?? [];
         final results = d['recent_results'] as List? ?? [];
+        final children = d['children'] as List? ?? [];
+        final summaries = d['children_summary'] as List? ?? [];
+        final attendance = d['attendance'] as List? ?? [];
+        final reports = d['latest_reports'] as List? ?? [];
+        final note = dueNote(sum as Map);
+        final overdue = (sum['overdue_count'] ?? 0) as num;
+        final actions = [
+          {'key': 'overdue', 'label': 'Tagihan lewat jatuh tempo', 'count': overdue},
+          {'key': 'proof', 'label': 'Bukti bayar sedang diperiksa', 'count': sum['pending_proof_count'] ?? 0},
+          {'key': 'requests', 'label': 'Pengajuan menunggu Admin', 'count': sum['pending_requests'] ?? 0},
+        ];
+
+        Future<void> open(Widget page) async {
+          await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+          reload();
+        }
+
+        Widget billing() => Scaffold(appBar: AppBar(title: const Text('Tagihan')), body: const ParentBillingTab());
+
         return ListView(padding: const EdgeInsets.all(12), children: [
-          HeroBanner(title: 'Halo, ${text(d['parent']?['name'])}', subtitle: 'Pantau jadwal, nilai & tagihan anak.', colors: const [Color(0xFF047857), Color(0xFF0D9488)]),
+          HeroBanner(
+            title: 'Dashboard Orang Tua',
+            subtitle: 'Ringkasan belajar anak ${text(d['parent']?['name'])} periode ${text(sum['attendance_period'])}.',
+          ),
           const SizedBox(height: 12),
           StatGrid([
-            StatCard(label: 'Anak terdaftar', value: '${sum['children_count'] ?? 0}', icon: Icons.family_restroom),
-            StatCard(
-                label: 'Hadir ${text(sum['attendance_period'], '')}'.trim(),
-                value: percentText(sum['attendance_percentage']),
-                icon: Icons.fact_check_outlined,
-                color: Colors.green),
-            StatCard(
-                label: 'Tagihan (${sum['open_invoices_count'] ?? 0})',
-                value: rupiah(sum['outstanding']),
-                icon: Icons.account_balance_wallet_outlined,
-                color: Colors.red),
-            StatCard(
-                label: 'Pengajuan',
-                value: '${sum['pending_requests'] ?? 0}',
-                icon: Icons.pending_actions_outlined,
-                color: Colors.orange),
+            StatCard(label: 'Anak', value: '${sum['children_count'] ?? 0}', icon: Icons.family_restroom),
+            StatCard(label: 'Kehadiran', value: percentText(sum['attendance_percentage']), icon: Icons.fact_check_outlined, color: Colors.green),
+            StatCard(label: 'Tagihan terbuka', value: '${sum['open_invoices_count'] ?? 0}', icon: Icons.receipt_long_outlined, color: Colors.purple),
+            StatCard(label: 'Pengajuan', value: '${sum['pending_requests'] ?? 0}', icon: Icons.pending_actions_outlined, color: Colors.orange),
           ]),
+          HighlightCard(
+            title: 'Tagihan & pembayaran',
+            icon: Icons.account_balance_wallet_outlined,
+            figures: [
+              (label: 'Harus dibayar', value: rupiah(sum['outstanding']), color: overdue > 0 ? const Color(0xFFFB7185) : null),
+              (label: 'Lewat tempo', value: '$overdue', color: overdue > 0 ? const Color(0xFFFB7185) : null),
+              (label: 'Diperiksa', value: '${sum['pending_proof_count'] ?? 0}', color: null),
+            ],
+            children: [
+              const SizedBox(height: 8),
+              for (final i in invoices)
+                InkWell(
+                  onTap: () => open(InvoiceDetailScreen(i['id'])),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${text(i['student_name'])} • ${periode(i['period_month'], i['period_year'])}',
+                              style: const TextStyle(fontWeight: FontWeight.w700)),
+                          Text(
+                            i['has_pending_payment'] == true ? 'Bukti sedang diperiksa' : 'Jatuh tempo ${tanggal(i['due_date'], withDay: false)}',
+                            style: TextStyle(fontSize: 12, color: i['is_overdue'] == true ? const Color(0xFFFDA4AF) : HighlightCard.muted),
+                          ),
+                        ]),
+                      ),
+                      Text(rupiah(i['remaining_amount']), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    ]),
+                  ),
+                ),
+              if (note == null)
+                const Text('Tidak ada tagihan yang perlu dibayar.', style: TextStyle(color: Color(0xFF6EE7B7)))
+              else ...[
+                Text(note.text, style: TextStyle(fontWeight: FontWeight.w600, color: note.overdue ? const Color(0xFFFDA4AF) : HighlightCard.muted)),
+                const SizedBox(height: 8),
+                FilledButton(onPressed: () => open(billing()), child: Text(note.action)),
+              ],
+            ],
+          ),
+          ActionList(
+            title: 'Perlu perhatian',
+            items: actions,
+            onTap: (item) => open(item['key'] == 'requests' ? const MyRequestsScreen('/parent') : billing()),
+          ),
+          for (final c in children) _childCard(
+            c as Map,
+            summaries.firstWhere((s) => s['id'] == c['id'], orElse: () => {}) as Map,
+            attendance.where((a) => a['student_id'] == c['id']).toList(),
+          ),
           const SectionTitle('Jadwal hari ini'),
           if (today.isEmpty) const EmptyState('Tidak ada sesi hari ini.', icon: Icons.event_available),
           for (final s in today)
@@ -72,27 +133,54 @@ class _DashboardTab extends StatelessWidget {
           if (upcoming.isEmpty) const EmptyState('Belum ada jadwal mendatang.'),
           for (final s in upcoming)
             SessionCard(s, footer: Text('Anak: ${_childNames(s)}', style: const TextStyle(fontSize: 13))),
-          if (invoices.isNotEmpty) ...[
-            const SectionTitle('Tagihan belum lunas'),
-            for (final i in invoices)
-              Card(
-                child: ListTile(
-                  title: Text('${text(i['student_name'])} • ${periode(i['period_month'], i['period_year'])}'),
-                  subtitle: Text('Jatuh tempo ${tanggal(i['due_date'], withDay: false)}'
-                      '${i['is_overdue'] == true ? ' (lewat)' : ''}'),
-                  trailing: Text(rupiah(i['remaining_amount']), style: const TextStyle(fontWeight: FontWeight.bold)),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => InvoiceDetailScreen(i['id']))),
-                ),
-              ),
-          ],
           if (results.isNotEmpty) ...[
             const SectionTitle('Hasil ujian terbaru'),
             for (final r in results) _ResultCard(r),
+          ],
+          if (reports.isNotEmpty) ...[
+            const SectionTitle('Rapor terbaru'),
+            Card(
+              child: Column(children: [
+                for (final r in reports)
+                  ListTile(
+                    title: Text('${text(r['period']?['label'])} • ${text(r['student']?['name'])}'),
+                    subtitle: Text('Hadir ${percentText(r['attendance_percentage'])} • Nilai ${text(r['exam_average'])}'),
+                    onTap: () => open(const ReportsScreen(basePath: '/parent/progress-reports', initialTab: 'semester')),
+                  ),
+              ]),
+            ),
           ],
         ]);
       },
     );
   }
+}
+
+/// Ringkasan satu anak, agar angka dua anak tidak tercampur.
+Widget _childCard(Map child, Map summary, List attendance) {
+  final result = summary['last_result'] as Map?;
+  final next = summary['next_session'] as Map?;
+  final classes = (child['classes'] as List? ?? []).map((c) => c['name']).join(', ');
+
+  return Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(text(child['name']), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+        Text(classes.isEmpty ? 'Belum ditempatkan di kelas' : classes, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+        const SizedBox(height: 8),
+        InfoRow('Kehadiran', attendance.isEmpty
+            ? 'Belum ada sesi'
+            : attendance.map((a) => '${attendance.length > 1 ? '${a['class_name']}: ' : ''}${percentText(a['percentage'])}').join('\n')),
+        InfoRow('Ujian terakhir', result == null
+            ? 'Belum ada ujian'
+            : result['status'] == 'GRADED'
+                ? '${result['score']}/${result['total_score']} • ${text(result['exam_title'])}'
+                : 'Sedang dinilai • ${text(result['exam_title'])}'),
+        InfoRow('Les berikutnya', next == null ? 'Belum ada jadwal 7 hari ke depan' : '${sessionWhen(next, DateTime.now())} • ${text(next['subject_name'])}'),
+      ]),
+    ),
+  );
 }
 
 /*
