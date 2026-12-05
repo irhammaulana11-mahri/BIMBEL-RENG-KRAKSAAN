@@ -18,7 +18,7 @@ class AdminHome extends StatelessWidget {
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Pembayaran', Icons.payments_outlined, AdminPaymentsTab(), links: ['/admin/finance?tab=payment']),
       PortalTab('Tagihan', Icons.receipt_long_outlined, AdminInvoicesTab()),
-      PortalTab('Pengajuan', Icons.inbox_outlined, AdminRequestsTab()),
+      PortalTab('Pengajuan', Icons.inbox_outlined, AdminRequestsTab(), links: ['/admin/reschedule-requests', '/admin/location-requests']),
     ]);
   }
 }

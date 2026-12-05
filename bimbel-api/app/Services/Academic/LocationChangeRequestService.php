@@ -44,7 +44,7 @@ class LocationChangeRequestService {
             throw ValidationException::withMessages(['session' => 'Anda sudah memiliki pengajuan lokasi yang menunggu keputusan untuk sesi ini.']);
         }
 
-        return LocationChangeRequest::create([
+        $created = LocationChangeRequest::create([
             'session_id'     => $session->id,
             'requested_by'   => Auth::id(),
             'requester_type' => $requesterType,
@@ -56,6 +56,9 @@ class LocationChangeRequestService {
             'reason'         => trim($data['reason']),
             'status'         => 'PENDING',
         ]);
+        app(ScheduleNotifier::class)->requested($created, 'location');
+
+        return $created;
     }
 
     public function cancel(LocationChangeRequest $request): LocationChangeRequest {
@@ -94,6 +97,8 @@ class LocationChangeRequestService {
                     'reviewed_by' => Auth::id(),
                     'reviewed_at' => now(),
                 ]);
+            app(ScheduleNotifier::class)->decided($request, 'location');
+            app(ScheduleNotifier::class)->locationMoved($request);
 
             return $request;
         });
@@ -109,6 +114,7 @@ class LocationChangeRequestService {
                 'reviewed_by' => Auth::id(),
                 'reviewed_at' => now(),
             ]);
+            app(ScheduleNotifier::class)->decided($request, 'location');
             return $request;
         });
     }

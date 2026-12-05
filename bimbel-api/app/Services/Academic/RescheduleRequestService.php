@@ -64,7 +64,7 @@ class RescheduleRequestService {
             throw ValidationException::withMessages(['session' => 'Anda sudah memiliki pengajuan yang menunggu keputusan untuk sesi ini.']);
         }
 
-        return RescheduleRequest::create([
+        $created = RescheduleRequest::create([
             'session_id'          => $session->id,
             'requested_by'        => Auth::id(),
             'requester_type'      => $requesterType,
@@ -77,6 +77,9 @@ class RescheduleRequestService {
             'reason'              => trim($data['reason']),
             'status'              => 'PENDING',
         ]);
+        app(ScheduleNotifier::class)->requested($created, 'reschedule');
+
+        return $created;
     }
 
     public function cancel(RescheduleRequest $request): RescheduleRequest {
@@ -122,6 +125,8 @@ class RescheduleRequestService {
                 'reason' => $request->requester_type === 'PARENT' ? 'Permintaan orang tua' : 'Permintaan tentor',
                 'note'   => $request->reason,
                 'from_request' => true,
+                // Pengaju cukup menerima keputusan pengajuannya
+                'skip_user_id' => $request->requested_by,
             ]);
             if (!$result['success']) {
                 throw ValidationException::withMessages(['session' => $result['message']]);
@@ -148,6 +153,7 @@ class RescheduleRequestService {
                     'reviewed_by' => Auth::id(),
                     'reviewed_at' => now(),
                 ]);
+            app(ScheduleNotifier::class)->decided($request, 'reschedule');
 
             return $request;
         });
@@ -163,6 +169,7 @@ class RescheduleRequestService {
                 'reviewed_by' => Auth::id(),
                 'reviewed_at' => now(),
             ]);
+            app(ScheduleNotifier::class)->decided($request, 'reschedule');
             return $request;
         });
     }

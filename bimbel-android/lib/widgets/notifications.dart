@@ -74,6 +74,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   static const _kinds = {
     'registration_approved': (Icons.how_to_reg, Colors.green),
     'registration_rejected': (Icons.person_off_outlined, Colors.red),
+    'session_cancelled': (Icons.event_busy, Colors.red),
+    'session_moved': (Icons.update, Colors.orange),
+    'reschedule_requested': (Icons.update, Colors.blue),
+    'location_requested': (Icons.location_on_outlined, Colors.blue),
+    'request_approved': (Icons.event_available, Colors.green),
+    'request_rejected': (Icons.event_busy, Colors.red),
   };
 
   bool _canOpen(Map n) => widget.links.contains(n['link']);

@@ -14,7 +14,7 @@ class StudentHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return const PortalShell(portalName: 'Siswa', accentColor: Color(0xFF6D28D9), tabs: [
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
-      PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab()),
+      PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab(), links: ['/student/learning']),
       PortalTab('Ujian', Icons.assignment_outlined, StudentExamsTab()),
       PortalTab('Materi', Icons.menu_book_outlined, StudentMaterialsTab()),
       PortalTab('Profil', Icons.person_outline, _ProfileTab()),

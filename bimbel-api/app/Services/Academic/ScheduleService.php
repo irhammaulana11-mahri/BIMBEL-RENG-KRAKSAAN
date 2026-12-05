@@ -206,6 +206,12 @@ class ScheduleService {
                     $move['session']->update($changes + ['session_date' => $move['date']]);
                 }
                 $this->closePendingRequests($moves->pluck('session.id')->all(), 'Jadwal sesi diubah oleh admin.');
+
+                if ($moves->isNotEmpty()) {
+                    $first = $moves->sortBy('date')->first();
+                    app(ScheduleNotifier::class)->patternChanged($schedule, $moves->count(), $first['date'], $data['start_time'],
+                        $moves->map(fn($move) => $move['session']->getPrevious()['tentor_id'] ?? null)->push($data['tentor_id']));
+                }
             });
 
             return $this->buildSuccessResponse('Pola Jadwal Master berhasil diperbarui.');
@@ -245,10 +251,12 @@ class ScheduleService {
 
         // Sesi mendatang ikut dibatalkan; tidak dikembalikan otomatis saat diaktifkan lagi
         $cancelled = DB::transaction(function () use ($schedule) {
-            $ids = self::upcoming($schedule->id)->pluck('id')->all();
+            $sessions = self::upcoming($schedule->id)->get();
+            $ids = $sessions->pluck('id')->all();
             ScheduleSession::whereIn('id', $ids)->update(['status' => 'CANCELLED', 'reason' => 'Pola dinonaktifkan', 'updated_at' => now()]);
             $this->closePendingRequests($ids, 'Sesi dibatalkan: pola jadwal dinonaktifkan.', location: true);
             $schedule->update(['is_active' => false]);
+            app(ScheduleNotifier::class)->cancelled($schedule, $sessions, 'Pola dinonaktifkan');
 
             return count($ids);
         });
@@ -689,6 +697,7 @@ class ScheduleService {
             $session->reason = $data['reason'] ?? 'Dibatalkan tanpa alasan spesifik';
             $session->save();
             $this->closePendingRequests([$session->id], 'Sesi dibatalkan oleh admin.', location: true);
+            app(ScheduleNotifier::class)->cancelled($session->schedule, collect([$session]), $session->reason);
             DB::commit();
 
             return $this->buildSuccessResponse('Sesi berhasil dibatalkan.');
@@ -755,6 +764,8 @@ class ScheduleService {
             $sessionDate = $data['session_date'] ?? $session->session_date;
             $dayOfWeek = date('w', strtotime($data['session_date']));
 
+            $before = $session->only(['session_date', 'start_time', 'tentor_id']);
+
             $session->update([
                 'session_date' => $sessionDate,
                 'day_of_week'  => $dayOfWeek,
@@ -772,6 +783,7 @@ class ScheduleService {
             if (empty($data['from_request'])) {
                 $this->closePendingRequests([$session->id], 'Sesi sudah dipindahkan oleh admin.');
             }
+            app(ScheduleNotifier::class)->moved($session, $before, $data['skip_user_id'] ?? null);
 
             DB::commit();
             return $this->buildSuccessResponse('Sesi berhasil di-reschedule.');
