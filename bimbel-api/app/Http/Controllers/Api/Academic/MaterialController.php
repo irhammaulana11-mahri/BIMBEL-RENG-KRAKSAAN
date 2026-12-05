@@ -31,7 +31,9 @@ class MaterialController extends Controller {
         }
 
         if ($request->filled('material_type')) {
-            $query->where('material_type', strtoupper($request->material_type));
+            $type = strtoupper($request->material_type);
+            // 'PDF' = jenis dokumen pada data lama
+            $query->whereIn('material_type', $type === 'DOCUMENT' ? ['DOCUMENT', 'PDF'] : [$type]);
         }
 
         if ($request->filled('status')) {
@@ -57,6 +59,8 @@ class MaterialController extends Controller {
                 'active'   => Material::where('is_active', true)->count(),
                 'by_type'  => Material::selectRaw('material_type, COUNT(*) as total')->groupBy('material_type')->pluck('total', 'material_type'),
                 'used'     => Material::whereHas('sessionActivities')->count(),
+                // Materi yang tidak bisa dibuka siapa pun
+                'without_content' => Material::whereRaw("COALESCE(file_path, '') = '' AND COALESCE(video_url, '') = '' AND COALESCE(external_url, '') = ''")->count(),
             ],
         ]);
     }
