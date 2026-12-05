@@ -80,6 +80,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'location_requested': (Icons.location_on_outlined, Colors.blue),
     'request_approved': (Icons.event_available, Colors.green),
     'request_rejected': (Icons.event_busy, Colors.red),
+    'report_published': (Icons.assessment_outlined, Colors.green),
   };
 
   bool _canOpen(Map n) => widget.links.contains(n['link']);

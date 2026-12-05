@@ -16,7 +16,7 @@ import {
 } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatPeriod, currentPeriod } from "@/utils/format";
-import { publishWarning } from "@/utils/report";
+import { completenessLabels, publishSummary, publishWarning } from "@/utils/report";
 import PremiumStatCard from "../../../components/ui/StatCard";
 
 
@@ -86,21 +86,32 @@ export default function ProgressReportPage() {
     });
   };
 
-  const handlePublish = (row, unsaved = {}) => runConfirmed({
-    title: "Terbitkan Rapor?",
-    message: `Rapor ${formatPeriod(period)} untuk ${row.student_name} akan dibekukan dan terlihat oleh orang tua & siswa.${publishWarning(unsaved)}`,
-    variant: "success",
-  }, async () => {
-    const res = await publishProgressReports({ period, class_id: row.class_id, student_ids: [row.student_id] });
-    return res.data.message;
-  });
+  const handlePublish = (row, unsaved = {}) => {
+    // "Belum ada data" tidak disebut: catatan yang baru disimpan bisa sudah mengubahnya, server yang memutuskan
+    const missing = row.has_data ? completenessLabels(row) : [];
+    runConfirmed({
+      title: "Terbitkan Rapor?",
+      message: `Rapor ${formatPeriod(period)} untuk ${row.student_name} akan dibekukan dan terlihat oleh orang tua & siswa.${missing.length ? ` Masih ada ${missing.join(", ")}.` : ""}${publishWarning(unsaved)}`,
+      variant: "success",
+    }, async () => {
+      const res = await publishProgressReports({ period, class_id: row.class_id, student_ids: [row.student_id] });
+      return res.data.message;
+    });
+  };
 
-  const handlePublishClass = () => {
+  const handlePublishClass = async () => {
     const className = classes.find((c) => c.id === filters.class_id)?.name;
-    const drafts = rows.filter((r) => r.status === "DRAFT").length;
+    // Seluruh kelas yang diterbitkan, jadi ringkasannya tidak boleh ikut saringan nama/status
+    let classRows;
+    try {
+      classRows = (await getProgressReports({ period, class_id: filters.class_id })).data.data || [];
+    } catch (err) {
+      showError(getApiErrorMessage(err, "Gagal memeriksa kelengkapan rapor."));
+      return;
+    }
     runConfirmed({
       title: "Terbitkan Semua Rapor Kelas?",
-      message: `${drafts} rapor draft di kelas ${className} periode ${formatPeriod(period)} akan diterbitkan sekaligus. Pastikan catatan tentor sudah lengkap.`,
+      message: `${className}, ${formatPeriod(period)}: ${publishSummary(classRows)}`,
       variant: "success",
     }, async () => {
       const res = await publishProgressReports({ period, class_id: filters.class_id });

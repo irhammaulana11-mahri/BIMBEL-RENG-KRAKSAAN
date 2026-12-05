@@ -78,6 +78,7 @@ class ProgressReportController extends Controller {
 
         $message = "{$result['published']} rapor diterbitkan.";
         if ($result['skipped'] > 0) $message .= " {$result['skipped']} rapor sudah terbit sebelumnya.";
+        if ($result['empty'] > 0) $message .= " {$result['empty']} dilewati karena belum ada data.";
 
         return response()->json(['success' => true, 'message' => $message, 'data' => $result]);
     }

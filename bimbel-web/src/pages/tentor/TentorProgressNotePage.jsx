@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useBlocker } from "react-router-dom";
+import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
+import { mergeDrafts } from "@/utils/report";
 import { Save, Lock, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import RefreshButton from "../../components/ui/RefreshButton";
@@ -21,15 +24,18 @@ export default function TentorProgressNotePage() {
   const [loading, setLoading] = useState(true);
   const { toast, showSuccess, showError, hideToast } = useToast();
 
-  const load = async () => {
+  // savedKey: kelas-mapel yang baru disimpan; ketikan kelas lain dipertahankan
+  const load = async (savedKey) => {
     setLoading(true);
     try {
       const res = await getTentorProgressNotes(period);
       const data = res.data.data || [];
+      setDrafts((current) => savedKey
+        ? mergeDrafts(current, groups, data, savedKey)
+        // Draft teks per kelas-mapel per siswa
+        : Object.fromEntries(data.map((g) => [groupKey(g), Object.fromEntries(g.students.map((s) => [s.student_id, s.note || ""]))])));
       setGroups(data);
       setPeriodLabel(res.data.period?.label || "");
-      // Draft teks per kelas-mapel per siswa
-      setDrafts(Object.fromEntries(data.map((g) => [groupKey(g), Object.fromEntries(g.students.map((s) => [s.student_id, s.note || ""]))])));
       setExpanded((current) => current ?? (data[0] ? groupKey(data[0]) : null));
     } catch (err) {
       showError(getApiErrorMessage(err, "Gagal memuat data perkembangan."));
@@ -41,6 +47,19 @@ export default function TentorProgressNotePage() {
   useEffect(() => { load(); }, [period]);
 
   const changedStudents = (group) => group.students.filter((s) => !s.locked && (s.note || "") !== (drafts[groupKey(group)]?.[s.student_id] ?? ""));
+
+  const dirty = groups.some((g) => changedStudents(g).length > 0);
+  // pending: aksi di halaman ini (ganti bulan / muat ulang) yang menunggu konfirmasi
+  const [pending, setPending] = useState(null);
+  const guard = (action) => (dirty ? setPending(() => action) : action());
+  const blocker = useBlocker(dirty);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const handleSave = async (group) => {
     const changed = changedStudents(group);
@@ -54,7 +73,7 @@ export default function TentorProgressNotePage() {
         notes: changed.map((s) => ({ student_id: s.student_id, note: drafts[groupKey(group)][s.student_id] })),
       });
       showSuccess(res.data.message);
-      load();
+      load(groupKey(group));
     } catch (err) {
       showError(getApiErrorMessage(err, "Gagal menyimpan catatan."));
     } finally {
@@ -68,6 +87,19 @@ export default function TentorProgressNotePage() {
   return (
     <div className="page-card space-y-6 animate-in fade-in">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
+      <ConfirmationModal
+        open={!!pending || blocker.state === "blocked"}
+        title="Catatan belum disimpan"
+        message="Catatan yang belum disimpan akan hilang. Lanjutkan?"
+        variant="warning"
+        onConfirm={() => {
+          if (blocker.state === "blocked") return blocker.proceed();
+          const action = pending;
+          setPending(null);
+          action();
+        }}
+        onClose={() => { setPending(null); if (blocker.state === "blocked") blocker.reset(); }}
+      />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -75,8 +107,8 @@ export default function TentorProgressNotePage() {
           <p className="text-sm text-gray-500 mt-0.5">Tulis catatan perkembangan tiap siswa di mapel yang Anda ajar. Catatan masuk ke rapor bulanan yang diterbitkan Admin.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="w-48"><MonthField value={period} onChange={setPeriod} className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-white font-semibold text-gray-700" /></div>
-          <RefreshButton onClick={load} loading={loading} />
+          <div className="w-48"><MonthField value={period} onChange={(value) => value !== period && guard(() => setPeriod(value))} className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-white font-semibold text-gray-700" /></div>
+          <RefreshButton onClick={() => guard(() => load())} loading={loading} />
         </div>
       </div>
 

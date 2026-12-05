@@ -12,13 +12,15 @@ class StudentHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PortalShell(portalName: 'Siswa', accentColor: Color(0xFF6D28D9), tabs: [
+    return PortalShell(portalName: 'Siswa', accentColor: Color(0xFF6D28D9), tabs: const [
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab(), links: ['/student/learning']),
       PortalTab('Ujian', Icons.assignment_outlined, StudentExamsTab(), links: ['/student/exams']),
       PortalTab('Materi', Icons.menu_book_outlined, StudentMaterialsTab()),
       PortalTab('Profil', Icons.person_outline, _ProfileTab()),
-    ]);
+    ], pages: {
+      '/student/reports': (_) => const ReportsScreen(basePath: '/student/progress-reports'),
+    });
   }
 }
 

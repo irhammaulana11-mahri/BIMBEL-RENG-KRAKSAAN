@@ -18,6 +18,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
   // Draft per "class_id|subject_id" -> student_id -> controller
   final _drafts = <String, Map<String, TextEditingController>>{};
   String? _saving;
+  List _groups = [];
 
   String get _period => DateFormat('yyyy-MM').format(_month);
 
@@ -31,8 +32,28 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
     super.dispose();
   }
 
-  void _shiftMonth(int delta) {
+  bool get _dirty => _groups
+      .any((g) => _changed('${g['class_id']}|${g['subject_id']}', g['students'] as List? ?? []).isNotEmpty);
+
+  Future<bool> _confirmDiscard() async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Catatan belum disimpan'),
+          content: const Text('Catatan yang belum disimpan akan hilang. Lanjutkan?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Buang')),
+          ],
+        ),
+      ) ==
+      true;
+
+  Future<void> _shiftMonth(int delta) async {
+    if (_dirty && !await _confirmDiscard()) return;
+    if (!mounted) return;
     setState(() {
+      _groups = [];
       _month = DateTime(_month.year, _month.month + delta);
       _drafts.clear();
     });
@@ -78,45 +99,53 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: subPageAppBar(context, 'Perkembangan Nilai'),
-      body: Column(children: [
-        Card(
-          margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Row(children: [
-              IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
-              Expanded(
-                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(Icons.calendar_month_outlined, size: 16, color: scheme.primary),
-                  const SizedBox(width: 6),
-                  Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
-                      textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
-                ]),
-              ),
-              IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
-            ]),
+    return PopScope(
+      canPop: !_dirty,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final navigator = Navigator.of(context);
+        if (await _confirmDiscard() && mounted) navigator.pop();
+      },
+      child: Scaffold(
+        appBar: subPageAppBar(context, 'Perkembangan Nilai'),
+        body: Column(children: [
+          Card(
+            margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(children: [
+                IconButton(onPressed: () => _shiftMonth(-1), icon: const Icon(Icons.chevron_left_rounded)),
+                Expanded(
+                  child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Icon(Icons.calendar_month_outlined, size: 16, color: scheme.primary),
+                    const SizedBox(width: 6),
+                    Text(DateFormat('MMMM yyyy', 'id_ID').format(_month),
+                        textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                  ]),
+                ),
+                IconButton(onPressed: () => _shiftMonth(1), icon: const Icon(Icons.chevron_right_rounded)),
+              ]),
+            ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text(
-            'Catatan masuk ke rapor bulanan yang diterbitkan Admin.',
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Text(
+              'Catatan masuk ke rapor bulanan yang diterbitkan Admin.',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
           ),
-        ),
-        Expanded(
-          child: AsyncView<List>(
-            key: _key,
-            load: () async => (await api.get('/tentor/progress-notes', query: {'period': _period}))['data'],
-            builder: (context, groups, _) => ListView(padding: const EdgeInsets.all(12), children: [
-              if (groups.isEmpty) const EmptyState('Tidak ada kelas atau mapel yang Anda ajar pada periode ini.'),
-              for (final g in groups) _groupCard(g),
-            ]),
+          Expanded(
+            child: AsyncView<List>(
+              key: _key,
+              load: () async => _groups = (await api.get('/tentor/progress-notes', query: {'period': _period}))['data'],
+              builder: (context, groups, _) => ListView(padding: const EdgeInsets.all(12), children: [
+                if (groups.isEmpty) const EmptyState('Tidak ada kelas atau mapel yang Anda ajar pada periode ini.'),
+                for (final g in groups) _groupCard(g),
+              ]),
+            ),
           ),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
 

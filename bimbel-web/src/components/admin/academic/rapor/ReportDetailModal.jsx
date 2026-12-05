@@ -71,6 +71,9 @@ export default function ReportDetailModal({ target, period, reloadKey, onClose, 
           {report && (
             <>
               {isDraft && <p className="text-xs bg-amber-50 text-amber-800 border border-amber-100 rounded-xl px-3 py-2">Draft: angka dihitung langsung dari absensi & hasil ujian. Saat diterbitkan, angka dibekukan dan rapor terlihat oleh orang tua & siswa.</p>}
+              {isDraft && report.pending_exams > 0 && (
+                <p className="text-xs bg-rose-50 text-rose-700 border border-rose-100 rounded-xl px-3 py-2">{report.pending_exams} essay belum dinilai, sehingga nilainya belum masuk rapor ini.</p>
+              )}
               <ReportCardView report={isDraft ? { ...report, general_note: null, ai_recommendation: null } : report} />
 
               {isDraft && (

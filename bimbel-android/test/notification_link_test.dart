@@ -93,4 +93,23 @@ void main() {
       }, () => server(link));
     });
   }
+
+  testWidgets('tautan halaman di luar tab dibuka sebagai halaman baru', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(MaterialApp(
+        home: PortalShell(
+          portalName: 'Orang Tua',
+          tabs: const [PortalTab('Beranda', Icons.home_outlined, Text('isi beranda')), PortalTab('Profil', Icons.person_outline, Text('isi profil'))],
+          pages: {'/parent/grades': (_) => const Scaffold(body: Text('halaman rapor'))},
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Notifikasi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pembayaran diterima'));
+      await tester.pumpAndSettle();
+      expect(find.text('halaman rapor'), findsOneWidget);
+      await bersihkan(tester);
+    }, () => server('/parent/grades'));
+  });
 }

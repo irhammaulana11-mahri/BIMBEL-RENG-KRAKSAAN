@@ -18,11 +18,15 @@ class PortalShell extends StatefulWidget {
   final String portalName;
   final Color accentColor;
   final List<PortalTab> tabs;
+
+  /// Tautan notifikasi yang tujuannya bukan tab, dibuka sebagai halaman baru.
+  final Map<String, WidgetBuilder> pages;
   const PortalShell({
     super.key,
     required this.portalName,
     this.accentColor = const Color(0xFF465FFF),
     required this.tabs,
+    this.pages = const {},
   });
 
   @override
@@ -36,6 +40,11 @@ class _PortalShellState extends State<PortalShell> {
 
   /// Buka tab tujuan notifikasi dan muat ulang isinya agar data terbaru tampil.
   void _openLink(String link) {
+    final page = widget.pages[link];
+    if (page != null) {
+      Navigator.push(context, MaterialPageRoute(builder: page));
+      return;
+    }
     final i = widget.tabs.indexWhere((t) => t.links.contains(link));
     if (i < 0) return;
     setState(() {
@@ -110,7 +119,7 @@ class _PortalShellState extends State<PortalShell> {
         ]),
         actions: [
           NotificationBellButton(
-            links: {for (final t in widget.tabs) ...t.links},
+            links: {for (final t in widget.tabs) ...t.links, ...widget.pages.keys},
             onOpen: _openLink,
           ),
           IconButton(tooltip: 'Keluar', onPressed: _confirmLogout, icon: const Icon(Icons.logout_rounded)),

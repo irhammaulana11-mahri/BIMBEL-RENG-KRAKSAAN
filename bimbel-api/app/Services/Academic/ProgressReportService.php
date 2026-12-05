@@ -13,6 +13,7 @@ use App\Models\Admin\Tentor;
 use App\Models\Exam\ExamResult;
 use App\Support\LocalTime;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ use Illuminate\Validation\ValidationException;
  * Catatan   : catatan tentor per mapel + catatan umum Admin
  *
  * Rapor DRAFT dihitung langsung; saat diterbitkan hasilnya dibekukan ke kolom snapshot.
+ * Anggota rapor satu bulan: siswa di kelas, ditambah yang sudah keluar tetapi punya jejak pada bulan itu.
  */
 class ProgressReportService {
 
@@ -40,6 +42,8 @@ class ProgressReportService {
 
     // Semester ganjil: Juli-Desember tahun ajaran; genap: Januari-Juni tahun berikutnya
     public const TERMS = ['GANJIL', 'GENAP'];
+
+    public function __construct(private ProgressReportNotifier $notifier) {}
 
     public static function periodLabel(int $year, int $month): string {
         return self::MONTHS[$month] . ' ' . $year;
@@ -66,11 +70,7 @@ class ProgressReportService {
         $start = Carbon::create($year, $month, 1);
         $end = $start->copy()->endOfMonth();
 
-        $sessions = ScheduleSession::query()
-            ->whereHas('schedule', fn($q) => $q->where('class_id', $class->id))
-            ->whereBetween('session_date', [$start->toDateString(), $end->toDateString()])
-            ->whereIn('status', self::HELD_SESSION_STATUSES)
-            ->get(['id', 'subject_id', 'tentor_id', 'session_date']);
+        $sessions = $this->heldSessions($class, $year, $month);
 
         // Sesi sebelum siswa masuk kelas tidak dihitung, kecuali absensinya tercatat
         $joinedAt = ClassStudent::where('class_id', $class->id)
@@ -82,6 +82,10 @@ class ProgressReportService {
             ->whereIn('student_id', $studentIds)
             ->get(['session_id', 'student_id', 'attendance_status'])
             ->groupBy('student_id');
+
+        // Essay yang belum dinilai tidak ikut dihitung, jadi jumlahnya ditandai
+        $pending = $this->classResults($class, $studentIds, $start, $end)->where('status', 'SUBMITTED')
+            ->get(['student_id'])->countBy('student_id');
 
         // Ambil juga bulan sebelumnya untuk tren nilai
         $results = $this->gradedResults($class, $studentIds, $start->copy()->subMonth(), $end);
@@ -111,7 +115,10 @@ class ProgressReportService {
 
             $myAttendances = ($attendances->get($studentId) ?? collect())->keyBy('session_id');
             $joined = $joinedAt->get($studentId);
-            $mySessions = $sessions->filter(fn($s) => $myAttendances->has($s->id) || !$joined || $s->session_date >= $joined);
+            // Siswa yang sudah keluar: hanya sesi yang absensinya tercatat
+            $enrolled = $joinedAt->has($studentId);
+            $mySessions = $sessions->filter(fn($s) => $myAttendances->has($s->id)
+                || ($enrolled && (!$joined || $s->session_date >= $joined)));
             $myResults = $results->get($studentId) ?? collect();
             $current = $myResults->where('period_key', $currentKey);
             $previous = $myResults->where('period_key', $previousKey);
@@ -164,6 +171,7 @@ class ProgressReportService {
                     'previous_average' => $previousAverage,
                     'trend'            => self::trend($currentAverage, $previousAverage),
                 ],
+                'pending_exams' => $pending->get($studentId, 0),
                 'exams'        => $current->map(fn($r) => collect($r)->except(['period_key', 'student_id'])->all())->values()->all(),
                 'subjects'     => $subjectRows->all(),
                 'notes_filled' => $subjectRows->whereNotNull('note')->count(),
@@ -182,20 +190,9 @@ class ProgressReportService {
      * Hasil ujian GRADED siswa di kelas ini dalam rentang bulan (WIB), dikelompokkan per siswa.
      */
     private function gradedResults(ClassRoom $class, array $studentIds, Carbon $from, Carbon $to): Collection {
-        $fromUtc = Carbon::create($from->year, $from->month, 1, 0, 0, 0, LocalTime::TIMEZONE)->setTimezone(config('app.timezone'));
-        $toUtc = Carbon::create($to->year, $to->month, 1, 0, 0, 0, LocalTime::TIMEZONE)->addMonth()->setTimezone(config('app.timezone'));
-
-        return ExamResult::with('exam.subject')
+        return $this->classResults($class, $studentIds, $from, $to)
+            ->with('exam.subject')
             ->where('status', 'GRADED')
-            ->whereIn('student_id', $studentIds)
-            ->where('submitted_at', '>=', $fromUtc)
-            ->where('submitted_at', '<', $toUtc)
-            ->where(function ($q) use ($class) {
-                $q->whereHas('sessionActivity.session.schedule', fn($s) => $s->where('class_id', $class->id))
-                  ->orWhere(fn($scheduled) => $scheduled
-                      ->whereNull('session_activity_id')
-                      ->whereHas('exam.classes', fn($c) => $c->where('academic.classes.id', $class->id)));
-            })
             ->orderBy('submitted_at')
             ->get()
             ->map(function (ExamResult $result) {
@@ -215,6 +212,57 @@ class ProgressReportService {
                 ];
             })
             ->groupBy('student_id');
+    }
+
+    // Hasil ujian milik kelas yang dikumpulkan dalam rentang bulan (WIB); $studentIds null = semua siswa
+    private function classResults(ClassRoom $class, ?array $studentIds, Carbon $from, Carbon $to): Builder {
+        $fromUtc = Carbon::create($from->year, $from->month, 1, 0, 0, 0, LocalTime::TIMEZONE)->setTimezone(config('app.timezone'));
+        $toUtc = Carbon::create($to->year, $to->month, 1, 0, 0, 0, LocalTime::TIMEZONE)->addMonth()->setTimezone(config('app.timezone'));
+
+        return ExamResult::query()
+            ->when($studentIds !== null, fn($q) => $q->whereIn('student_id', $studentIds))
+            ->where('submitted_at', '>=', $fromUtc)
+            ->where('submitted_at', '<', $toUtc)
+            ->where(function ($q) use ($class) {
+                $q->whereHas('sessionActivity.session.schedule', fn($s) => $s->where('class_id', $class->id))
+                  ->orWhere(fn($scheduled) => $scheduled
+                      ->whereNull('session_activity_id')
+                      ->whereHas('exam.classes', fn($c) => $c->where('academic.classes.id', $class->id)));
+            });
+    }
+
+    private function heldSessions(ClassRoom $class, int $year, int $month): Collection {
+        $start = Carbon::create($year, $month, 1);
+
+        return ScheduleSession::query()
+            ->whereHas('schedule', fn($q) => $q->where('class_id', $class->id))
+            ->whereBetween('session_date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
+            ->whereIn('status', self::HELD_SESSION_STATUSES)
+            ->get(['id', 'subject_id', 'tentor_id', 'session_date']);
+    }
+
+    /** Siswa di kelas, ditambah yang punya absensi, nilai, catatan, atau isian rapor pada bulan tsb. */
+    public function memberIds(ClassRoom $class, int $year, int $month): array {
+        $start = Carbon::create($year, $month, 1);
+        $period = ['class_id' => $class->id, 'period_year' => $year, 'period_month' => $month];
+
+        return ClassStudent::where('class_id', $class->id)->pluck('student_id')
+            ->merge(StudentAttendance::whereIn('session_id', $this->heldSessions($class, $year, $month)->pluck('id'))->pluck('student_id'))
+            ->merge($this->classResults($class, null, $start, $start->copy()->endOfMonth())->whereIn('status', ['SUBMITTED', 'GRADED'])->pluck('student_id'))
+            ->merge(ProgressReportNote::where($period)->pluck('student_id'))
+            ->merge(ProgressReport::where($period)
+                ->where(fn($q) => $q->where('status', 'PUBLISHED')->orWhereNotNull('general_note')->orWhereNotNull('ai_recommendation'))
+                ->pluck('student_id'))
+            ->unique()->values()->all();
+    }
+
+    // Ada yang layak dibaca orang tua?
+    private static function hasData(array $report): bool {
+        return $report['attendance']['held_sessions'] > 0
+            || $report['exam']['count'] > 0
+            || $report['notes_filled'] > 0
+            || !empty($report['general_note'])
+            || !empty($report['ai_recommendation']);
     }
 
     // Mapel kelas (urut display_order) + mapel lain yang muncul di sesi/ujian/catatan
@@ -276,9 +324,7 @@ class ProgressReportService {
         $rows = collect();
         foreach ($classes as $class) {
             $classReports = ($published->get($class->id) ?? collect())->keyBy('student_id');
-            $activeIds = ClassStudent::where('class_id', $class->id)->pluck('student_id');
-            $publishedIds = $classReports->where('status', 'PUBLISHED')->keys();
-            $studentIds = $activeIds->merge($publishedIds)->unique()->values();
+            $studentIds = collect($this->memberIds($class, $year, $month));
 
             $draftIds = $studentIds->reject(fn($id) => $classReports->get($id)?->isPublished())->values()->all();
             $live = $this->computeForClass($class, $draftIds, $year, $month);
@@ -305,6 +351,11 @@ class ProgressReportService {
                     'subjects_count'        => count($data['subjects']),
                     'notes_filled'          => $data['notes_filled'],
                     'has_general_note'      => !empty($data['general_note']),
+                    // Tanda kelengkapan; rapor terbit sudah dibekukan sehingga tidak ditandai lagi
+                    'pending_exams'         => $report?->isPublished() ? 0 : $data['pending_exams'],
+                    'not_recorded'          => $report?->isPublished() ? 0 : $data['attendance']['not_recorded'],
+                    'notes_missing'         => $report?->isPublished() ? 0 : count($data['subjects']) - $data['notes_filled'],
+                    'has_data'              => self::hasData($data),
                 ]);
             }
         }
@@ -345,7 +396,7 @@ class ProgressReportService {
             return $this->present($report);
         }
 
-        $this->ensureEnrolled($student->id, $class->id);
+        $this->ensureMember($student->id, $class, $year, $month);
         $data = $this->computeForClass($class, [$student->id], $year, $month)[$student->id];
 
         return array_merge($data, [
@@ -357,7 +408,7 @@ class ProgressReportService {
 
     // Simpan rekomendasi AI (hasil generate atau suntingan Admin) pada rapor DRAFT
     public function saveRecommendation(Student $student, ClassRoom $class, int $year, int $month, ?array $recommendation, bool $edited): ProgressReport {
-        $this->ensureEnrolled($student->id, $class->id);
+        $this->ensureMember($student->id, $class, $year, $month);
 
         return DB::transaction(function () use ($student, $class, $year, $month, $recommendation, $edited) {
             $report = $this->lockOrCreate($student->id, $class->id, $year, $month);
@@ -376,7 +427,7 @@ class ProgressReportService {
     }
 
     public function saveGeneralNote(Student $student, ClassRoom $class, int $year, int $month, ?string $note): ProgressReport {
-        $this->ensureEnrolled($student->id, $class->id);
+        $this->ensureMember($student->id, $class, $year, $month);
 
         return DB::transaction(function () use ($student, $class, $year, $month, $note) {
             $report = $this->lockOrCreate($student->id, $class->id, $year, $month);
@@ -387,26 +438,28 @@ class ProgressReportService {
     }
 
     /**
-     * Terbitkan rapor siswa kelas (semua siswa aktif bila $studentIds kosong).
+     * Terbitkan rapor siswa kelas (semua anggota bulan itu bila $studentIds kosong).
+     * Rapor tanpa data apa pun dilewati.
      */
     public function publish(ClassRoom $class, int $year, int $month, ?array $studentIds = null): array {
         $this->ensurePeriodStarted($year, $month);
 
-        $activeIds = ClassStudent::where('class_id', $class->id)->pluck('student_id')->all();
+        $memberIds = $this->memberIds($class, $year, $month);
         if ($studentIds) {
-            $outside = array_diff($studentIds, $activeIds);
+            $outside = array_diff($studentIds, $memberIds);
             if ($outside) {
                 throw ValidationException::withMessages(['student_ids' => 'Sebagian siswa tidak terdaftar di kelas ini.']);
             }
         }
-        $targets = $studentIds ?: $activeIds;
+        $targets = $studentIds ?: $memberIds;
         if (empty($targets)) {
             throw ValidationException::withMessages(['class_id' => 'Kelas ini belum memiliki siswa.']);
         }
 
         return DB::transaction(function () use ($class, $year, $month, $targets) {
-            $published = 0;
+            $published = [];
             $skipped = 0;
+            $empty = 0;
             $pending = [];
 
             foreach ($targets as $studentId) {
@@ -422,16 +475,27 @@ class ProgressReportService {
             $computed = $this->computeForClass($class, array_keys($pending), $year, $month);
 
             foreach ($pending as $studentId => $report) {
+                if (!self::hasData($computed[$studentId])) {
+                    $empty++;
+                    continue;
+                }
                 $report->update([
                     'status'       => 'PUBLISHED',
                     'snapshot'     => $computed[$studentId],
                     'published_at' => now(),
                     'published_by' => Auth::id(),
                 ]);
-                $published++;
+                $published[$studentId] = $report->id;
             }
 
-            return ['published' => $published, 'skipped' => $skipped];
+            if (!$published && !$skipped && $empty) {
+                throw ValidationException::withMessages(['period' => 'Belum ada data pada periode ini, rapor tidak diterbitkan.']);
+            }
+            if ($published) {
+                $this->notifier->published($published, self::periodLabel($year, $month), $class->name);
+            }
+
+            return ['published' => count($published), 'skipped' => $skipped, 'empty' => $empty];
         });
     }
 
@@ -516,7 +580,7 @@ class ProgressReportService {
         return $now->month >= 7 ? [$now->year, 'GANJIL'] : [$now->year - 1, 'GENAP'];
     }
 
-    private function termReports(int $academicYear, string $term): \Illuminate\Database\Eloquent\Builder {
+    private function termReports(int $academicYear, string $term): Builder {
         $months = self::termMonths($academicYear, $term);
 
         return ProgressReport::where('status', 'PUBLISHED')
@@ -683,8 +747,7 @@ class ProgressReportService {
             $class = $classes->get($classId);
             if (!$class) continue;
 
-            $studentIds = ClassStudent::where('class_id', $classId)->pluck('student_id')->all();
-            $computed = $this->computeForClass($class, $studentIds, $year, $month);
+            $computed = $this->computeForClass($class, $this->memberIds($class, $year, $month), $year, $month);
             $locked = ProgressReport::where('class_id', $classId)
                 ->where('period_year', $year)->where('period_month', $month)
                 ->where('status', 'PUBLISHED')
@@ -732,8 +795,8 @@ class ProgressReportService {
         abort_unless($allowed, 403, 'Anda tidak mengajar mapel ini di kelas tersebut.');
 
         $studentIds = collect($notes)->pluck('student_id')->all();
-        $enrolled = ClassStudent::where('class_id', $classId)->whereIn('student_id', $studentIds)->pluck('student_id')->all();
-        if (count(array_diff($studentIds, $enrolled)) > 0) {
+        $members = $this->memberIds(ClassRoom::findOrFail($classId), $year, $month);
+        if (count(array_diff($studentIds, $members)) > 0) {
             throw ValidationException::withMessages(['notes' => 'Sebagian siswa tidak terdaftar di kelas ini.']);
         }
 
@@ -808,9 +871,8 @@ class ProgressReportService {
         }
     }
 
-    private function ensureEnrolled(string $studentId, string $classId): void {
-        $enrolled = ClassStudent::where('class_id', $classId)->where('student_id', $studentId)->exists();
-        if (!$enrolled) {
+    private function ensureMember(string $studentId, ClassRoom $class, int $year, int $month): void {
+        if (!in_array($studentId, $this->memberIds($class, $year, $month), true)) {
             throw ValidationException::withMessages(['student_id' => 'Siswa tidak terdaftar di kelas ini.']);
         }
     }

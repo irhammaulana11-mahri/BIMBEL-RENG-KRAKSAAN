@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Academic;
 
+use App\Models\Admin\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\BuildsAuditFixtures;
@@ -95,6 +96,85 @@ class ProgressReportTest extends TestCase
         $id = $this->detail()->assertJsonPath('data.recommendation_from_ai', true)->json('data.report_id');
         $this->api('GET', "/parent/progress-reports/$id", $this->tokenFor($this->f['puA']))
             ->assertOk()->assertJsonPath('data.recommendation_from_ai', true);
+    }
+
+    public function test_daftar_menandai_data_yang_belum_lengkap(): void
+    {
+        $this->classSession('2026-10-07', 'COMPLETED');                 // absensi belum dicatat
+        $this->examResult(0, 100, '2026-10-10 03:00:00', 'SUBMITTED');  // essay belum dinilai
+
+        $this->rowOf('sA')->assertJson(['pending_exams' => 1, 'not_recorded' => 1, 'notes_missing' => 1, 'has_data' => true]);
+        $this->detail()->assertJsonPath('data.pending_exams', 1);
+    }
+
+    public function test_rapor_tanpa_data_dilewati_saat_terbit(): void
+    {
+        $empty = ['period' => '2026-01', 'class_id' => $this->f['cA']];
+        $this->admin('POST', '/admin/progress-reports/publish', $empty)->assertStatus(422)
+            ->assertJsonPath('errors.period.0', 'Belum ada data pada periode ini, rapor tidak diterbitkan.');
+
+        // Satu siswa tambahan tanpa data pada Oktober: dilewati, yang punya data tetap terbit
+        DB::table('academic.class_students')->where('student_id', $this->f['sB'])->delete();
+        $this->insert('academic.class_students', ['class_id' => $this->f['cA'], 'student_id' => $this->f['sB'], 'created_at' => '2026-10-19 03:00:00']);
+
+        $this->publish()->assertOk()
+            ->assertJsonPath('data.published', 1)
+            ->assertJsonPath('data.empty', 1)
+            ->assertJsonPath('message', '1 rapor diterbitkan. 1 dilewati karena belum ada data.');
+
+        // Catatan umum saja sudah cukup untuk diterbitkan
+        $this->admin('PUT', '/admin/progress-reports/general-note', $empty + ['student_id' => $this->f['sA'], 'general_note' => 'Belum aktif'])->assertOk();
+        $this->admin('POST', '/admin/progress-reports/publish', $empty)->assertOk()->assertJsonPath('data.published', 1);
+    }
+
+    public function test_siswa_yang_sudah_keluar_tetap_punya_rapor_bulan_yang_ia_ikuti(): void
+    {
+        $this->classSession('2026-10-12', 'COMPLETED');   // sesudah keluar, tanpa absensi
+        DB::table('academic.class_students')->where('student_id', $this->f['sA'])->delete();
+
+        $this->rowOf('sA')->assertJson(['held_sessions' => 1, 'hadir' => 1, 'not_recorded' => 0]);
+        $this->detail()->assertOk()->assertJsonPath('data.attendance.held_sessions', 1);
+
+        $this->api('PUT', '/tentor/progress-notes', $this->tokenFor($this->f['tuA']), [
+            'period' => '2026-10', 'class_id' => $this->f['cA'], 'subject_id' => $this->f['subject'],
+            'notes' => [['student_id' => $this->f['sA'], 'note' => 'Aktif sebelum pindah']],
+        ])->assertOk();
+
+        $this->publish()->assertOk()->assertJsonPath('data.published', 1);
+
+        // Bulan tanpa jejak apa pun: tidak muncul
+        $this->assertNull(collect($this->admin('GET', '/admin/progress-reports?period=2026-09')->json('data'))->firstWhere('student_id', $this->f['sA']));
+    }
+
+    public function test_terbit_memberi_tahu_siswa_dan_orang_tua_sekali_sampai_dibaca(): void
+    {
+        $this->publish()->assertOk();
+
+        $parent = $this->noticesOf('puA');
+        $this->assertCount(1, $parent);
+        $this->assertSame('/parent/grades', $parent[0]['link']);
+        $this->assertStringContainsString('Oktober 2026', $parent[0]['message']);
+        $this->assertSame('/student/reports', $this->noticesOf('suA')[0]['link']);
+        $this->assertCount(0, $this->noticesOf('puB'));
+
+        $this->admin('POST', '/admin/progress-reports/'.$this->detail()->json('data.report_id').'/unpublish')->assertOk();
+        $this->publish()->assertOk();
+        $this->assertCount(1, $this->noticesOf('puA'));
+    }
+
+    private function rowOf(string $student): TestResponse
+    {
+        $row = collect($this->admin('GET', '/admin/progress-reports?period=2026-10')->json('data'))
+            ->where('class_id', $this->f['cA'])->firstWhere('student_id', $this->f[$student]);
+        $this->assertNotNull($row, 'baris rapor tidak ditemukan');
+
+        return TestResponse::fromBaseResponse(response()->json($row));
+    }
+
+    private function noticesOf(string $user): array
+    {
+        return User::findOrFail($this->f[$user])->notifications()->get()
+            ->map->data->where('kind', 'report_published')->values()->all();
     }
 
     private function admin(string $method, string $uri, array $data = []): TestResponse

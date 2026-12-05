@@ -1,6 +1,7 @@
 import { Eye, Send, Undo2 } from "lucide-react";
 import { TrendBadge } from "@/components/report/ReportCardView";
 import { REPORT_STATUS, formatScore, formatPercent } from "@/services/academic/progressReportService";
+import { completenessLabels } from "@/utils/report";
 import TablePagination from "@/components/ui/table/TablePagination";
 import TableEmpty from "@/components/ui/table/TableEmpty";
 import TableLoading from "@/components/ui/table/TableLoading";
@@ -39,6 +40,9 @@ export default function StudentReportList({ data, loading, onOpenDetail, onPubli
               <td className="p-4">
                 <p className="font-bold text-gray-900">{row.student_name}</p>
                 <p className="text-xs text-gray-400 mt-0.5">{row.class_name}</p>
+                {completenessLabels(row).map((label) => (
+                  <span key={label} className={`inline-block mt-1 mr-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${row.has_data ? "bg-amber-50 text-amber-700" : "bg-gray-100 text-gray-500"}`}>{label}</span>
+                ))}
               </td>
               <td className="p-4 text-center">
                 <span className={`px-2.5 py-0.5 rounded-md text-xs font-bold ${row.attendance_percentage === null ? "bg-gray-100 text-gray-500" : row.attendance_percentage >= 80 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>

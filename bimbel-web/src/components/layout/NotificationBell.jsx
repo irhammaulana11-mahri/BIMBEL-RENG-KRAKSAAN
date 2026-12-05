@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { internalLink } from "@/utils/links";
-import { Bell, CheckCheck, ChevronRight, UserCheck, UserX, Info, CalendarCheck, CalendarClock, CalendarX, MapPin } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, UserCheck, UserX, Info, CalendarCheck, CalendarClock, CalendarX, MapPin, FileText } from "lucide-react";
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from "@/services/notificationService";
 
 const KIND = {
@@ -13,6 +13,7 @@ const KIND = {
   location_requested: { icon: MapPin, cls: "bg-blue-50 text-blue-600" },
   request_approved: { icon: CalendarCheck, cls: "bg-emerald-50 text-emerald-600" },
   request_rejected: { icon: CalendarX, cls: "bg-rose-50 text-rose-600" },
+  report_published: { icon: FileText, cls: "bg-emerald-50 text-emerald-600" },
 };
 
 // Lonceng notifikasi di header semua role; diperbarui tiap 60 detik
