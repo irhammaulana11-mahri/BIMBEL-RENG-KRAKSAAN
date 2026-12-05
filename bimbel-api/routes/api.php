@@ -294,6 +294,8 @@ Route::prefix('admin')
             Route::patch('/status', [ExamController::class, 'changeStatus']);
             Route::get('/questions', [QuestionController::class, 'index']);
             Route::post('/questions', [QuestionController::class, 'store']);
+            Route::get('/question-sources', [QuestionController::class, 'sources']);
+            Route::post('/questions/import', [QuestionController::class, 'import']);
             Route::put('/questions/reorder', [QuestionController::class, 'reorder']);
             Route::put('/questions/{question}', [QuestionController::class, 'update']);
             Route::delete('/questions/{question}', [QuestionController::class, 'destroy']);

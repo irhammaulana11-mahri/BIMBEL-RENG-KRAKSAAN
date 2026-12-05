@@ -8,7 +8,9 @@ use App\Http\Resources\Exam\QuestionResource;
 use App\Models\Exam\Exam;
 use App\Models\Exam\Question;
 use App\Services\Exam\ExamService;
+use App\Services\Exam\QuestionImportService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class QuestionController extends Controller
 {
@@ -43,6 +45,31 @@ class QuestionController extends Controller
 
         $this->examService->deleteQuestion($question);
         return response()->json(['message' => 'Soal berhasil dihapus.']);
+    }
+
+    public function sources(Request $request, Exam $exam, QuestionImportService $importer)
+    {
+        $filters = $request->validate([
+            'keyword'        => ['nullable', 'string', 'max:100'],
+            'source_exam_id' => ['nullable', 'uuid'],
+            'type'           => ['nullable', Rule::in(Question::TYPES)],
+        ]);
+
+        return response()->json($importer->sources($exam, $filters));
+    }
+
+    public function import(Request $request, Exam $exam, QuestionImportService $importer)
+    {
+        $data = $request->validate([
+            'question_ids'   => ['required', 'array', 'min:1', 'max:200'],
+            'question_ids.*' => ['required', 'uuid', 'distinct'],
+        ], ['question_ids.required' => 'Pilih minimal satu soal.']);
+        $result = $importer->import($exam, $data['question_ids']);
+
+        $message = "{$result['imported']} soal disalin.";
+        if ($result['skipped']) $message .= " {$result['skipped']} dilewati karena sudah ada.";
+
+        return response()->json(['message' => $message, 'data' => $result]);
     }
 
     public function reorder(Request $request, Exam $exam)

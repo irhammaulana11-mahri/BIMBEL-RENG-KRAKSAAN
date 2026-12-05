@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Plus, Trash2, Pencil, ChevronUp, ChevronDown, Lock, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Pencil, ChevronUp, ChevronDown, Lock, CheckCircle2, History } from "lucide-react";
 import {
   getQuestions, createQuestion, updateQuestion, deleteQuestion, reorderQuestions, getApiErrorMessage,
 } from "@/services/exam/examService";
 import { EmptyState } from "@/components/ui/StateViews";
+import Toast from "@/components/ui/Toast";
+import { useToast } from "@/hooks/useToast";
+import QuestionImportModal from "./QuestionImportModal";
 
 const TYPE_LABEL = {
   MULTIPLE_CHOICE: "Pilihan Ganda",
@@ -34,6 +37,8 @@ export default function QuestionManager({ exam, onBack }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const { toast, showSuccess, hideToast } = useToast();
 
   const fetchQuestions = async () => {
     const res = await getQuestions(exam.id);
@@ -123,6 +128,14 @@ export default function QuestionManager({ exam, onBack }) {
 
   return (
     <div className="bg-white p-6 rounded-xl shadow">
+      <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
+      {importOpen && (
+        <QuestionImportModal
+          exam={exam}
+          onClose={() => setImportOpen(false)}
+          onImported={(message) => { setImportOpen(false); showSuccess(message); fetchQuestions(); }}
+        />
+      )}
       <div className="p-6">
         <button onClick={onBack} className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900 mb-4 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Kembali ke Manajemen Ujian
@@ -136,9 +149,14 @@ export default function QuestionManager({ exam, onBack }) {
             </p>
           </div>
           {!isLocked && (
-            <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700">
-              <Plus className="w-4 h-4" /> Tambah Soal
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button onClick={() => setImportOpen(true)} className="flex items-center gap-2 px-4 py-2.5 border border-purple-200 text-purple-700 bg-white rounded-xl text-sm font-medium hover:bg-purple-50 cursor-pointer">
+                <History className="w-4 h-4" /> Ambil Soal Lama
+              </button>
+              <button onClick={openCreate} className="flex items-center gap-2 px-4 py-2.5 bg-purple-600 text-white rounded-xl text-sm font-medium hover:bg-purple-700">
+                <Plus className="w-4 h-4" /> Tambah Soal
+              </button>
+            </div>
           )}
         </div>
 
