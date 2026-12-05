@@ -6,6 +6,7 @@ import {
 import {
   getStudentExamResult, saveStudentAnswer, submitStudentExam, getApiErrorMessage,
 } from "@/services/exam/examService";
+import { reviewNotice } from "@/utils/exam";
 
 const TYPE_LABEL = {
   MULTIPLE_CHOICE: "Pilihan Ganda",
@@ -309,6 +310,7 @@ function ExamAttempt({ data, onFinished }) {
 function ExamResultView({ data }) {
   const navigate = useNavigate();
   const isGraded = data.status === "GRADED";
+  const notice = reviewNotice(data);
 
   const formatAnswer = (item, value) => {
     if (!isAnswered(value)) return null;
@@ -332,7 +334,7 @@ function ExamResultView({ data }) {
         <h1 className="text-3xl font-black text-gray-950 tracking-tight">{data.exam_title}</h1>
         <p className="text-xs text-gray-500 mt-1">Dikumpulkan {data.submitted_at} WIB</p>
 
-        {isGraded ? (
+        {isGraded && (
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="col-span-2 sm:col-span-1 bg-indigo-600 text-white rounded-2xl p-4">
               <p className="text-[10px] font-bold uppercase opacity-80 flex items-center gap-1"><Award size={12}/> Nilai</p>
@@ -342,10 +344,12 @@ function ExamResultView({ data }) {
             <div className="bg-rose-50 rounded-2xl p-4"><p className="text-[10px] font-bold text-rose-700 uppercase">Salah</p><p className="text-2xl font-black text-rose-800">{data.total_wrong}</p></div>
             <div className="bg-gray-50 rounded-2xl p-4"><p className="text-[10px] font-bold text-gray-500 uppercase">Kosong</p><p className="text-2xl font-black text-gray-700">{data.total_unanswered}</p></div>
           </div>
-        ) : (
+        )}
+
+        {notice && (
           <div className="mt-5 bg-amber-50 border border-amber-100 rounded-2xl p-4 flex items-center gap-3">
             <Hourglass className="text-amber-600 shrink-0" />
-            <p className="text-sm font-bold text-amber-800">Jawaban Anda sudah diterima. Nilai dan pembahasan akan tampil setelah tentor menilai jawaban essay.</p>
+            <p className="text-sm font-bold text-amber-800">{notice}</p>
           </div>
         )}
 

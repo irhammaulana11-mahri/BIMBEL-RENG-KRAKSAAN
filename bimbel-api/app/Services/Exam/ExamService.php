@@ -103,7 +103,10 @@ class ExamService {
     public function updateQuestion(Question $question, array $data): Question {
         $this->ensureQuestionsEditable($question->exam);
 
-        $question->update($this->questionAttributes($data));
+        $attributes = $this->questionAttributes($data);
+        if (!$attributes['is_active']) $this->ensureNotLastActiveQuestion($question);
+
+        $question->update($attributes);
 
         return $question->refresh();
     }
@@ -111,6 +114,7 @@ class ExamService {
     public function deleteQuestion(Question $question): void {
         $exam = $question->exam;
         $this->ensureQuestionsEditable($exam);
+        $this->ensureNotLastActiveQuestion($question);
 
         DB::transaction(function () use ($question, $exam) {
             $question->delete();
@@ -144,6 +148,17 @@ class ExamService {
     private function ensureQuestionsEditable(Exam $exam): void {
         if ($this->hasResults($exam)) {
             throw ValidationException::withMessages(['question' => ['Soal tidak dapat diubah karena sudah ada siswa yang mengerjakan ujian ini.']]);
+        }
+    }
+
+    // Ujian terbit tidak boleh kosong: siswa bisa memulainya
+    private function ensureNotLastActiveQuestion(Question $question): void {
+        $isLast = $question->is_active
+            && $question->exam->status === 'PUBLISHED'
+            && !$question->exam->activeQuestions()->whereKeyNot($question->id)->exists();
+
+        if ($isLast) {
+            throw ValidationException::withMessages(['question' => ['Ujian yang sudah terbit harus punya minimal satu soal aktif. Tambahkan soal pengganti atau kembalikan ke draft.']]);
         }
     }
 

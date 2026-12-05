@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../utils/exam.dart';
 import '../../widgets/common.dart';
 import '../../widgets/file_opener.dart';
 import '../../widgets/portal_shell.dart';
@@ -339,20 +340,12 @@ class _GradeScreenState extends State<_GradeScreen> {
   Future<void> _save(List answers) async {
     setState(() => _saving = true);
     try {
-      final grades = [
-        for (final a in answers.where((a) => _gradable(a)))
-          {
-            'answer_id': a['answer_id'],
-            'score': num.tryParse(_scores[a['answer_id']]!.text.replaceAll(',', '.')) ?? 0,
-            'feedback': _feedbacks[a['answer_id']]!.text.trim().isEmpty ? null : _feedbacks[a['answer_id']]!.text.trim(),
-          },
-      ];
-      for (final g in grades) {
-        final max = answers.firstWhere((a) => a['answer_id'] == g['answer_id'])['max_score'] ?? 0;
-        if ((g['score'] as num) > (num.tryParse('$max') ?? 0)) {
-          throw ApiException('Nilai tidak boleh melebihi skor maksimal soal ($max).');
-        }
-      }
+      final essays = answers.where((a) => _gradable(a)).toList();
+      final grades = buildGrades(
+        essays,
+        {for (final a in essays) '${a['answer_id']}': _scores[a['answer_id']]!.text},
+        {for (final a in essays) '${a['answer_id']}': _feedbacks[a['answer_id']]!.text},
+      );
       final res = await api.put('/tentor/exam-results/${widget.resultId}/grade', {
         'grades': grades,
         'feedback': _overall.text.trim().isEmpty ? null : _overall.text.trim(),

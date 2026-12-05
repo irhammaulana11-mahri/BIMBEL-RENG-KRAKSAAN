@@ -18,6 +18,7 @@ import {
 import { openMaterial } from "@/services/academic/materialService";
 import { materialTarget } from "@/utils/material";
 import { getCurrentPosition } from "@/utils/geo";
+import { activityConfirmMessage } from "@/utils/exam";
 import ActivityManagerModal from "./ActivityManagerModal"; // Komponen form terpisah
 import TentorCheckInPanel from "./TentorCheckInPanel";
 import LocationChangeModal from "../shared/LocationChangeModal";
@@ -230,7 +231,7 @@ export default function TentorSessionWorkspacePage() {
     setConfirmConfig({
       isOpen: true,
       title: "Konfirmasi Aktivitas",
-      message: `Anda yakin ingin ${ACTIVITY_ACTIONS[action].verb} aktivitas ini?`,
+      message: activityConfirmMessage(session.activities.find((a) => a.id === activityId), action, ACTIVITY_ACTIONS[action].verb),
       onConfirm: async () => {
         setConfirmConfig({ isOpen: false });
         try {

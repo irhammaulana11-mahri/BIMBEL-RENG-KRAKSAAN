@@ -71,6 +71,18 @@ class ExamResult extends Model
         return $this->belongsTo(User::class, 'graded_by');
     }
 
+    /**
+     * Kunci & pembahasan baru boleh dilihat siswa setelah ujiannya ditutup, supaya tidak bocor ke yang masih
+     * mengerjakan: jadwal buka-tutup sudah lewat dan tidak ada aktivitas sesi yang sedang menjalankan ujian ini.
+     */
+    public function reviewOpen(): bool
+    {
+        $exam = $this->exam;
+        if ($exam->closes_at && now()->lessThan($exam->closes_at)) return false;
+
+        return !$exam->sessionActivities()->where('status', 'IN_PROGRESS')->exists();
+    }
+
     public function isExpired(): bool
     {
         return $this->status === 'IN_PROGRESS' && $this->expires_at && now()->greaterThanOrEqualTo($this->expires_at);

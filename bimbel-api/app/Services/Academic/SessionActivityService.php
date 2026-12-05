@@ -6,6 +6,7 @@ use App\Models\Academic\Material;
 use App\Models\Academic\ScheduleSession;
 use App\Models\Academic\SessionActivity;
 use App\Models\Exam\Exam;
+use App\Services\Exam\ExamAttemptService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +15,8 @@ class SessionActivityService {
 
     // Sesi yang sudah tidak bisa diubah aktivitasnya
     private const LOCKED_SESSION_STATUSES = ['COMPLETED', 'CANCELLED'];
+
+    public function __construct(private ExamAttemptService $examAttempts) {}
 
     /**
      * Tambah aktivitas ke sesi. activityable diturunkan dari activity_type:
@@ -108,11 +111,14 @@ class SessionActivityService {
             throw ValidationException::withMessages(['status' => ['Hanya aktivitas yang sedang berjalan yang dapat diselesaikan.']]);
         }
 
-        $activity->update([
-            'status'       => 'COMPLETED',
-            'completed_at' => now(),
-            'updated_by'   => Auth::id(),
-        ]);
+        DB::transaction(function () use ($activity) {
+            $activity->update([
+                'status'       => 'COMPLETED',
+                'completed_at' => now(),
+                'updated_by'   => Auth::id(),
+            ]);
+            $this->examAttempts->finalizeForActivities([$activity->id]);
+        });
 
         return $activity->refresh();
     }
@@ -124,7 +130,10 @@ class SessionActivityService {
             throw ValidationException::withMessages(['status' => ['Aktivitas yang sudah selesai atau dibatalkan tidak dapat dibatalkan.']]);
         }
 
-        $activity->update(['status' => 'CANCELLED', 'updated_by' => Auth::id()]);
+        DB::transaction(function () use ($activity) {
+            $activity->update(['status' => 'CANCELLED', 'updated_by' => Auth::id()]);
+            $this->examAttempts->finalizeForActivities([$activity->id]);
+        });
 
         return $activity->refresh();
     }

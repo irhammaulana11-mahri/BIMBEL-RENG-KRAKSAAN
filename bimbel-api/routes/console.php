@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\Academic\PendingRequestCloser;
+use App\Services\Exam\ExamAttemptService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -26,3 +27,9 @@ Artisan::command('requests:close-stale', function (PendingRequestCloser $closer)
     $closer->closeStale();
 })->purpose('Tutup pengajuan yang tidak bisa diputuskan lagi');
 Schedule::command('requests:close-stale')->everyFifteenMinutes()->withoutOverlapping();
+
+// Kumpulkan ujian yang waktunya habis tetapi tidak dikirim siswa
+Artisan::command('exams:finalize-expired', function (ExamAttemptService $attempts) {
+    $this->info($attempts->finalizeExpired() . ' ujian dikumpulkan otomatis.');
+})->purpose('Kumpulkan percobaan ujian yang waktunya habis');
+Schedule::command('exams:finalize-expired')->everyMinute()->withoutOverlapping(10);

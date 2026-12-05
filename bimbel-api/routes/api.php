@@ -302,6 +302,7 @@ Route::prefix('admin')
         Route::apiResource('exams', ExamController::class);
         Route::get('exam-results/{result}', [ExamResultController::class, 'show']);
         Route::put('exam-results/{result}/grade', [ExamResultController::class, 'grade']);
+        Route::post('exam-results/{result}/reset', [ExamResultController::class, 'reset']);
 
         // --- PENGAJUAN ORANG TUA / TENTOR ---
         Route::get('/requests/summary', [ParentRequestController::class, 'summary']);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../utils/exam.dart';
 import '../../widgets/common.dart';
 import '../../widgets/location.dart';
 import 'tentor_activity_form.dart';
@@ -106,7 +107,7 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
       () => action == 'delete'
           ? api.delete('$_base/activities/${a['id']}')
           : api.patch('$_base/activities/${a['id']}/cancel'),
-      confirm: action == 'delete' ? 'Hapus aktivitas ini?' : 'Batalkan aktivitas ini?',
+      confirm: action == 'delete' ? 'Hapus aktivitas ini?' : closeExamConfirm(a) ?? 'Batalkan aktivitas ini?',
     );
   }
 
@@ -221,7 +222,10 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
                               icon: const Icon(Icons.check_circle_outline, size: 16),
                               label: const Text('Selesai', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                               onPressed:
-                                  _busy ? null : () => _action(() => api.patch('$_base/activities/${a['id']}/complete')),
+                                  _busy
+                                  ? null
+                                  : () => _action(() => api.patch('$_base/activities/${a['id']}/complete'),
+                                      confirm: closeExamConfirm(a)),
                             )
                           : StatusChip(a['status']),
                   onLongPress: locked || !['READY', 'IN_PROGRESS'].contains(a['status']) ? null : () => _activityMenu(a),

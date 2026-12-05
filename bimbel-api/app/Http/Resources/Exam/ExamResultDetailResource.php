@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Exam;
 
 use App\Models\Exam\Question;
+use App\Support\LocalTime;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -10,14 +11,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Detail hasil ujian beserta jawaban per soal.
  *
  * additional:
- * - for_student (bool): kunci & nilai hanya tampil jika status GRADED
+ * - for_student (bool): kunci & pembahasan hanya tampil jika status GRADED dan ujian sudah ditutup
  */
 class ExamResultDetailResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
         $forStudent = $this->additional['for_student'] ?? false;
-        $showReview = !$forStudent || $this->status === 'GRADED';
+        $reviewLocked = $forStudent && $this->status === 'GRADED' && !$this->resource->reviewOpen();
+        $showReview = !$forStudent || ($this->status === 'GRADED' && !$reviewLocked);
+        $closesAt = $this->exam->closes_at;
 
         $questions = Question::where('exam_id', $this->exam_id)->where('is_active', true)->orderBy('order_no')->get();
         $answers = $this->answers->keyBy('question_id');
@@ -28,6 +31,9 @@ class ExamResultDetailResource extends JsonResource
 
         return array_merge($summary, [
             'show_review' => $showReview,
+            'review_locked' => $reviewLocked,
+            'review_available_at' => $reviewLocked && $closesAt && now()->lessThan($closesAt)
+                ? LocalTime::format($closesAt, 'Y-m-d H:i') : null,
             'answers'     => $questions->map(function ($question) use ($answers, $showReview) {
                 $answer = $answers->get($question->id);
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../utils/exam.dart';
 import '../../widgets/common.dart';
 
 /// Mulai / lanjutkan ujian lalu buka lembar ujian.
@@ -203,7 +204,15 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
     try {
       await api.put('$_base/answers', {'question_id': questionId, 'answer': _answers[questionId]});
     } catch (e) {
-      if (mounted) showSnack(context, 'Gagal menyimpan jawaban: $e', error: true);
+      if (mounted && examClosed(e) && !_submitting) {
+        // Ditutup tentor atau waktu habis: pindah ke hasil, sekali saja
+        _submitting = true;
+        _ticker?.cancel();
+        showSnack(context, '$e', error: true);
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => StudentExamResultScreen(widget.resultId)));
+      } else if (mounted && !examClosed(e)) {
+        showSnack(context, 'Gagal menyimpan jawaban: $e', error: true);
+      }
     } finally {
       if (mounted) setState(() => _saving.remove(questionId));
     }
@@ -455,7 +464,7 @@ class ExamResultView extends StatelessWidget {
       ),
       ...header,
       if (!showReview)
-        const EmptyState('Pembahasan tampil setelah tentor selesai menilai.', icon: Icons.hourglass_empty)
+        EmptyState(reviewNotice(r), icon: Icons.hourglass_empty)
       else ...[
         const SectionTitle('Pembahasan'),
         for (final a in answers)

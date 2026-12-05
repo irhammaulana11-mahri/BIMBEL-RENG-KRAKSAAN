@@ -1,0 +1,20 @@
+import { formatDateId } from "./format";
+
+/** Penjelasan untuk siswa mengapa kunci & pembahasan belum tampil; kosong bila sudah terbuka. */
+export function reviewNotice({ status, review_locked: locked, review_available_at: availableAt }) {
+  if (status !== "GRADED") {
+    return "Jawaban Anda sudah diterima. Nilai dan pembahasan akan tampil setelah tentor menilai jawaban essay.";
+  }
+  if (!locked) return "";
+  if (!availableAt) return "Kunci dan pembahasan tampil setelah ujian ditutup.";
+
+  const [date, time] = availableAt.split(" ");
+  return `Kunci dan pembahasan tampil setelah ujian ditutup (${formatDateId(date)}, ${time.replace(":", ".")} WIB).`;
+}
+
+/** Konfirmasi aksi aktivitas sesi. Menutup aktivitas ujian ikut mengumpulkan jawaban siswa. */
+export function activityConfirmMessage(activity, action, verb) {
+  const message = `Anda yakin ingin ${verb} aktivitas ini?`;
+  const closesExam = activity?.type === "EXAM" && (action === "complete" || action === "cancel");
+  return closesExam ? `${message} Jawaban siswa yang masih mengerjakan ujian akan langsung dikumpulkan.` : message;
+}

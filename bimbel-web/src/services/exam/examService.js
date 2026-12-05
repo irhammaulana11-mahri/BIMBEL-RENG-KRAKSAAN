@@ -27,6 +27,7 @@ export const reorderQuestions = (examId, questionIds) => api.put(`/admin/exams/$
 export const getExamResults = (examId, params = {}) => api.get(`/admin/exams/${examId}/results`, { params });
 export const getExamResultDetail = (resultId) => api.get(`/admin/exam-results/${resultId}`);
 export const gradeExamResult = (resultId, data) => api.put(`/admin/exam-results/${resultId}/grade`, data);
+export const resetExamResult = (resultId, reason) => api.post(`/admin/exam-results/${resultId}/reset`, { reason });
 
 /* ===================== TENTOR: HASIL & PENILAIAN ===================== */
 

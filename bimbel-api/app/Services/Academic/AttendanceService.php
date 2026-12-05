@@ -8,6 +8,7 @@ use App\Models\Academic\TentorAttendance;
 use App\Http\Resources\Academic\TentorAttendanceResource;
 use App\Support\LocalTime;
 use App\Notifications\PortalNotification;
+use App\Services\Exam\ExamAttemptService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -312,8 +313,10 @@ class AttendanceService {
 
         DB::transaction(function () use ($session, $reason) {
             $session->update(['status' => 'COMPLETED']);
-            SessionActivity::where('schedule_session_id', $session->id)->where('status', 'IN_PROGRESS')
+            $running = SessionActivity::where('schedule_session_id', $session->id)->where('status', 'IN_PROGRESS')->pluck('id');
+            SessionActivity::whereIn('id', $running)
                 ->update(['status' => 'COMPLETED', 'completed_at' => now(), 'updated_by' => Auth::id()]);
+            app(ExamAttemptService::class)->finalizeForActivities($running);
             $log = $session->tentorAttendance;
             $note = 'Diselesaikan Admin ' . (Auth::user()?->name) . ": {$reason}";
             $log->update(['note' => mb_substr($log->note ? "{$log->note} | {$note}" : $note, 0, 255)]);

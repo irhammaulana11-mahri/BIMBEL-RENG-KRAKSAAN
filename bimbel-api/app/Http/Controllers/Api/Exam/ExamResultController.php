@@ -63,4 +63,20 @@ class ExamResultController extends Controller
             'data'    => (new ExamResultDetailResource($result))->resolve(),
         ]);
     }
+
+    public function reset(Request $request, ExamResult $result)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:500']], [
+            'reason.required' => 'Alasan mengulang percobaan wajib diisi.',
+            'reason.max'      => 'Alasan maksimal 500 karakter.',
+        ]);
+        $canRetake = $this->attemptService->reset($result, trim($data['reason']), $request->ip());
+
+        return response()->json([
+            'message' => $canRetake
+                ? 'Percobaan diulang. Siswa dapat mengerjakan lagi.'
+                : 'Percobaan dihapus, tetapi ujiannya sudah ditutup. Buka kembali jadwal ujian atau buat aktivitas ujian baru agar siswa bisa mengerjakan.',
+            'data'    => ['can_retake' => $canRetake],
+        ]);
+    }
 }

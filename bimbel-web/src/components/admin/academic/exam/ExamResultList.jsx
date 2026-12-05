@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Award, CheckCircle, Clock, Search } from "lucide-react";
+import { ArrowLeft, Award, CheckCircle, Clock, RotateCcw, Search } from "lucide-react";
 import ExamResultDetailModal from "@/components/exam/ExamResultDetailModal";
+import ResetAttemptModal from "./ResetAttemptModal";
 import { useToast } from "@/hooks/useToast";
 import Toast from "@/components/ui/Toast";
 import { getExamResults, getExamResultDetail, gradeExamResult, getApiErrorMessage } from "@/services/exam/examService";
@@ -19,6 +20,7 @@ export default function ExamResultList({ exam, onBack }) {
   const [status, setStatus] = useState("");
   const [keyword, setKeyword] = useState("");
   const [selectedId, setSelectedId] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
   const { toast, showSuccess, hideToast } = useToast();
 
   const fetchResults = async () => {
@@ -119,6 +121,9 @@ export default function ExamResultList({ exam, onBack }) {
                     <button onClick={() => setSelectedId(r.id)} className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold ${r.status === "SUBMITTED" ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
                       <CheckCircle className="w-3.5 h-3.5" /> {r.status === "SUBMITTED" ? "Nilai Essay" : "Lihat Jawaban"}
                     </button>
+                    <button onClick={() => setResetTarget(r)} title="Hapus hasil ini agar siswa bisa mengerjakan dari awal" className="ml-2 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">
+                      <RotateCcw className="w-3.5 h-3.5" /> Ulangi
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -128,6 +133,12 @@ export default function ExamResultList({ exam, onBack }) {
         </div>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
       </div>
+
+      <ResetAttemptModal
+        result={resetTarget}
+        onClose={() => setResetTarget(null)}
+        onDone={(message) => { setResetTarget(null); showSuccess(message); fetchResults(); }}
+      />
 
       <ExamResultDetailModal
         open={!!selectedId}

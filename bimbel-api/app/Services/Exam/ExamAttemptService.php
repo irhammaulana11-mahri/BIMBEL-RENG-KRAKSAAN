@@ -46,7 +46,7 @@ class ExamAttemptService {
      * Ujian yang bisa dikerjakan sekarang + riwayat hasil siswa.
      */
     public function listForStudent(Student $student): array {
-        $this->finalizeExpiredFor($student);
+        $this->finalizeExpired($student);
 
         $classIds = $this->studentClassIds($student);
         $results = ExamResult::with('exam.subject')
@@ -162,6 +162,9 @@ class ExamAttemptService {
         if (!$sessionActivityId && !(now()->greaterThanOrEqualTo($exam->opens_at) && now()->lessThan($exam->closes_at))) {
             throw ValidationException::withMessages(['exam' => ['Ujian tidak sedang dibuka.']]);
         }
+        if (!$exam->activeQuestions()->exists()) {
+            throw ValidationException::withMessages(['exam' => ['Ujian ini belum memiliki soal. Hubungi tentor atau Admin.']]);
+        }
 
         $startedAt = now();
         $expiresAt = $startedAt->copy()->addMinutes($exam->duration);
@@ -265,12 +268,51 @@ class ExamAttemptService {
         });
     }
 
-    public function finalizeExpiredFor(Student $student): void {
-        ExamResult::where('student_id', $student->id)
-            ->where('status', 'IN_PROGRESS')
+    /**
+     * Kumpulkan percobaan yang waktunya sudah habis. Dipanggil penjadwal (exams:finalize-expired) agar hasil
+     * siswa yang tidak kembali tetap muncul, dan saat siswa membuka daftar ujiannya.
+     */
+    public function finalizeExpired(?Student $student = null): int {
+        $expired = ExamResult::where('status', 'IN_PROGRESS')
             ->where('expires_at', '<=', now()->subSeconds(self::GRACE_SECONDS))
+            ->when($student, fn($q) => $q->where('student_id', $student->id))
+            ->get();
+        $expired->each(fn($result) => $this->finalize($result));
+
+        return $expired->count();
+    }
+
+    // Aktivitas ujian ditutup: semua siswa yang masih mengerjakan otomatis dikumpulkan
+    public function finalizeForActivities(iterable $activityIds): void {
+        ExamResult::where('status', 'IN_PROGRESS')
+            ->whereIn('session_activity_id', collect($activityIds)->all())
             ->get()
             ->each(fn($result) => $this->finalize($result));
+    }
+
+    /**
+     * Ulang percobaan (Admin): hasil dan jawaban lama dihapus agar siswa bisa mulai dari awal.
+     * Jejaknya (siapa, nilai lama, alasan) dicatat di log aktivitas.
+     * Mengembalikan true bila ujiannya masih dibuka sehingga siswa bisa langsung mengerjakan lagi.
+     */
+    public function reset(ExamResult $result, string $reason, ?string $ipAddress): bool {
+        $result->load(['exam', 'student', 'sessionActivity']);
+        $exam = $result->exam;
+        $canRetake = $result->session_activity_id
+            ? $result->sessionActivity?->status === 'IN_PROGRESS'
+            : ($exam->isScheduled() && now()->lessThan($exam->closes_at));
+
+        DB::transaction(function () use ($result, $reason, $ipAddress) {
+            DB::table('logs.activity_logs')->insert([
+                'user_id'    => Auth::id(),
+                'activity'   => "Mengulang percobaan ujian \"{$result->exam->title}\" siswa {$result->student->full_name}"
+                    . " (status {$result->status}, nilai " . ($result->score ?? '-') . "). Alasan: {$reason}",
+                'ip_address' => $ipAddress,
+            ]);
+            $result->delete();
+        });
+
+        return $canRetake;
     }
 
     /*
