@@ -17,6 +17,8 @@ import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import PageHeader from "../../../components/ui/PageHeader";
 import Button from "../../../components/ui/Button";
+import { getApiErrorMessage } from "@/utils/apiError";
+import { toScheduleRow } from "@/utils/schedule";
 
 export default function SchedulePage() {
   const [dataSource, setDataSource] = useState("session"); 
@@ -58,27 +60,7 @@ export default function SchedulePage() {
         lastPage: metaResponse?.last_page || 1,
       }));
       
-      const rawData = res.data?.data || [];
-      // NORMALISASI DATA (Agar bisa dibaca oleh SessionTable/Timeline)
-      const normalizedData = rawData.map((item) => ({
-        ...item,
-        class_name: item.class_name || item.classroom?.class_name || item.classroom?.name || "-",
-        class_type: (item.class_type || item.classroom?.class_type)?.toUpperCase() || "REGULER",
-        subject_name: item.subject_name || item.subject?.subject_name || item.subject?.name || "-",
-        tentor_name: item.tentor_name || item.tentor?.user?.name || item.tentor?.tentor_name || item.tentor?.name || "Belum Diplot",
-        // Label lokasi mengikuti jenis kelas: Online / Rumah <siswa> / Gedung bimbel (+ ruang)
-        room_name: item.location_label
-          || ({ ONLINE: "Online", PRIVATE: "Rumah siswa" }[(item.class_type || item.classroom?.class_type || "").toUpperCase()])
-          || [item.location?.location_name || item.location_name, item.room_name].filter(v => v && v !== "-").join(" • ")
-          || "Lokasi belum diatur",
-        start_time: item.start_time?.substring(0, 5),
-        end_time: item.end_time?.substring(0, 5),
-        session_date: item.session_date || item.day_of_week, // Fallback day_of_week untuk Master
-        status: item.status || (item.is_active ? "ACTIVE" : "INACTIVE"),
-        reason: item.reason || item.note || null,
-        note: item.note || null,
-
-      }));
+      const normalizedData = (res.data?.data || []).map(toScheduleRow);
 
       setData(normalizedData);
       
@@ -93,7 +75,7 @@ export default function SchedulePage() {
         return normalizedData.find(item => item.id === prev.id) || prev;
       });
     } catch (error) {
-      showError("Fetch Error:", error);
+      showError(getApiErrorMessage(error, "Gagal memuat jadwal."));
     } finally {
       setLoading(false);
     }
@@ -102,6 +84,12 @@ export default function SchedulePage() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Modal & drawer menutup dirinya setelah berhasil, jadi pesannya ditampilkan di halaman
+  const handleDone = (message) => {
+    if (message) showSuccess(message);
+    fetchData();
+  };
 
   // 🟢 Fungsi Penyalur (Router) saat baris/item di-klik
   const handleSelectRow = (item) => {
@@ -119,13 +107,13 @@ export default function SchedulePage() {
       showSuccess(`Status Master berhasil diubah menjadi ${!currentStatus ? "Aktif" : "Nonaktif"}.`);
       fetchData(); // Refresh tabel seketika
     } catch (error) {
-      showError("Gagal mengubah status", error);
+      showError(getApiErrorMessage(error, "Gagal mengubah status."));
     }
   };
 
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
-        <Toast {...toast} onClose={hideToast} />
+      <Toast {...toast} onClose={hideToast} />
       {/* HEADER & TOGGLE DATA SOURCE */}
       <PageHeader
         title="Manajemen Jadwal"
@@ -250,7 +238,7 @@ export default function SchedulePage() {
       <ScheduleWizardModal 
         open={isWizardOpen} 
         onClose={() => setIsWizardOpen(false)} 
-        onSuccess={fetchData} 
+        onSuccess={handleDone}
       />
 
       {/* Drawer Mode SESSION */}
@@ -258,7 +246,7 @@ export default function SchedulePage() {
         open={!!selectedSession} 
         session={selectedSession} 
         onClose={() => setSelectedSession(null)} 
-        onActionComplete={fetchData} 
+        onActionComplete={handleDone}
       />
 
       {/* Drawer Mode MASTER */}
@@ -274,8 +262,8 @@ export default function SchedulePage() {
       <EditPatternModal 
         open={isEditPatternOpen} 
         schedule={selectedMaster} 
-        onClose={() => setIsEditPatternOpen(false)} 
-        onSuccess={fetchData} 
+        onClose={() => setIsEditPatternOpen(false)}
+        onSuccess={handleDone}
       />
     </div>
   );

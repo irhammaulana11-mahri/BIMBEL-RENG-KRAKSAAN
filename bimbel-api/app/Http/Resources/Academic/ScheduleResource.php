@@ -39,6 +39,8 @@ class ScheduleResource extends JsonResource {
                 'location_name' =>$this->location->location_name,
             ] : null,
 
+            'tentor_id'         =>$this->tentor_id,
+            'location_id'       =>$this->learning_location_id,
             'room_name'         =>$this->room_name,
             'meeting_url'       =>$this->meeting_url,
             'day_of_week'       =>$this->day_of_week,

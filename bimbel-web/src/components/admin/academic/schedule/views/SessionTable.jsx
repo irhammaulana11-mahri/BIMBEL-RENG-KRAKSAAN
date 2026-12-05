@@ -86,7 +86,7 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
                   <td className="p-4">
                     <div className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
                       {item.class_type === "ONLINE" ? <Video size={14} className="text-purple-500"/> : <MapPin size={14} className="text-rose-500"/>}
-                      <span className="truncate max-w-[150px]">{item.room_name}</span>
+                      <span className="truncate max-w-[150px]">{item.place_label}</span>
                     </div>
                   </td>
                   

@@ -3,7 +3,7 @@ import { X, CalendarDays, ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { getUnscheduledClasses } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi
-import { useToast } from "@/hooks/useToast";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 import StepClass from "./steps/StepClass";
 import StepPattern from "./steps/StepPattern";
@@ -14,7 +14,6 @@ import StepSummary from "./steps/StepSummary";
 export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const { showSuccess, showError } = useToast();
   
   const [locationList, setLocationList] = useState([]);
   const [classList, setClassList] = useState([]);
@@ -71,9 +70,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
         setStep(3);
       } catch (error) {
         // Tangkap pesan error bentrok dari response backend
-        const errorMessage = error.response?.data?.message || "Terjadi kesalahan saat memvalidasi jadwal.";
-        setConflictError(errorMessage);
-        showError(errorMessage);
+        setConflictError(getApiErrorMessage(error, "Gagal memeriksa jadwal."));
       } finally {
         setLoading(false);
       }
@@ -100,12 +97,10 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
         sessions: formData.generated_sessions,
       });
       
-      showSuccess("Jadwal KBM beserta sesi berhasil di-generate!");
-      if (onSuccess) onSuccess();
+      onSuccess?.("Jadwal dan sesi pertemuan berhasil dibuat.");
       onClose();
     } catch (error) {
-      showError(error.response?.data?.message || "Gagal men-generate jadwal.");
-      console.error(error);
+      setConflictError(getApiErrorMessage(error, "Gagal membuat jadwal."));
     } finally {
       setLoading(false);
     }
@@ -150,6 +145,8 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
 
         {/* WIZARD CONTENT */}
         <div className="flex-1 overflow-y-auto pb-4 px-1">
+          {/* Langkah 2 menampilkan galatnya sendiri */}
+          {conflictError && step !== 2 && <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700" role="alert">{conflictError}</p>}
           {step === 1 && <StepClass formData={formData} setFormData={setFormData} classList={classList} />}
           {step === 2 && (
             <StepPattern 

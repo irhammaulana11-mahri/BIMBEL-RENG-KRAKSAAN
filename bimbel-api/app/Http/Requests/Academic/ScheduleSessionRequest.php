@@ -22,9 +22,7 @@ class ScheduleSessionRequest extends FormRequest {
             'updateSessionDetails' => [
                 'meeting_url' => ['nullable', 'url'],
                 'room_name'   => ['nullable', 'string', 'max:100'],
-                'reason'      => ['required', 'string', 'max:30'],
                 'note'        => ['nullable', 'string'],
-                
             ],
 
             'validateReschedule' => [

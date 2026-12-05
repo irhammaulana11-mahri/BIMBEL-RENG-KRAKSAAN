@@ -14,6 +14,8 @@ class ScheduleSessionResource extends JsonResource {
             'id'            => $this->id,
             'schedule_id'   => $this->schedule_id,
             'meeting_no'    => $this->meeting_no,
+            'tentor_id'     => $this->tentor_id,
+            'location_id'   => $this->location_id,
             'session_date'  => $this->session_date,
             'day_of_week'   => $this->day_of_week,
             'start_time'    => substr($this->start_time, 0, 5),

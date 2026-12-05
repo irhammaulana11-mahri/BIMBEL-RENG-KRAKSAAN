@@ -25,7 +25,7 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
   const [overview, setOverview] = useState(null);
 
-  const { toast, showSuccess, showError, hideToast } = useToast();
+  const { toast, showError, hideToast } = useToast();
 
   // Absensi, absen tentor, aktivitas & riwayat diambil dari database setiap drawer dibuka
   const loadOverview = () => {
@@ -75,9 +75,7 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
     try {
         setIsSubmitting(true);
         await cancelSession(session.id, { reason: cancelReason });
-        showSuccess("Sesi berhasil dibatalkan.");
-        
-        if (onActionComplete) onActionComplete();
+        onActionComplete?.("Sesi berhasil dibatalkan.");
         setIsCancelConfirmOpen(false);
         onClose();
     } catch (error) {
@@ -150,7 +148,7 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
               <div className="truncate pr-2">
                 <p className="text-[10px] font-bold text-gray-400 uppercase">Lokasi / Ruang</p>
                 <p className="text-sm font-bold text-gray-900 truncate">
-                  {overview?.location || session.room_name || session.location_name || "-"}
+                  {overview?.location ? [overview.location, session.class_type === "REGULER" && session.room_name].filter(Boolean).join(" • ") : session.place_label}
                 </p>
                 {session.meeting_url && (
                     <a href={session.meeting_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-blue-600 hover:underline break-all mt-0.5 block">
@@ -337,10 +335,7 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
         open={isEditDetailOpen} 
         session={session} 
         onClose={() => setIsEditDetailOpen(false)} 
-        onSuccess={() => {
-            setIsEditDetailOpen(false);
-            if (onActionComplete) onActionComplete(); // Refresh data
-        }}
+        onSuccess={(message) => onActionComplete?.(message)}
       />
  <StudentAttendanceModal
         open={isAttendanceOpen}
@@ -352,10 +347,7 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
         open={isRescheduleOpen} 
         session={session} 
         onClose={() => setIsRescheduleOpen(false)} 
-        onSuccess={() => {
-            setIsRescheduleOpen(false);
-            if (onActionComplete) onActionComplete();
-        }}
+        onSuccess={(message) => onActionComplete?.(message)}
       />
     </>
   );

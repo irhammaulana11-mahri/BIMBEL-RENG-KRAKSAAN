@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { X, FileText, Check } from "lucide-react";
 import { updateSessionDetails } from "@/services/academic/scheduleService";
-import { useToast } from "@/hooks/useToast";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 export default function EditSessionDetailModal({ open, session, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
-  const { showSuccess, showError } = useToast();
+  const [error, setError] = useState("");
   
   const [formData, setFormData] = useState({
     meeting_url: "",
@@ -15,6 +15,7 @@ export default function EditSessionDetailModal({ open, session, onClose, onSucce
 
   useEffect(() => {
     if (open && session) {
+      setError("");
       setFormData({
         meeting_url: session.meeting_url || "",
         room_name: session.room_name || "",
@@ -28,11 +29,10 @@ export default function EditSessionDetailModal({ open, session, onClose, onSucce
     try {
       setLoading(true);
       await updateSessionDetails(session.id, formData);
-      showSuccess("Detail sesi berhasil diperbarui.");
-      if (onSuccess) onSuccess();
+      onSuccess?.("Detail sesi berhasil diperbarui.");
       onClose();
-    } catch (error) {
-      showError(error.response?.data?.message || "Gagal memperbarui detail sesi.");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Gagal memperbarui detail sesi."));
     } finally {
       setLoading(false);
     }
@@ -62,6 +62,7 @@ export default function EditSessionDetailModal({ open, session, onClose, onSucce
 
         {/* FORM */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {error && <p className="text-sm font-semibold text-rose-600" role="alert">{error}</p>}
           {session.class_type === "ONLINE" && (
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Meeting URL</label>
@@ -76,13 +77,13 @@ export default function EditSessionDetailModal({ open, session, onClose, onSucce
           )}
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Lokasi / Ruangan</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Ruangan</label>
             <input 
               type="text" 
               value={formData.room_name}
               onChange={(e) => setFormData({...formData, room_name: e.target.value})}
               className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-              placeholder="Cth: Gedung A / Ruang 101"
+              placeholder="Cth: Ruang 101"
             />
           </div>
 

@@ -165,7 +165,7 @@ export default function SessionWeek({ data = [], onSelectSession, pagination, on
                         ) : (
                           <MapPin size={11} className="shrink-0 text-rose-400" />
                         )}
-                        <span className="truncate">{session.room_name}</span>
+                        <span className="truncate">{session.place_label}</span>
                       </div>
                     </div>
                   </div>

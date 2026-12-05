@@ -19,14 +19,13 @@ class Schedule extends Model {
         'class_id',
         'subject_id',
         'tentor_id',
-        'location_id',
+        'learning_location_id',
         'room_name',
         'meeting_url',
         'day_of_week',
         'start_time',
         'end_time',
         'is_active',
-        'status'
     ];
     protected $casts = ['is_active'=>'boolean','day_of_week'=>'integer',];
 

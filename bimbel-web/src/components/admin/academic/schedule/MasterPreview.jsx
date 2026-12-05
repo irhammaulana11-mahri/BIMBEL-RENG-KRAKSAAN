@@ -85,7 +85,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
               <MapPin size={18} className="text-amber-500 mt-0.5" />
               <div>
                 <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Fasilitas / Lokasi</p>
-                <p className="text-sm font-bold text-gray-800">{master.room_name || (master.class_type === "ONLINE" ? "Online Meeting" : "-")}</p>
+                <p className="text-sm font-bold text-gray-800">{master.place_label}</p>
                 {master.meeting_url && (
                   <a href={master.meeting_url} target="_blank" rel="noreferrer" className="text-xs font-bold text-blue-600 hover:underline break-all mt-1 block">
                     {master.meeting_url}

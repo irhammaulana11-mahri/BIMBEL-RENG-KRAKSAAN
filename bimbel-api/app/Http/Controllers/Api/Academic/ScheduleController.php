@@ -177,7 +177,7 @@ class ScheduleController extends Controller {
 
     public function updateSessionDetails(ScheduleSessionRequest $request, ScheduleSession $session) {
         $result = $this->scheduleService->updateSessionDetails($session, $request->validated());
-        return response()->json($result, $result['success'] ? 200 : 500);
+        return response()->json($result, $result['success'] ? 200 : ($result['code'] ?? 500));
     }
 
     public function validateReschedule(ScheduleSessionRequest $request) {
@@ -187,12 +187,12 @@ class ScheduleController extends Controller {
 
     public function rescheduleSession(ScheduleSessionRequest $request, ScheduleSession $session) {
         $result = $this->scheduleService->rescheduleSession($session, $request->validated());
-        return response()->json($result, $result['success'] ? 200 : 500);
+        return response()->json($result, $result['success'] ? 200 : ($result['code'] ?? 500));
     }
 
     public function updatePattern(ScheduleRequest $request, Schedule $schedule) {
         $result = $this->scheduleService->updateSchedulePattern($schedule, $request->validated());
-        return response()->json($result, $result['success'] ? 200 : 500);
+        return response()->json($result, $result['success'] ? 200 : ($result['code'] ?? 500));
     }
 
     public function toggleStatus(ScheduleRequest $request, Schedule $schedule) {

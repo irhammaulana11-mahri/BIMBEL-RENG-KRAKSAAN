@@ -27,6 +27,8 @@ class ScheduleService {
     public const STATUS_OCCUPIED = 'OCCUPIED';
     public const STATUS_CONFLICT = 'CONFLICT';
 
+    public const NOT_STARTED = ['SCHEDULED', 'RESCHEDULED', 'PREPARING'];
+
     /**
      * Eager loading relations default.
      */
@@ -298,30 +300,27 @@ class ScheduleService {
      * Memperbarui Master Pola Jadwal dan menerapkan efeknya ke Sesi
      */
     public function updateSchedulePattern(Schedule $schedule, array $data): array {
+        // Isian yang tidak dikirim tetap seperti semula (lokasi kosong tidak menghapus lokasi sesi)
+        $locationId = $data['location_id'] ?? null;
+        $text = array_intersect_key($data, array_flip(['room_name', 'meeting_url']));
+
+        // 1. Validasi bentrok untuk pola master
+        $validation = $this->validateSchedule([
+            'day_of_week'         => $data['day_of_week'],
+            'start_time'          => $data['start_time'],
+            'end_time'            => $data['end_time'],
+            'tentor_id'           => $data['tentor_id'],
+            'class_id'            => $schedule->class_id,
+            'location_id'         => $locationId ?? $schedule->learning_location_id,
+            'room_name'           => array_key_exists('room_name', $text) ? $text['room_name'] : $schedule->room_name,
+            'exclude_schedule_id' => $schedule->id,
+        ]);
+        if (!$validation['available']) {
+            return $this->rejected($this->describeConflict($validation['conflicts'][0]));
+        }
+
         try {
             DB::beginTransaction();
-
-            // 1. Validasi Bentrok untuk Pola Master
-            $validation = $this->validateSchedule(array_merge($data, ['exclude_schedule_id' => $schedule->id]));
-            if (!$validation['available']) {
-                // 🟢 Ambil pesan spesifik dari konflik pertama jika ada
-                $conflictMessage = 'Pola jadwal baru bentrok dengan jadwal lain.';
-                if (!empty($validation['conflicts'])) {
-                    $firstConflict = $validation['conflicts'][0];
-                    $conflictingSchedule = $firstConflict['schedule'];
-                    
-                    $dayNames = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-                    $conflictDay = $dayNames[$conflictingSchedule['day_of_week']] ?? 'Hari Terkait';
-                    $classNm = $conflictingSchedule['class_name'] ?? 'Kelas Lain';
-                    $subName = $conflictingSchedule['subject_name'] ?? 'Mapel Lain';
-                    $timeA = $conflictingSchedule['start_time'];
-                    $timeB = $conflictingSchedule['end_time'];
-
-                    $conflictMessage = "⚠️ BENTROK JADWAL: Tentor sudah mengajar {$subName} di {$classNm} pada hari {$conflictDay} jam {$timeA} - {$timeB}. ({$firstConflict['message']})";
-                }
-
-                throw new \Exception($conflictMessage);
-            }
 
             // 2. Simpan hari lama untuk keperluan offset perpindahan tanggal session
             $oldDayOfWeek = $schedule->day_of_week;
@@ -333,10 +332,8 @@ class ScheduleService {
                 'start_time'           => $data['start_time'],
                 'end_time'             => $data['end_time'],
                 'tentor_id'            => $data['tentor_id'],
-                'learning_location_id' => $data['location_id'] ?? null,
-                'room_name'            => $data['room_name'] ?? null,
-                'meeting_url'          => $data['meeting_url'] ?? null,
-            ]);
+                'learning_location_id' => $locationId ?? $schedule->learning_location_id,
+            ] + $text);
 
             // 4. Terapkan Perubahan ke Schedule Session (Berdasarkan apply_method)
             if ($data['apply_method'] !== 'none') {
@@ -368,10 +365,7 @@ class ScheduleService {
                         'start_time'   => $data['start_time'],
                         'end_time'     => $data['end_time'],
                         'tentor_id'    => $data['tentor_id'],
-                        'location_id'  => $data['location_id'] ?? null,
-                        'room_name'    => $data['room_name'] ?? null,
-                        'meeting_url'  => $data['meeting_url'] ?? null,
-                    ]);
+                    ] + ($locationId ? ['location_id' => $locationId] : []) + $text);
                 }
             }
 
@@ -670,7 +664,7 @@ class ScheduleService {
                 continue;
             }
 
-            if ($locationId && $schedule->location_id !== $locationId) {
+            if ($locationId && $schedule->learning_location_id !== $locationId) {
                 continue;
             }
 
@@ -754,7 +748,7 @@ class ScheduleService {
 
     protected function checkRoomConflict(array &$conflicts, Schedule $schedule, ?string $locationId, ?string $roomName): void {
         if (!empty($locationId) && !empty($roomName)) {
-            if ($schedule->location_id === $locationId && $schedule->room_name === $roomName) {
+            if ($schedule->learning_location_id === $locationId && $schedule->room_name === $roomName) {
                 $conflicts[] = $this->buildConflict('room', 'Ruangan sudah digunakan pada waktu tersebut.', $schedule);
             }
         }
@@ -792,7 +786,7 @@ class ScheduleService {
             'subject_name'  => optional($schedule->subject)->name ?? optional($schedule->subject)->subject_name,
             'tentor_id'     => $schedule->tentor_id,
             'tentor_name'   => optional(optional($schedule->tentor)->user)->full_name ?? optional(optional($schedule->tentor)->user)->name,
-            'location_id'   => $schedule->location_id,
+            'location_id'   => $schedule->learning_location_id,
             'location_name' => optional($schedule->location)->location_name,
             'room_name'     => $schedule->room_name,
             'meeting_url'   => $schedule->meeting_url,
@@ -815,6 +809,22 @@ class ScheduleService {
             'start_time'  => $data['start_time'],
             'end_time'    => $data['end_time'],
         ];
+    }
+
+    private function notStarted(ScheduleSession $session): bool {
+        return in_array($session->status, self::NOT_STARTED, true);
+    }
+
+    /** Penolakan karena aturan (422), pesannya aman ditampilkan. */
+    private function rejected(string $message): array {
+        return $this->buildErrorResponse($message) + ['code' => 422];
+    }
+
+    private function describeConflict(array $conflict): string {
+        $other = $conflict['schedule'];
+        $day = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][$other['day_of_week']] ?? '';
+
+        return "BENTROK JADWAL: {$conflict['message']} ({$other['subject_name']} di {$other['class_name']}, {$day} {$other['start_time']}-{$other['end_time']}).";
     }
 
     protected function overlap(string $startA, string $endA, string $startB, string $endB): bool {
@@ -931,8 +941,8 @@ class ScheduleService {
      */
     public function cancelSession(ScheduleSession $session, array $data): array {
         // Sesi yang sudah berjalan/selesai tidak boleh dibatalkan (absensi & honor sudah tercatat)
-        if (!in_array($session->status, ['SCHEDULED', 'RESCHEDULED', 'PREPARING'], true)) {
-            return ['success' => false, 'code' => 422, 'message' => 'Hanya sesi yang belum dimulai yang dapat dibatalkan.'];
+        if (!$this->notStarted($session)) {
+            return $this->rejected('Hanya sesi yang belum dimulai yang dapat dibatalkan.');
         }
         try {
             DB::beginTransaction();
@@ -952,12 +962,13 @@ class ScheduleService {
      * Memperbarui detail operasional (tanpa mengubah waktu/bentrok)
      */
     public function updateSessionDetails(ScheduleSession $session, array $data): array {
+        if (!$this->notStarted($session)) {
+            return $this->rejected('Hanya sesi yang belum dimulai yang dapat diubah.');
+        }
+
         try {
-            $session->update([
-                'meeting_url' => $data['meeting_url'] ?? $session->meeting_url,
-                'room_name'   => $data['room_name'] ?? $session->room_name,
-                'note'        => $data['note'] ?? $session->note,
-            ]);
+            // Isian yang dikirim kosong memang dikosongkan
+            $session->update(array_intersect_key($data, array_flip(['meeting_url', 'room_name', 'note'])));
 
             return $this->buildSuccessResponse('Detail sesi berhasil diperbarui.');
         } catch (Throwable $e) {
@@ -986,14 +997,19 @@ class ScheduleService {
      * Mengeksekusi perubahan jadwal (Reschedule)
      */
     public function rescheduleSession(ScheduleSession $session, array $data): array {
+        // Sesi berjalan/selesai menjadi dasar absensi, tagihan, dan honor
+        if (!$this->notStarted($session)) {
+            return $this->rejected('Hanya sesi yang belum dimulai yang dapat dipindah.');
+        }
+
+        // Validasi keamanan ekstra sebelum commit
+        $validation = $this->validateRescheduleSession(array_merge($data, ['schedule_session_id' => $session->id]));
+        if (!$validation['success']) {
+            return $this->rejected($validation['message']);
+        }
+
         try {
             DB::beginTransaction();
-
-            // Validasi keamanan ekstra sebelum commit
-            $validation = $this->validateRescheduleSession(array_merge($data, ['schedule_session_id' => $session->id]));
-            if (!$validation['success']) {
-                throw new \Exception($validation['message']);
-            }
 
             // Ubah string date ke day of week index
             $sessionDate = $data['session_date'] ?? $session->session_date;

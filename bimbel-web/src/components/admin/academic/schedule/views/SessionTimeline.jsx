@@ -60,7 +60,7 @@ export default function SessionTimeline({ data, onSelectSession,pagination = nul
                       </div>
                       <div className="flex items-center gap-1 text-gray-400">
                         <MapPin size={13} className="text-gray-400 shrink-0" />
-                        <span className="truncate max-w-[150px]">{session.room_name}</span>
+                        <span className="truncate max-w-[150px]">{session.place_label}</span>
                       </div>
                     </div>
                   </div>

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { X, CalendarClock, AlertTriangle, ArrowRight, ArrowLeft, Check, CalendarDays, Clock, User, MapPin } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { id } from "date-fns/locale";
-import { useToast } from "@/hooks/useToast";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 // 🟢 Import fungsi dari Service Frontend (Tidak ada API Hardcode)
 import { validateRescheduleSession, rescheduleSession } from "@/services/academic/scheduleService";
@@ -12,7 +12,6 @@ import { getLocations } from "@/services/admin/locationService"; // Sesuaikan pa
 export default function RescheduleModal({ open, session, onClose, onSuccess }) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
-  const { showSuccess, showError } = useToast();
   
   // Master data state
   const [tentors, setTentors] = useState([]);
@@ -75,16 +74,17 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
   const handleNext = async () => {
     if (step === 1) {
       if (!formData.reason) {
-        showError("Silakan pilih alasan reschedule terlebih dahulu.");
+        setConflictError("Pilih alasan pindah jadwal terlebih dahulu.");
         return;
       }
+      setConflictError(null);
       setStep(2);
     } 
     else if (step === 2) {
       // 🟢 Pastikan tentor_id tidak kosong sebelum tembak API
       const finalTentorId = formData.tentor_id || session.tentor_id;
       if (!finalTentorId) {
-          showError("Mohon pilih tentor pengampu.");
+          setConflictError("Pilih tentor pengampu.");
           return;
       }
       // 🟢 LOGIKA VALIDASI SEKARANG DITANGANI BACKEND (Seperti Schedule Wizard)
@@ -109,9 +109,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
         setStep(3); // Lanjut ke step konfirmasi
       } catch (error) {
         // Tangkap pesan error bentrok dari response backend
-        const errorMessage = error.response?.data?.message || "Terjadi bentrok jadwal dengan sesi lain.";
-        setConflictError(errorMessage);
-        showError(errorMessage);
+        setConflictError(getApiErrorMessage(error, "Gagal memeriksa jadwal baru."));
       } finally {
         setLoading(false);
       }
@@ -129,11 +127,10 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
       // 🟢 Panggil endpoint eksekusi update session dari Service
       await rescheduleSession(session.id, formData);
       
-      showSuccess("Sesi berhasil di-reschedule.");
-      if (onSuccess) onSuccess();
+      onSuccess?.("Sesi berhasil dipindah.");
       onClose();
     } catch (error) {
-      showError(error.response?.data?.message || "Gagal melakukan reschedule sesi.");
+      setConflictError(getApiErrorMessage(error, "Gagal memindah sesi."));
     } finally {
       setLoading(false);
     }
@@ -210,6 +207,14 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
         {/* BODY */}
         <div className="p-6 overflow-y-auto flex-1">
           
+          {/* Tampil di langkah mana pun galatnya terjadi */}
+          {conflictError && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3" role="alert">
+              <AlertTriangle size={18} className="text-red-600 mt-0.5 shrink-0" />
+              <p className="text-xs font-semibold text-red-700 leading-relaxed">{conflictError}</p>
+            </div>
+          )}
+
           {/* STEP 1: CURRENT INFO & REASON */}
           {step === 1 && (
             <div className="space-y-6 animate-in slide-in-from-right-4">
@@ -280,16 +285,6 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
           {step === 2 && (
             <div className="space-y-5 animate-in slide-in-from-right-4">
               
-              {conflictError && (
-                <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 animate-in zoom-in-95">
-                  <AlertTriangle size={18} className="text-red-600 mt-0.5 shrink-0" />
-                  <div>
-                    <h4 className="text-xs font-bold text-red-800">BENTROK JADWAL TERDETEKSI</h4>
-                    <p className="text-xs text-red-600 mt-1 leading-relaxed">{conflictError}</p>
-                  </div>
-                </div>
-              )}
-
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-2">Tanggal Baru</label>
                 <input 

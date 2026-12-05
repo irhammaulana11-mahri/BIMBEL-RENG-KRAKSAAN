@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { X, Check, Clock, CalendarDays, RefreshCw } from "lucide-react";
 import { updateSchedulePattern } from "@/services/academic/scheduleService";
-import { useToast } from "@/hooks/useToast";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { getTentors } from "@/services/admin/tentorService"; 
 import { DAY_MAP } from "../../../constants/schedule.constants";
 
@@ -9,7 +9,6 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
   const [loading, setLoading] = useState(false);
   const [tentors, setTentors] = useState([]);
   const [conflictError, setConflictError] = useState(null);
-  const { showSuccess, showError } = useToast();
   
   const [formData, setFormData] = useState({
     day_of_week: "", start_time: "", end_time: "", tentor_id: "",
@@ -19,6 +18,7 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
 
   useEffect(() => {
     if (open && schedule) {
+      setConflictError(null);
       setFormData({
         day_of_week: schedule.day_of_week, start_time: schedule.start_time, end_time: schedule.end_time,
         tentor_id: schedule.tentor_id, location_id: schedule.location_id || "", room_name: schedule.room_name || "",
@@ -33,13 +33,10 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
     try {
       setLoading(true);
       await updateSchedulePattern(schedule.id, formData);
-      showSuccess("Pola Jadwal berhasil diperbarui.");
-      if (onSuccess) onSuccess();
+      onSuccess?.("Pola jadwal berhasil diperbarui.");
       onClose();
     } catch (error) {
-      const errorMessage = error.response?.data?.message || error.message || "Gagal memperbarui pola.";
-      setConflictError(errorMessage);
-      showError("Gagal memperbarui pola karena bentrok jadwal.");
+      setConflictError(getApiErrorMessage(error, "Gagal memperbarui pola."));
     } finally {
       setLoading(false);
     }
@@ -67,7 +64,7 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
             <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 animate-in zoom-in-95">
               <div className="text-red-600 mt-0.5 shrink-0 font-bold">⚠️</div>
               <div>
-                <h4 className="text-xs font-black text-red-800 uppercase">BENTROK JADWAL TERDETEKSI</h4>
+                <h4 className="text-xs font-black text-red-800 uppercase">Pola belum tersimpan</h4>
                 <p className="text-xs text-red-600 mt-1 leading-relaxed">{conflictError}</p>
               </div>
             </div>
