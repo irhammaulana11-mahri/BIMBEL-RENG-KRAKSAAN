@@ -16,7 +16,7 @@ export default function MaterialTable({ rows, loading, filtered, pagination, onP
         <table className="ui-table w-full text-left text-sm min-w-[880px]">
           <thead>
             <tr>
-              {COLUMNS.map((label) => <th key={label} className="p-4">{label}</th>)}
+              {COLUMNS.map((label) => <th key={label} className={`p-4 ${label === "Aksi" ? "!text-right" : ""}`}>{label}</th>)}
             </tr>
           </thead>
           {loading ? (
@@ -53,7 +53,7 @@ export default function MaterialTable({ rows, loading, filtered, pagination, onP
                       <span className={`px-2.5 py-0.5 rounded-lg text-xs font-bold ${m.is_active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"}`}>{m.is_active ? "Aktif" : "Nonaktif"}</span>
                     </td>
                     <td className="p-4">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center justify-end gap-1.5">
                         <ActionButton label={!hasContent(m) ? "Belum ada berkas" : m.file_path ? "Pratinjau materi" : "Buka tautan"} tone="bg-blue-50 text-blue-600 hover:bg-blue-100" disabled={!hasContent(m)} onClick={() => onOpen(m)} icon={Eye} />
                         <ActionButton label="Ubah materi" tone="bg-amber-50 text-amber-600 hover:bg-amber-100" onClick={() => onEdit(m)} icon={Pencil} />
                         <ActionButton

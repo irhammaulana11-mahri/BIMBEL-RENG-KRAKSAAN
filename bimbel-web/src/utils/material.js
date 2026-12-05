@@ -100,3 +100,38 @@ export function materialTarget(material) {
   if (type === "LINK" && external) return web(external);
   return file ? { file: true } : web(video || external);
 }
+
+const JENJANG_ORDER = ["TK", "SD", "SMP", "SMA", "SMK"];
+const rank = (jenjang) => {
+  const index = JENJANG_ORDER.indexOf(jenjang);
+  return index === -1 ? JENJANG_ORDER.length : index;
+};
+
+export const activeOnly = (rows) => rows.filter((r) => r.is_active !== false);
+
+export const jenjangList = (levels) =>
+  [...new Set(activeOnly(levels).map((l) => l.education_level))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+
+export const levelsOfJenjang = (levels, jenjang) =>
+  activeOnly(levels)
+    .filter((l) => l.education_level === jenjang)
+    .sort((a, b) => a.display_name.localeCompare(b.display_name, "id", { numeric: true }));
+
+/** Baris ringkasan sebelum disimpan. place: nama tingkat, mapel, bab, jenis (yang tidak diketahui dilewati). */
+export function reviewItems(payload, place, fileName = "") {
+  const link = payload.video_url || payload.external_url;
+
+  return [
+    ["Tingkat", place.level],
+    ["Mata pelajaran", place.subject],
+    ["Bab", place.chapter],
+    ["Jenis", place.type],
+    ["Judul", payload.title],
+    ["Deskripsi", payload.description || "-"],
+    ["Berkas", payload.file_path && (fileName || "Berkas tersimpan")],
+    ["Tautan", link],
+    ["Estimasi belajar", payload.duration_minutes ? `${payload.duration_minutes} menit` : "-"],
+    ["Urutan", payload.sort_order ? String(payload.sort_order) : "Otomatis di akhir"],
+    ["Tampil ke siswa", payload.is_active ? "Ya" : "Tidak"],
+  ].filter(([, value]) => value).map(([label, value]) => ({ label, value }));
+}

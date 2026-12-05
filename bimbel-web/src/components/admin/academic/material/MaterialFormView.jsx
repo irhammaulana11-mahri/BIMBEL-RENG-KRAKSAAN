@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Button from "@/components/ui/Button";
 import FileDropzone from "@/components/ui/FileDropzone";
@@ -12,7 +12,7 @@ const INPUT = "w-full mt-1 rounded-xl border px-3.5 py-2.5 text-sm bg-white focu
  * Isian materi. onSubmit(data) melempar error agar pesannya tampil di sini.
  * Dengan formId, tombol disediakan pemanggil (footer modal); tanpa itu form tampil lengkap (menu Mata Pelajaran).
  */
-export default function MaterialFormView({ curriculum, materialType, initialData, onBack, onSubmit, formId, onBusyChange }) {
+export default function MaterialFormView({ curriculum, materialType, initialData, onBack, onSubmit, formId, onBusyChange, failure }) {
   const type = initialData?.material_type || materialType || "DOCUMENT";
   const typeKey = materialTypeKey(type);
   const [form, setForm] = useState(() => toMaterialForm(initialData));
@@ -20,6 +20,16 @@ export default function MaterialFormView({ curriculum, materialType, initialData
   const [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [file, setFile] = useState(null); // berkas asli, untuk ditinjau sebelum disimpan
+
+  // Galat saat menyimpan dari langkah tinjauan ditampilkan kembali di isian
+  const fail = (err) => {
+    setErrors(toFieldErrors(err));
+    setMessage(getApiErrorMessage(err, "Gagal menyimpan materi."));
+  };
+  useEffect(() => {
+    if (failure) fail(failure);
+  }, [failure]);
 
   const set = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -38,10 +48,9 @@ export default function MaterialFormView({ curriculum, materialType, initialData
     setSaving(true);
     report({ saving: true });
     try {
-      await onSubmit(toMaterialPayload(form, curriculum.id, type, Boolean(initialData)));
+      await onSubmit(toMaterialPayload(form, curriculum.id, type, Boolean(initialData)), file);
     } catch (err) {
-      setErrors(toFieldErrors(err));
-      setMessage(getApiErrorMessage(err, "Gagal menyimpan materi."));
+      fail(err);
     } finally {
       setSaving(false);
       report({});
@@ -70,46 +79,49 @@ export default function MaterialFormView({ curriculum, materialType, initialData
 
       {message && <p className="text-sm font-semibold text-rose-600" role="alert">{message}</p>}
 
-      <Field label="Judul materi" required error={errors.title}>
-        <input type="text" maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Contoh: Modul Pecahan Dasar" className={`${INPUT} ${errors.title ? "border-rose-400" : "border-gray-200"}`} />
-      </Field>
+      <Group title="Informasi">
+        <Field label="Judul materi" required error={errors.title}>
+          <input type="text" maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Contoh: Modul Pecahan Dasar" className={`${INPUT} ${errors.title ? "border-rose-400" : "border-gray-200"}`} />
+        </Field>
+        <Field label="Deskripsi singkat" error={errors.description}>
+          <textarea rows={2} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Ringkasan atau poin penting materi" className={`${INPUT} border-gray-200 resize-none`} />
+        </Field>
+      </Group>
 
-      {needsFile(type) && (
-        <div>
-          <p className="text-xs font-bold text-gray-700 mb-1">Berkas <span className="text-rose-600">*</span></p>
-          <FileDropzone
-            value={form.file_path}
-            onChange={(path) => set("file_path", path)}
-            onUploadingChange={(busy) => { setUploading(busy); report({ uploading: busy }); }}
-            accept={typeKey === "IMAGE" ? ".png,.jpg,.jpeg,.webp" : ".pdf"}
-          />
-          {errors.file_path && <p className="text-xs font-semibold text-rose-600 mt-1">{errors.file_path}</p>}
+      <Group title={link ? "Tautan" : "Berkas"}>
+        {needsFile(type) && (
+          <div>
+            <FileDropzone
+              value={form.file_path}
+              onChange={(path, uploaded) => { set("file_path", path); setFile(uploaded ?? null); }}
+              onUploadingChange={(busy) => { setUploading(busy); report({ uploading: busy }); }}
+              accept={typeKey === "IMAGE" ? ".png,.jpg,.jpeg,.webp" : ".pdf"}
+            />
+            {errors.file_path && <p className="text-xs font-semibold text-rose-600 mt-1">{errors.file_path}</p>}
+          </div>
+        )}
+
+        {link && (
+          <Field label={link.label} required error={errors[link.field]}>
+            <input type="url" value={form[link.field]} onChange={(e) => set(link.field, e.target.value)} placeholder={link.placeholder} className={`${INPUT} ${errors[link.field] ? "border-rose-400" : "border-gray-200"}`} />
+          </Field>
+        )}
+      </Group>
+
+      <Group title="Pengaturan">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Estimasi belajar (menit)" error={errors.duration_minutes}>
+            <input type="number" min={1} value={form.duration_minutes} onChange={(e) => set("duration_minutes", e.target.value)} placeholder="Boleh dikosongkan" className={`${INPUT} ${errors.duration_minutes ? "border-rose-400" : "border-gray-200"}`} />
+          </Field>
+          <Field label="Urutan di bab" error={errors.sort_order}>
+            <input type="number" min={1} value={form.sort_order} onChange={(e) => set("sort_order", e.target.value)} placeholder="Otomatis di akhir" className={`${INPUT} ${errors.sort_order ? "border-rose-400" : "border-gray-200"}`} />
+          </Field>
         </div>
-      )}
-
-      {link && (
-        <Field label={link.label} required error={errors[link.field]}>
-          <input type="url" value={form[link.field]} onChange={(e) => set(link.field, e.target.value)} placeholder={link.placeholder} className={`${INPUT} ${errors[link.field] ? "border-rose-400" : "border-gray-200"}`} />
-        </Field>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Field label="Estimasi belajar (menit)" error={errors.duration_minutes}>
-          <input type="number" min={1} value={form.duration_minutes} onChange={(e) => set("duration_minutes", e.target.value)} placeholder="Boleh dikosongkan" className={`${INPUT} ${errors.duration_minutes ? "border-rose-400" : "border-gray-200"}`} />
-        </Field>
-        <Field label="Urutan di bab" error={errors.sort_order}>
-          <input type="number" min={1} value={form.sort_order} onChange={(e) => set("sort_order", e.target.value)} placeholder="Otomatis di akhir" className={`${INPUT} ${errors.sort_order ? "border-rose-400" : "border-gray-200"}`} />
-        </Field>
-      </div>
-
-      <Field label="Deskripsi singkat" error={errors.description}>
-        <textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Ringkasan atau poin penting materi" className={`${INPUT} border-gray-200 resize-none`} />
-      </Field>
-
-      <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
-        <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="h-4 w-4 accent-blue-600" />
-        Tampilkan ke siswa
-      </label>
+        <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+          <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="h-4 w-4 accent-blue-600" />
+          Tampilkan ke siswa
+        </label>
+      </Group>
 
       {!formId && (
         <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
@@ -118,6 +130,15 @@ export default function MaterialFormView({ curriculum, materialType, initialData
         </div>
       )}
     </form>
+  );
+}
+
+function Group({ title, children }) {
+  return (
+    <section className="rounded-2xl border border-gray-100 bg-slate-50/60 p-4 space-y-3">
+      <h4 className="text-[11px] font-black uppercase tracking-wider text-gray-500">{title}</h4>
+      {children}
+    </section>
   );
 }
 

@@ -24,7 +24,7 @@ export default function FileDropzone({ value, onChange, onUploadingChange, accep
       const response = await uploadMaterialFile(file, setProgress);
       if (response.success) {
         setFileName(file.name);
-        onChange(response.data.path);
+        onChange(response.data.path, file);
       }
     } catch (err) {
       setError(getApiErrorMessage(err, "Gagal mengunggah berkas."));

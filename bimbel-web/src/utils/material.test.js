@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasContent, materialErrors, materialTarget, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
+import { activeOnly, reviewItems, hasContent, jenjangList, levelsOfJenjang, materialErrors, materialTarget, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
 
 describe("hasContent", () => {
   it("benar bila ada berkas atau tautan", () => {
@@ -99,5 +99,54 @@ describe("materialTarget", () => {
   it("tidak membuka alamat selain http, dan null bila tak ada isi", () => {
     expect(materialTarget({ material_type: "LINK", external_url: "javascript:alert(1)" })).toBeNull();
     expect(materialTarget(null)).toBeNull();
+  });
+});
+
+describe("pilihan jenjang dan tingkat", () => {
+  const levels = [
+    { id: 1, education_level: "SMP", display_name: "SMP Kelas 7", is_active: true },
+    { id: 2, education_level: "SD", display_name: "SD Kelas 10", is_active: true },
+    { id: 3, education_level: "SD", display_name: "SD Kelas 2", is_active: true },
+    { id: 4, education_level: "SMA", display_name: "SMA Kelas 10", is_active: false },
+    { id: 5, education_level: "TK", display_name: "TK A", is_active: true },
+    { id: 6, education_level: "UMUM", display_name: "Umum", is_active: true },
+  ];
+
+  it("jenjang berurutan sekolah, hanya yang punya tingkat aktif", () => {
+    expect(jenjangList(levels)).toEqual(["TK", "SD", "SMP", "UMUM"]);
+  });
+
+  it("tingkat satu jenjang diurutkan menurut angka", () => {
+    expect(levelsOfJenjang(levels, "SD").map((l) => l.id)).toEqual([3, 2]);
+    expect(levelsOfJenjang(levels, "SMA")).toEqual([]);
+  });
+
+  it("activeOnly membuang yang nonaktif saja", () => {
+    expect(activeOnly([{ id: 1 }, { id: 2, is_active: false }])).toEqual([{ id: 1 }]);
+  });
+});
+
+describe("reviewItems", () => {
+  const place = { level: "SD Kelas 5", subject: "Matematika", chapter: "Pecahan", type: "Dokumen PDF" };
+  const payload = { title: "Modul", description: null, file_path: "materials/abc.pdf", video_url: null, external_url: null, duration_minutes: null, sort_order: null, is_active: true };
+  const asMap = (items) => Object.fromEntries(items.map((i) => [i.label, i.value]));
+
+  it("menuliskan tempat, isi, dan nilai otomatis dengan jelas", () => {
+    expect(asMap(reviewItems(payload, place, "modul.pdf"))).toEqual({
+      Tingkat: "SD Kelas 5", "Mata pelajaran": "Matematika", Bab: "Pecahan", Jenis: "Dokumen PDF", Judul: "Modul",
+      Deskripsi: "-", Berkas: "modul.pdf", "Estimasi belajar": "-", Urutan: "Otomatis di akhir", "Tampil ke siswa": "Ya",
+    });
+  });
+
+  it("menampilkan tautan, dan tidak menulis baris yang tidak diketahui", () => {
+    const items = asMap(reviewItems({ ...payload, file_path: null, video_url: "https://v", duration_minutes: 20, sort_order: 2, is_active: false }, { chapter: "Pecahan", type: "Video" }));
+
+    expect(items).toMatchObject({ Tautan: "https://v", "Estimasi belajar": "20 menit", Urutan: "2", "Tampil ke siswa": "Tidak" });
+    expect(items).not.toHaveProperty("Tingkat");
+    expect(items).not.toHaveProperty("Berkas");
+  });
+
+  it("berkas lama tanpa nama asli disebut berkas tersimpan", () => {
+    expect(asMap(reviewItems(payload, place)).Berkas).toBe("Berkas tersimpan");
   });
 });

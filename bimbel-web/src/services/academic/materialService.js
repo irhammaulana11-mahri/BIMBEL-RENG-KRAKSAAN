@@ -69,4 +69,5 @@ export const openMaterial = (material) => {
 // Pustaka materi lintas mapel (menu Modul)
 export const getMaterials = (params = {}) => api.get("/admin/materials", { params });
 export const getSubjectOptions = () => api.get("/admin/subjects", { params: { per_page: 200 } });
+export const getSubjectsByLevel = (educationLevelId) => api.get("/admin/subjects", { params: { education_level_id: educationLevelId, per_page: 200 } });
 export const getCurriculumOptions = (subjectId) => api.get("/admin/curriculums", { params: { subject_id: subjectId, per_page: 200 } });
