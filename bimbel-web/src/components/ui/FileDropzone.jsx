@@ -4,7 +4,7 @@ import { uploadMaterialFile } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
 
 // Unggah berkas materi ke penyimpanan privat; value = file_path tersimpan
-export default function FileDropzone({ value, onChange, accept = ".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg" }) {
+export default function FileDropzone({ value, onChange, accept = ".pdf,.png,.jpg,.jpeg,.webp" }) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [fileName, setFileName] = useState("");
@@ -72,7 +72,7 @@ export default function FileDropzone({ value, onChange, accept = ".pdf,.doc,.doc
                 <p className="text-xs font-bold text-gray-800">
                   Drag & Drop berkas di sini, atau <span className="text-blue-600 underline">Pilih File</span>
                 </p>
-                <p className="text-[10px] text-gray-400 mt-0.5">Mendukung PDF, DOCX, PPTX, MP4, atau Gambar (Maks 20MB)</p>
+                <p className="text-[10px] text-gray-400 mt-0.5">PDF atau gambar (PNG, JPG, WEBP), maks. 20 MB</p>
               </div>
             </div>
           )}

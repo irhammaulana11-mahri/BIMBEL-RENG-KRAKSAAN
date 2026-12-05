@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../auth/auth_state.dart';
 import '../../widgets/common.dart';
-import '../../widgets/file_opener.dart';
+import '../../widgets/secure_viewer.dart';
 import 'student_exams.dart';
 
 const _materialIcons = {
@@ -20,7 +21,22 @@ class MaterialTile extends StatelessWidget {
     final m = material;
     if (m['video_url'] != null) return openUrl(context, m['video_url']);
     if (m['external_url'] != null) return openUrl(context, m['external_url']);
-    if (m['file_path'] != null) return openPrivateFile(context, '/materials/${m['id']}/file', text(m['title'], 'materi'));
+    if (m['file_path'] != null) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => SecureViewerScreen(
+            title: text(m['title'], 'Materi'),
+            watermark: watermarkLabel(auth.user),
+            load: () async {
+              final res = await api.download('/materials/${m['id']}/file');
+              return (res.bodyBytes, res.headers['content-type']);
+            },
+          ),
+        ),
+      );
+      return;
+    }
     showSnack(context, 'Materi ini tidak memiliki berkas atau tautan.');
   }
 

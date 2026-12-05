@@ -23,6 +23,8 @@ class MaterialFileService {
     public const DISK = 'local';
     public const FOLDER = 'materials';
     public const LEGACY_PREFIX = '/storage/';
+    /** Hanya format yang bisa ditampilkan penampil terlindungi (web & Android). */
+    public const UPLOAD_EXTENSIONS = ['pdf', 'png', 'jpg', 'jpeg', 'webp'];
 
     public function __construct(protected TentorPortalService $tentorPortal) {}
 
@@ -32,6 +34,12 @@ class MaterialFileService {
 
     public static function isExternal(?string $path): bool {
         return $path !== null && Str::startsWith($path, ['http://', 'https://']);
+    }
+
+    /** Path hasil unggahan materi: satu berkas langsung di folder materi. */
+    public static function isUploadPath(string $path): bool {
+        $extensions = implode('|', self::UPLOAD_EXTENSIONS);
+        return preg_match('#^' . self::FOLDER . '/[A-Za-z0-9_-]+\.(' . $extensions . ')$#i', $path) === 1;
     }
 
     // [disk, path relatif] untuk file_path tersimpan

@@ -4,7 +4,6 @@ import Toast from "../../../components/ui/Toast";
 import RefreshButton from "../../../components/ui/RefreshButton";
 import { useToast } from "../../../hooks/useToast";
 import { useConfirm } from "@/components/ui/confirmation";
-import useAuth from "@/hooks/useAuth";
 import MaterialEditorModal from "../../../components/admin/academic/material/MaterialEditorModal";
 import { MATERIAL_TYPES } from "../../../components/constants/material.constants";
 import {
@@ -19,7 +18,6 @@ import useClientPagination from "@/hooks/useClientPagination";
 
 
 export default function LearningMaterialPage() {
-  const { user } = useAuth();
   const confirm = useConfirm();
   const { toast, showSuccess, showError, hideToast } = useToast();
   const [rows, setRows] = useState([]);
@@ -87,7 +85,7 @@ export default function LearningMaterialPage() {
   };
 
   const openMaterial = (m) => {
-    if (m.file_path) return openMaterialProtectedPreview(m, user);
+    if (m.file_path) return openMaterialProtectedPreview(m);
     const url = m.video_url || m.external_url;
     if (url) window.open(url, "_blank", "noopener,noreferrer");
   };

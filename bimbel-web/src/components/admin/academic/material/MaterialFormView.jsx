@@ -103,9 +103,7 @@ export default function MaterialFormView({ curriculum, materialType, initialData
             accept={
               activeType === "IMAGE"
                 ? ".png,.jpg,.jpeg,.webp"
-                : activeType === "PRESENTATION"
-                ? ".ppt,.pptx,.pdf"
-                : ".pdf,.doc,.docx,.ppt,.pptx"
+                : ".pdf"
             }
           />
         </div>

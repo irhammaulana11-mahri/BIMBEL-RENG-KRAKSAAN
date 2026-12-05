@@ -17,9 +17,9 @@ class MaterialFileController extends Controller {
 
     public function upload(Request $request) {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx,ppt,pptx,png,jpg,jpeg,webp,mp4', 'max:20480'],
+            'file' => ['required', 'file', 'mimes:' . implode(',', MaterialFileService::UPLOAD_EXTENSIONS), 'max:20480'],
         ], [
-            'file.mimes' => 'Format berkas harus PDF, Word, PowerPoint, gambar, atau MP4.',
+            'file.mimes' => 'Format berkas harus PDF atau gambar (PNG, JPG, WEBP).',
             'file.max'   => 'Ukuran berkas maksimal 20 MB.',
         ]);
 

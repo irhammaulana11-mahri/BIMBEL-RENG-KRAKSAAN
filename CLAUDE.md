@@ -70,6 +70,9 @@ rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK
   memerlukan `pg_dump/pg_restore/psql` dan cron `schedule:run`. Middleware `BlockDuringRestore` memblokir API saat pemulihan.
 - **Berkas**: gambar website di disk publik (`storage:link`); berkas materi di disk privat
   (`storage/app/private/materials`), hanya lewat `GET /api/materials/{id}/file` dengan otorisasi per peran.
+  Unggahan materi hanya PDF/gambar karena ditampilkan penampil terlindungi: web menggambarnya ke canvas
+  (`pdfjs-dist`, `components/material-viewer`), Android di dalam aplikasi (`widgets/secure_viewer.dart` + `MainActivity.kt`,
+  `FLAG_SECURE`). Jangan membuka berkas materi dengan penampil bawaan browser atau aplikasi lain.
   Lokasi folder upload dan backup dapat dipindah lewat `UPLOAD_PRIVATE_PATH`, `UPLOAD_PUBLIC_PATH`, `BACKUP_PATH`
   (produksi: `/srv/data/bimbel-reng-kraksaan/*`, lihat `scripts/setup-data-dir.sh`); jangan menulis `storage_path('app/...')` langsung,
   pakai `config('filesystems.disks.*.root')`. Ketiganya harus satu filesystem (pemulihan memakai `rename`).

@@ -50,13 +50,11 @@ export const uploadMaterialFile = async (file, onUploadProgress = null) => {
 // Ambil berkas materi (ber-otorisasi) sebagai blob untuk penampil dokumen
 export const fetchMaterialFile = (materialId) => api.get(`/materials/${materialId}/file`, { responseType: "blob" });
 
-// Buka penampil terlindungi di tab baru; berkas diambil dengan token login, bukan URL publik
-export const openMaterialProtectedPreview = (material, user = null) => {
+// Buka penampil terlindungi di tab baru; watermark diambil penampil dari akun yang login
+export const openMaterialProtectedPreview = (material) => {
   if (!material?.id || !material.file_path) return;
 
-  const userName = user?.name || user?.email || "Siswa Bimbel";
-  const params = new URLSearchParams({ material: material.id, title: material.title || "Dokumen Materi", user: userName });
-
+  const params = new URLSearchParams({ material: material.id, title: material.title || "Materi Pembelajaran" });
   window.open(`/preview/document?${params.toString()}`, "_blank", "noopener,noreferrer");
 };
 

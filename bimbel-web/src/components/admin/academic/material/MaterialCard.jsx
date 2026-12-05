@@ -1,11 +1,9 @@
 import { Eye, Pencil, Trash2, Clock, ExternalLink, Play } from "lucide-react";
 import { MATERIAL_TYPES } from "../../../../components/constants/material.constants";
 import { openMaterialProtectedPreview } from "../../../../services/academic/materialService";
-import { useAuth } from "../../../../context/AuthContext"; // Ambil data user aktif
 
 
 export default function MaterialCard({ material, onEdit, onDelete }) {
-  const { user } = useAuth();
   const typeConfig = MATERIAL_TYPES[material.material_type] || MATERIAL_TYPES.DOCUMENT;
   const Icon = typeConfig.icon;
 
@@ -79,8 +77,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                // 🟢 Kirim objek user aktif untuk Watermark pada tab baru
-                openMaterialProtectedPreview(material, user);
+                openMaterialProtectedPreview(material);
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold rounded-lg transition-colors cursor-pointer"
             >

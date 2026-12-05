@@ -25,5 +25,8 @@ dist.lama
 *.sln
 *.sw?
 
+# Salinan berkas pendukung pdf.js (scripts/copy-pdf-assets.mjs)
+public/pdfjs/
+
 # APK hasil scripts/publish-apk.sh --lokal (pratinjau halaman /unduh)
 public/apk/

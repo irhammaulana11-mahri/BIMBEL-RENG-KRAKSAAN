@@ -1,5 +1,4 @@
 import { FileText, PlayCircle, Link2, Image, Presentation, CheckCircle2, ExternalLink } from "lucide-react";
-import useAuth from "@/hooks/useAuth";
 import { openMaterialProtectedPreview } from "@/services/academic/materialService";
 import { MATERIAL_TYPE } from "@/services/student/learningService";
 import { formatSessionDate } from "@/services/parent/parentService";
@@ -7,17 +6,16 @@ import { formatSessionDate } from "@/services/parent/parentService";
 const ICONS = { DOCUMENT: FileText, PRESENTATION: Presentation, IMAGE: Image, VIDEO: PlayCircle, LINK: Link2 };
 
 // Buka materi: dokumen lewat penampil terlindungi, video/tautan di tab baru
-function openMaterial(material, user) {
+function openMaterial(material) {
   if (material.material_type === "VIDEO" && material.video_url) return window.open(material.video_url, "_blank", "noopener,noreferrer");
   if (material.material_type === "LINK" && material.external_url) return window.open(material.external_url, "_blank", "noopener,noreferrer");
-  if (material.file_path) return openMaterialProtectedPreview(material, user);
+  if (material.file_path) return openMaterialProtectedPreview(material);
   if (material.video_url || material.external_url) window.open(material.video_url || material.external_url, "_blank", "noopener,noreferrer");
 }
 
 const canOpenMaterial = (m) => Boolean(m.file_path || m.video_url || m.external_url);
 
 export default function MaterialItem({ material, compact = false }) {
-  const { user } = useAuth();
   const Icon = ICONS[material.material_type] || FileText;
   const openable = canOpenMaterial(material);
 
@@ -39,7 +37,7 @@ export default function MaterialItem({ material, compact = false }) {
         </div>
       </div>
       <button
-        onClick={() => openMaterial(material, user)}
+        onClick={() => openMaterial(material)}
         disabled={!openable}
         className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 disabled:opacity-40"
       >

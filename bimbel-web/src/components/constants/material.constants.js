@@ -3,16 +3,16 @@ import { FileText, Video, Link, Presentation, Image } from "lucide-react";
 export const MATERIAL_TYPES = {
   DOCUMENT: {
     key: "DOCUMENT",
-    label: "Dokumen PDF / Berkas",
+    label: "Dokumen PDF",
     desc: "Modul, E-Book, atau Worksheet",
     icon: FileText,
     badgeBg: "bg-red-50 text-red-600 border-red-200",
-    badgeLabel: "PDF / DOC",
+    badgeLabel: "PDF",
   },
   VIDEO: {
     key: "VIDEO",
     label: "Video Pembelajaran",
-    desc: "YouTube, Vimeo, atau MP4",
+    desc: "Tautan YouTube atau Vimeo",
     icon: Video,
     badgeBg: "bg-purple-50 text-purple-600 border-purple-200",
     badgeLabel: "VIDEO",
@@ -28,7 +28,7 @@ export const MATERIAL_TYPES = {
   PRESENTATION: {
     key: "PRESENTATION",
     label: "Slide Presentasi",
-    desc: "PowerPoint / Google Slides",
+    desc: "Slide yang disimpan sebagai PDF",
     icon: Presentation,
     badgeBg: "bg-orange-50 text-orange-600 border-orange-200",
     badgeLabel: "PPT",
