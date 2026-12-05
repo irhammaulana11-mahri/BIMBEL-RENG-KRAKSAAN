@@ -41,6 +41,16 @@ class PaymentReversalTest extends TestCase
             ->assertCreated()->json('data.id');
     }
 
+    public function test_rekap_nominal_daftar_pembayaran_tidak_menghitung_yang_dibatalkan(): void {
+        $this->api('GET', '/admin/finance/payments?status=CONFIRMED', $this->admin)->assertJsonPath('summary.filtered.amount', 300000);
+        $id = $this->requestReversal();
+        $this->api('PATCH', "/admin/finance/payment-reversals/$id/approve", $this->admin, ['password' => self::PASSWORD, 'note' => 'Sudah dicek dengan mutasi kas'])->assertOk();
+
+        $this->api('GET', '/admin/finance/payments?status=CONFIRMED', $this->admin)
+            ->assertJsonPath('summary.filtered.count', 1)
+            ->assertJsonPath('summary.filtered.amount', 0);
+    }
+
     public function test_at41_reversal_disetujui_pembayaran_asli_tetap_dan_tagihan_dihitung_ulang(): void {
         $this->assertSame('PAID', Invoice::findOrFail($this->f['invA'])->status);
         $id = $this->requestReversal();

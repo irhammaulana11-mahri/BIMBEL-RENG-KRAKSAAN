@@ -81,6 +81,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     'request_approved': (Icons.event_available, Colors.green),
     'request_rejected': (Icons.event_busy, Colors.red),
     'report_published': (Icons.assessment_outlined, Colors.green),
+    'invoice_issued': (Icons.receipt_long_outlined, Colors.blue),
+    'invoice_due_soon': (Icons.schedule, Colors.orange),
+    'invoice_overdue': (Icons.warning_amber_rounded, Colors.red),
+    'invoice_cancelled': (Icons.block, Colors.blueGrey),
+    'payment_submitted': (Icons.upload_file, Colors.blue),
+    'payment_approved': (Icons.check_circle_outline, Colors.green),
+    'payment_recorded': (Icons.payments_outlined, Colors.green),
+    'payment_rejected': (Icons.cancel_outlined, Colors.red),
+    'payment_reversed': (Icons.undo, Colors.orange),
   };
 
   bool _canOpen(Map n) => widget.links.contains(n['link']);

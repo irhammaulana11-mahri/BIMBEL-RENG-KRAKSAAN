@@ -70,8 +70,8 @@ export default function VerificationModal({ open, payment, onClose, onDone }) {
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X className="w-6 h-6" /></button>
         </div>
 
-        <div className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-slate-50 rounded-2xl min-h-[260px] flex items-center justify-center overflow-hidden">
+        <div className="p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-2 auto-rows-max gap-6">
+          <div className="bg-slate-50 rounded-2xl min-h-[260px] flex items-center justify-center">
             {!payment.has_proof ? (
               <p className="text-sm text-gray-400">Pembayaran ini dicatat Admin (tanpa bukti).</p>
             ) : proofError ? (

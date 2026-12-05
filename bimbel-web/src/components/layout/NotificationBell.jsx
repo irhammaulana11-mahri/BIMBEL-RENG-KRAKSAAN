@@ -1,20 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { internalLink, notificationTarget } from "@/utils/links";
-import { Bell, CheckCheck, ChevronRight, UserCheck, UserX, Info, CalendarCheck, CalendarClock, CalendarX, MapPin, FileText } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, Info } from "lucide-react";
+import { NOTIFICATION_KINDS } from "./notificationKinds";
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from "@/services/notificationService";
-
-const KIND = {
-  registration_approved: { icon: UserCheck, cls: "bg-emerald-50 text-emerald-600" },
-  registration_rejected: { icon: UserX, cls: "bg-rose-50 text-rose-600" },
-  session_cancelled: { icon: CalendarX, cls: "bg-rose-50 text-rose-600" },
-  session_moved: { icon: CalendarClock, cls: "bg-amber-50 text-amber-600" },
-  reschedule_requested: { icon: CalendarClock, cls: "bg-blue-50 text-blue-600" },
-  location_requested: { icon: MapPin, cls: "bg-blue-50 text-blue-600" },
-  request_approved: { icon: CalendarCheck, cls: "bg-emerald-50 text-emerald-600" },
-  request_rejected: { icon: CalendarX, cls: "bg-rose-50 text-rose-600" },
-  report_published: { icon: FileText, cls: "bg-emerald-50 text-emerald-600" },
-};
 
 // Lonceng notifikasi di header semua role; diperbarui tiap 60 detik
 export default function NotificationBell() {
@@ -83,7 +72,7 @@ export default function NotificationBell() {
               </div>
             )}
             {items.map((n) => {
-              const k = KIND[n.kind] || { icon: Info, cls: "bg-blue-50 text-blue-600" };
+              const k = NOTIFICATION_KINDS[n.kind] || { icon: Info, cls: "bg-blue-50 text-blue-600" };
               return (
                 <div key={n.id} onClick={() => openNotification(n)} className={`p-4 flex gap-3 cursor-pointer ${n.read ? "" : "bg-blue-50/40"}`}>
                   <div className={`h-9 w-9 shrink-0 rounded-xl flex items-center justify-center ${k.cls}`}><k.icon size={18} /></div>

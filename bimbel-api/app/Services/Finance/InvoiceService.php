@@ -157,6 +157,7 @@ class InvoiceService {
             $before = $this->audit->snapshot($invoice);
             $invoice->update(['status' => 'CANCELLED', 'cancel_reason' => $reason]);
             $this->audit->record($invoice, 'CANCELLED', $before, $reason);
+            $this->notifier->invoiceCancelled($invoice);
 
             return $invoice->refresh();
         });

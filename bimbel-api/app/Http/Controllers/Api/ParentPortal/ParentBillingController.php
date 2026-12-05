@@ -11,6 +11,7 @@ use App\Models\Admin\ParentModel;
 use App\Models\Finance\Invoice;
 use App\Models\Finance\Payment;
 use App\Services\Finance\PaymentService;
+use App\Services\Finance\TransferAccount;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -49,6 +50,7 @@ class ParentBillingController extends Controller {
         return response()->json([
             'success'  => true,
             'data'     => InvoiceResource::collection($invoices),
+            'payment_account' => TransferAccount::current(),
             'summary'  => [
                 'outstanding'   => (float) $open->sum('remaining_amount'),
                 'open_count'    => $open->count(),
@@ -64,7 +66,7 @@ class ParentBillingController extends Controller {
             ->withCount(['paymentDetails as pending_payments_count' => fn($q) => $q->whereHas('payment', fn($p) => $p->where('status', 'PENDING'))])
             ->findOrFail($id);
 
-        return response()->json(['success' => true, 'data' => new InvoiceResource($invoice)]);
+        return response()->json(['success' => true, 'data' => new InvoiceResource($invoice), 'payment_account' => TransferAccount::current()]);
     }
 
     // GET: Invoice PDF tagihan anak

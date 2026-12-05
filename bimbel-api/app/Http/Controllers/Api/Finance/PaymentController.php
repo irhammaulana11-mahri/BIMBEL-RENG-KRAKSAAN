@@ -44,7 +44,8 @@ class PaymentController extends Controller
         }
 
         // Rekap sesuai filter aktif (sebelum paginasi)
-        $filtered = ['count' => (clone $query)->count(), 'amount' => (float) (clone $query)->sum('total_amount')];
+        // Nominal tidak menghitung pembayaran yang dibatalkan lewat reversal
+        $filtered = ['count' => (clone $query)->count(), 'amount' => (float) (clone $query)->whereDoesntHave('approvedReversal')->sum('total_amount')];
 
         $perPage = min(max($request->integer('per_page', 15), 1), 100);
         $payments = $query->orderByRaw("CASE WHEN status = 'PENDING' THEN 0 ELSE 1 END")

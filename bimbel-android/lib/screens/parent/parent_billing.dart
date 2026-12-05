@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
 import '../../widgets/file_opener.dart';
+import '../../widgets/transfer_account.dart';
 
 class ParentBillingTab extends StatefulWidget {
   const ParentBillingTab({super.key});
@@ -96,6 +97,7 @@ class _ParentBillingTabState extends State<ParentBillingTab> {
                     ),
                   ]),
                 ),
+              if ((summary['open_count'] ?? 0) > 0) TransferAccountCard(res['payment_account'] as Map?),
               if (invoices.isNotEmpty)
                 SectionTitle(
                   'Daftar tagihan',
@@ -174,13 +176,15 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
       ]),
       body: AsyncView<Map>(
         key: _key,
-        load: () async => (await api.get('/parent/invoices/${widget.invoiceId}'))['data'],
-        builder: (context, inv, reload) {
+        load: () async => await api.get('/parent/invoices/${widget.invoiceId}'),
+        builder: (context, res, reload) {
+          final inv = res['data'] as Map;
           final items = inv['items'] as List? ?? [];
           final payments = inv['payments'] as List? ?? [];
           final pending = payments.any((p) => p['status'] == 'PENDING');
           final canPay = ['UNPAID', 'PARTIAL'].contains(inv['status']) && !pending;
           return ListView(padding: const EdgeInsets.all(12), children: [
+            if (canPay) TransferAccountCard(res['payment_account'] as Map?),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -221,7 +225,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   child: ListTile(
                     title: Text(rupiah(p['amount'])),
                     subtitle: Text('${text(p['payment_no'])} • ${tanggal(p['payment_date'], withDay: false)}'
-                        '${p['reversed'] == true ? '\nDibatalkan admin: ${text(p['reversal_reason'])}' : ''}'),
+                        '${p['reversed'] == true ? '\nDibatalkan admin: ${text(p['reversal_reason'])}' : ''}'
+                        '${p['reject_reason'] != null ? '\nDitolak: ${p['reject_reason']}' : ''}'),
                     trailing: StatusChip(p['reversed'] == true ? 'REVERSED' : p['status']),
                   ),
                 ),
@@ -249,7 +254,7 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
                   label: const Text('Kirim bukti transfer'),
                   onPressed: () async {
                     final sent = await Navigator.push<bool>(
-                        context, MaterialPageRoute(builder: (_) => _PaymentFormScreen(inv)));
+                        context, MaterialPageRoute(builder: (_) => _PaymentFormScreen(inv, res['payment_account'] as Map?)));
                     if (sent == true) reload();
                   },
                 ),
@@ -263,7 +268,8 @@ class _InvoiceDetailScreenState extends State<InvoiceDetailScreen> {
 
 class _PaymentFormScreen extends StatefulWidget {
   final Map invoice;
-  const _PaymentFormScreen(this.invoice);
+  final Map? account;
+  const _PaymentFormScreen(this.invoice, this.account);
 
   @override
   State<_PaymentFormScreen> createState() => _PaymentFormScreenState();
@@ -320,6 +326,7 @@ class _PaymentFormScreenState extends State<_PaymentFormScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
+          TransferAccountCard(widget.account),
           Text('Sisa tagihan: ${rupiah(widget.invoice['remaining_amount'])}', style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           TextFormField(

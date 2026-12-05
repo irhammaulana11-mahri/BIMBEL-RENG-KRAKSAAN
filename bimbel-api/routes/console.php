@@ -2,6 +2,8 @@
 
 use App\Services\Academic\PendingRequestCloser;
 use App\Services\Exam\ExamAttemptService;
+use App\Services\Finance\InvoiceReminderService;
+use App\Support\LocalTime;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -33,3 +35,9 @@ Artisan::command('exams:finalize-expired', function (ExamAttemptService $attempt
     $this->info($attempts->finalizeExpired() . ' ujian dikumpulkan otomatis.');
 })->purpose('Kumpulkan percobaan ujian yang waktunya habis');
 Schedule::command('exams:finalize-expired')->everyMinute()->withoutOverlapping(10);
+
+// Pengingat tagihan menjelang dan lewat jatuh tempo ke orang tua
+Artisan::command('finance:remind-invoices', function (InvoiceReminderService $reminders) {
+    $this->info($reminders->send() . ' tagihan diingatkan.');
+})->purpose('Kirim pengingat jatuh tempo tagihan');
+Schedule::command('finance:remind-invoices')->dailyAt('08:00')->timezone(LocalTime::TIMEZONE)->withoutOverlapping(60);

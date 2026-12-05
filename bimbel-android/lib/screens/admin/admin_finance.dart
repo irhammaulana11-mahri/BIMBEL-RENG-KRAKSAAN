@@ -337,6 +337,20 @@ class _PaymentDetailScreenState extends State<_PaymentDetailScreen> {
 |--------------------------------------------------------------------------
 */
 
+/// Seluruh tagihan terbuka dari semua halaman, agar daftar dan saringan bulannya lengkap.
+Future<Map> _allOpenInvoices(Map<String, dynamic> query) async {
+  Future<Map> page(int number) async =>
+      await api.get('/admin/finance/invoices', query: {...query, 'page': number, 'per_page': 100}) as Map;
+
+  final first = await page(1);
+  final data = [...first['data'] as List];
+  final last = ((first['meta'] as Map?)?['last_page'] ?? 1) as int;
+  for (var number = 2; number <= last; number++) {
+    data.addAll((await page(number))['data'] as List);
+  }
+  return {...first, 'data': data};
+}
+
 class AdminInvoicesTab extends StatefulWidget {
   const AdminInvoicesTab({super.key});
 
@@ -403,11 +417,10 @@ class _AdminInvoicesTabState extends State<AdminInvoicesTab> {
       Expanded(
         child: AsyncView<Map>(
           key: ValueKey('$_keyword|$_overdueOnly'),
-          load: () async => await api.get('/admin/finance/invoices', query: {
+          load: () => _allOpenInvoices({
             'status': 'OPEN',
             'keyword': _keyword,
             if (_overdueOnly) 'overdue': 1,
-            'per_page': 50,
           }),
           builder: (context, res, reload) {
             final invoices = res['data'] as List? ?? [];

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Wallet, CheckCircle2, Paperclip, Hourglass } from "lucide-react";
 import { getParentInvoices, getParentPayments, getParentPaymentProof, paymentBadge } from "@/services/finance/financeService";
 import { formatRupiah } from "@/utils/format";
+import { paidTotal } from "@/utils/billing";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
@@ -31,8 +32,7 @@ export default function FinancePage() {
     loadFinance();
   }, []);
 
-  const confirmed = payments.filter((p) => p.status === "CONFIRMED");
-  const totalPaid = confirmed.reduce((sum, p) => sum + p.total_amount, 0);
+  const totalPaid = paidTotal(payments);
   const pending = payments.filter((p) => p.status === "PENDING").length;
 
   const filteredPayments = useMemo(() => {

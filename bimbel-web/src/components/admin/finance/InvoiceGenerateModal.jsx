@@ -3,13 +3,11 @@ import { X, CalendarPlus, Eye, AlertTriangle } from "lucide-react";
 import { getClasses } from "@/services/academic/classService";
 import { generateInvoices, previewInvoices } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatPeriod, formatRupiah } from "@/utils/format";
-
-// Default jatuh tempo: tanggal 10 pada periode tagihan
-const defaultDueDate = (period) => `${period}-10`;
+import { formatPeriod, formatRupiah, todayDate } from "@/utils/format";
+import { defaultDueDate } from "@/utils/billing";
 
 export default function InvoiceGenerateModal({ open, period, onClose, onDone }) {
-  const [form, setForm] = useState({ period, due_date: defaultDueDate(period) });
+  const [form, setForm] = useState({ period, due_date: defaultDueDate(period, todayDate()) });
   const [classes, setClasses] = useState([]);
   const [selected, setSelected] = useState([]);
   const [saving, setSaving] = useState(false);
@@ -19,7 +17,7 @@ export default function InvoiceGenerateModal({ open, period, onClose, onDone }) 
 
   useEffect(() => {
     if (!open) return;
-    setForm({ period, due_date: defaultDueDate(period) });
+    setForm({ period, due_date: defaultDueDate(period, todayDate()) });
     setError("");
     setPreview(null);
     getClasses({ perPage: 100, status_active: "true" })
@@ -81,11 +79,11 @@ export default function InvoiceGenerateModal({ open, period, onClose, onDone }) 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Periode</label>
-              <input type="month" required value={form.period} onChange={e => { setPreview(null); setForm({ period: e.target.value, due_date: defaultDueDate(e.target.value) }); }} className="w-full rounded-xl border px-3 py-2.5 text-sm" />
+              <input type="month" required value={form.period} onChange={e => { setPreview(null); setForm({ period: e.target.value, due_date: defaultDueDate(e.target.value, todayDate()) }); }} className="w-full rounded-xl border px-3 py-2.5 text-sm" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Jatuh Tempo</label>
-              <input type="date" required value={form.due_date} onChange={e => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-xl border px-3 py-2.5 text-sm" />
+              <input type="date" required min={todayDate()} value={form.due_date} onChange={e => setForm({ ...form, due_date: e.target.value })} className="w-full rounded-xl border px-3 py-2.5 text-sm" />
             </div>
           </div>
 

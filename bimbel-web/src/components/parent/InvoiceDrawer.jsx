@@ -4,6 +4,7 @@ import { getParentInvoice, INVOICE_STATUS, paymentBadge } from "@/services/finan
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah, formatPeriod } from "@/utils/format";
 import { downloadFile } from "@/utils/download";
+import TransferAccountBox from "./TransferAccountBox";
 
 const fmtDate = (v) => (v ? new Date(`${v}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "-");
 
@@ -12,13 +13,14 @@ const fmtDate = (v) => (v ? new Date(`${v}T00:00:00`).toLocaleDateString("id-ID"
  */
 export default function InvoiceDrawer({ invoiceId, onClose, onPay }) {
   const [inv, setInv] = useState(null);
+  const [account, setAccount] = useState(null);
   const [error, setError] = useState("");
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     setInv(null);
     setError("");
-    if (invoiceId) getParentInvoice(invoiceId).then((res) => setInv(res.data.data)).catch((err) => setError(getApiErrorMessage(err, "Gagal memuat invoice.")));
+    if (invoiceId) getParentInvoice(invoiceId).then((res) => { setInv(res.data.data); setAccount(res.data.payment_account || null); }).catch((err) => setError(getApiErrorMessage(err, "Gagal memuat invoice.")));
   }, [invoiceId]);
 
   if (!invoiceId) return null;
@@ -61,6 +63,7 @@ export default function InvoiceDrawer({ invoiceId, onClose, onPay }) {
 
           {inv && (
             <>
+              {isOpen && !inv.has_pending_payment && <TransferAccountBox account={account} />}
               <div className="grid grid-cols-2 gap-3 text-sm">
                 {[
                   ["Siswa", `${inv.student_name} (${inv.student_nis})`],

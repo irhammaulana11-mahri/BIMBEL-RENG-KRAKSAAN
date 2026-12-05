@@ -260,6 +260,21 @@ bersamaan, karena alamat API rapor berubah dan aplikasi Android lama tidak bisa 
 
 Rapor bulanan yang sudah terbit tidak dihapus; tampil sebagai **Arsip**. Draft bulanan lama tidak ditampilkan lagi.
 
+**Rekening tujuan transfer.** Isi di `.env` server agar orang tua melihatnya di tagihan (web, Android, PDF):
+
+```
+FINANCE_BANK_NAME="BRI"
+FINANCE_BANK_ACCOUNT="nomor rekening bimbel"
+FINANCE_BANK_HOLDER="nama pemilik rekening"
+```
+
+Lalu jalankan `php artisan config:cache` (atau `./scripts/update-server.sh`). Selama nomornya kosong, tidak ada
+rekening yang ditampilkan. Bangun ulang APK agar rekening dan alasan penolakan tampil di Android.
+
+**Pengingat tagihan.** `finance:remind-invoices` berjalan tiap pukul 08.00 WIB lewat cron `schedule:run` (§4):
+orang tua diingatkan 3 hari sebelum jatuh tempo dan sekali setelah lewat. Pada hari pertama, tiap tagihan lama yang
+masih menunggak mendapat satu pengingat; periksa dulu daftar tunggakan di Admin sebelum memasang.
+
 **Nginx tidak diperbarui otomatis.** Salin blok `/storage/`, blok `/apk/`, dan header `Content-Security-Policy` (termasuk izin skrip analytics) dari
 `docs/SERVER-SETUP.md` bagian C6 bila server belum memilikinya.
 

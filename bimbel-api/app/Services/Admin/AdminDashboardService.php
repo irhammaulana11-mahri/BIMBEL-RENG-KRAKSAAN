@@ -83,14 +83,14 @@ class AdminDashboardService {
             ],
             // Pekerjaan yang menunggu tindakan Admin
             'inbox' => [
-                ['key' => 'payments',      'label' => 'Bukti bayar menunggu verifikasi', 'count' => Payment::where('status', 'PENDING')->count(), 'link' => '/admin/finance'],
+                ['key' => 'payments',      'label' => 'Bukti bayar menunggu verifikasi', 'count' => Payment::where('status', 'PENDING')->count(), 'link' => '/admin/finance?tab=payment'],
                 ['key' => 'reschedule',    'label' => 'Pengajuan pindah jadwal', 'count' => RescheduleRequest::where('status', 'PENDING')->count(), 'link' => '/admin/reschedule-requests'],
                 ['key' => 'locations',     'label' => 'Pengajuan lokasi les sementara', 'count' => LocationChangeRequest::where('status', 'PENDING')->count(), 'link' => '/admin/location-requests'],
                 ['key' => 'registrations', 'label' => 'Pendaftaran anak dari orang tua', 'count' => StudentRegistrationRequest::where('status', 'PENDING')->count(), 'link' => '/admin/enrollments'],
                 ['key' => 'leads',         'label' => 'Lead baru belum dihubungi', 'count' => Lead::where('status', 'NEW')->count(), 'link' => '/admin/leads'],
                 ['key' => 'essays',        'label' => 'Jawaban ujian menunggu penilaian', 'count' => ExamResult::where('status', 'SUBMITTED')->count(), 'link' => '/admin/exam?perlu=nilai'],
                 ['key' => 'stuck',         'label' => 'Sesi lewat belum diselesaikan', 'count' => app(AttendanceService::class)->needingAction()['unfinished']->count(), 'link' => '/admin/attandances?perlu=unfinished'],
-                ['key' => 'overdue',       'label' => 'Tagihan lewat jatuh tempo', 'count' => $cash['receivables']['overdue_count'], 'link' => '/admin/finance'],
+                ['key' => 'overdue',       'label' => 'Tagihan lewat jatuh tempo', 'count' => $cash['receivables']['overdue_count'], 'link' => '/admin/finance?tab=invoice&overdue=1'],
             ],
             'month_close' => [
                 'previous_period'     => ProgressReportService::periodLabel($previous->year, $previous->month),

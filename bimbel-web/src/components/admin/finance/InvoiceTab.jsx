@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Search, CalendarPlus, FilePlus, AlertTriangle, Hourglass, Receipt, Wallet } from "lucide-react";
 import PremiumStatCard from "@/components/ui/StatCard";
 import InvoiceGenerateModal from "./InvoiceGenerateModal";
@@ -17,7 +18,9 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
   const [summary, setSummary] = useState({});
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1 });
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ status: "", keyword: "", overdue: false });
+  // ?overdue=1 dari pintasan dashboard langsung menyaring tunggakan semua periode
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState({ status: "", keyword: "", overdue: searchParams.get("overdue") === "1" });
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
   const [modal, setModal] = useState(null); // generate | manual

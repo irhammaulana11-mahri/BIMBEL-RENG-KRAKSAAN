@@ -116,4 +116,80 @@ class PaymentNotificationTest extends TestCase
         $this->assertCount(1, $this->notificationsOf('puA', 'invoice_issued'));
         $this->assertSame([], $this->notificationsOf('puB'));
     }
+
+    public function test_pembayaran_yang_dicatat_admin_memberi_tahu_orang_tua(): void {
+        $this->api('POST', '/admin/finance/payments', $this->tokenFor($this->f['admin']), [
+            'student_id' => $this->f['sA'], 'payment_date' => '2026-10-20', 'payment_method' => 'CASH',
+            'allocations' => [['invoice_id' => $this->f['invA'], 'amount' => 100000]],
+        ])->assertSuccessful();
+
+        $n = $this->notificationsOf('puA', 'payment_recorded');
+        $this->assertCount(1, $n);
+        $this->assertSame('/parent/billing', $n[0]['link']);
+        $this->assertStringContainsString('tunai', $n[0]['message']);
+        $this->assertStringContainsString('100.000', $n[0]['message']);
+        $this->assertSame([], $this->notificationsOf('puB'));
+    }
+
+    public function test_tagihan_dibatalkan_memberi_tahu_orang_tua_beserta_alasan(): void {
+        $this->api('PATCH', "/admin/finance/invoices/{$this->f['invA']}/cancel", $this->tokenFor($this->f['admin']), ['reason' => 'Dobel dibuat'])->assertOk();
+
+        $n = $this->notificationsOf('puA', 'invoice_cancelled');
+        $this->assertCount(1, $n);
+        $this->assertSame('Dobel dibuat', $n[0]['details']['Alasan']);
+        $this->assertSame([], $this->notificationsOf('puB'));
+    }
+
+    public function test_pengingat_menjelang_dan_lewat_jatuh_tempo_dikirim_sekali(): void {
+        // Fixture: tagihan A & B terbit 1 Okt, jatuh tempo 30 Okt; tagihan B sudah ada bukti menunggu
+        $this->api('POST', "/parent/invoices/{$this->f['invB']}/payments", $this->tokenFor($this->f['puB']), [
+            'amount' => 300000, 'payment_date' => '2026-10-20', 'payment_channel' => 'BRI',
+            'proof' => UploadedFile::fake()->create('bukti.pdf', 20, 'application/pdf'),
+        ])->assertOk();
+
+        $this->travelTo('2026-10-26 01:00:00');   // H-4: belum waktunya
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+        $this->assertSame([], $this->notificationsOf('puA'));
+
+        $this->travelTo('2026-10-27 01:00:00');   // H-3
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+        $this->travelTo('2026-10-28 01:00:00');
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+        $soon = $this->notificationsOf('puA', 'invoice_due_soon');
+        $this->assertCount(1, $soon);
+        $this->assertStringContainsString('30 Oktober 2026', $soon[0]['message']);
+        $this->assertSame('/parent/billing', $soon[0]['link']);
+
+        $this->travelTo('2026-10-31 01:00:00');   // lewat
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+        $this->assertCount(1, $this->notificationsOf('puA', 'invoice_overdue'));
+        $this->assertSame([], $this->notificationsOf('puB', 'invoice_overdue'));
+    }
+
+    public function test_tagihan_lunas_tidak_diingatkan(): void {
+        DB::table('finance.invoices')->update(['status' => 'PAID', 'paid_amount' => 300000, 'remaining_amount' => 0]);
+
+        $this->travelTo('2026-11-05 01:00:00');
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+
+        $this->assertSame([], $this->notificationsOf('puA'));
+    }
+
+    public function test_pengingat_tidak_dikirim_selama_pemulihan_data(): void {
+        $this->mock(\App\Services\System\BackupService::class)->shouldReceive('restoreInProgress')->andReturn([]);
+
+        $this->travelTo('2026-11-05 01:00:00');
+        $this->artisan('finance:remind-invoices')->assertSuccessful();
+
+        $this->assertSame([], $this->notificationsOf('puA'));
+    }
+
+    public function test_pintasan_dashboard_membuka_tab_yang_sesuai(): void {
+        $links = collect($this->api('GET', '/admin/dashboard', $this->tokenFor($this->f['admin']))->assertOk()->json('data.inbox'))
+            ->pluck('link', 'key');
+
+        $this->assertSame('/admin/finance?tab=payment', $links['payments']);
+        $this->assertSame('/admin/finance?tab=invoice&overdue=1', $links['overdue']);
+    }
 }

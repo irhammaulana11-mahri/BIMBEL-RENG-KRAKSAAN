@@ -34,6 +34,41 @@ class PaymentNotifier {
         });
     }
 
+    public function invoiceCancelled(Invoice $invoice): void {
+        $this->later('invoice_cancelled', fn() => $this->send($this->parentsOf($invoice->student), new PortalNotification(
+            'invoice_cancelled', 'Tagihan dibatalkan',
+            "Tagihan {$invoice->student?->full_name} sebesar " . Pdf::rupiah($invoice->total_amount) . ' dibatalkan dan tidak perlu dibayar.',
+            ['No. tagihan' => $invoice->invoice_no, 'Alasan' => $invoice->cancel_reason],
+            self::PARENT_LINK,
+        )));
+    }
+
+    public function reminder(Invoice $invoice, bool $overdue): void {
+        $date = $invoice->due_date->locale('id')->translatedFormat('d F Y');
+        $kind = $overdue ? 'invoice_overdue' : 'invoice_due_soon';
+
+        $this->later($kind, fn() => $this->send($this->parentsOf($invoice->student), new PortalNotification(
+            $kind, $overdue ? 'Tagihan lewat jatuh tempo' : 'Tagihan segera jatuh tempo',
+            "Tagihan {$invoice->student?->full_name} sebesar " . Pdf::rupiah($invoice->remaining_amount)
+                . ($overdue ? " sudah lewat jatuh tempo ({$date})." : " jatuh tempo {$date}."),
+            ['No. tagihan' => $invoice->invoice_no],
+            self::PARENT_LINK,
+            $invoice->id,
+        )));
+    }
+
+    /** Pembayaran yang dicatat Admin: orang tua bisa memastikan uangnya benar tercatat. */
+    public function recorded(Payment $payment): void {
+        $method = $payment->payment_method === 'CASH' ? 'tunai' : 'transfer';
+
+        $this->later('payment_recorded', fn() => $this->send($this->parentsOf($payment->student), new PortalNotification(
+            'payment_recorded', 'Pembayaran dicatat',
+            "Pembayaran {$method} {$payment->student?->full_name} sebesar " . Pdf::rupiah($payment->total_amount) . ' sudah dicatat bimbel.',
+            ['No. pembayaran' => $payment->payment_no],
+            self::PARENT_LINK,
+        )));
+    }
+
     public function proofSubmitted(Payment $payment): void {
         $this->later('payment_submitted', function () use ($payment) {
             $admins = User::where('is_active', true)

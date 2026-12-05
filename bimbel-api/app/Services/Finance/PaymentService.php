@@ -52,6 +52,7 @@ class PaymentService {
 
             foreach ($invoices as $invoice) $this->invoiceService->recalculate($invoice);
             $this->audit->record($payment, 'RECORDED', meta: ['allocations' => $data['allocations']]);
+            $this->notifier->recorded($payment);
 
             return $payment;
         });

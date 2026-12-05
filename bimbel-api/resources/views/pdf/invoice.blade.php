@@ -55,6 +55,9 @@
   @endif
 
   @if($invoice->status !== 'PAID' && $invoice->status !== 'CANCELLED')
-    <div class="box">Pembayaran dapat dilakukan tunai di kantor bimbel atau transfer, lalu unggah bukti transfer di menu Tagihan pada aplikasi / web portal orang tua.</div>
+    @php($account = \App\Services\Finance\TransferAccount::current())
+    <div class="box">Pembayaran dapat dilakukan tunai di kantor bimbel atau transfer, lalu unggah bukti transfer di menu Tagihan pada aplikasi / web portal orang tua.
+      @if($account)<br><b>Rekening tujuan: {{ $account['bank'] }} {{ $account['number'] }}@if($account['holder']) a.n. {{ $account['holder'] }}@endif</b>@endif
+    </div>
   @endif
 @endsection

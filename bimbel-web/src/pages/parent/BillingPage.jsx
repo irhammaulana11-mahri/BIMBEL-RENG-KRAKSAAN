@@ -10,6 +10,7 @@ import { formatRupiah, formatPeriod, todayDate } from "@/utils/format";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
+import TransferAccountBox from "../../components/parent/TransferAccountBox";
 import { downloadFile } from "@/utils/download";
 import DateField from "@/components/ui/DateField";
 import { fromIsoDate } from "@/utils/date";
@@ -21,6 +22,7 @@ export default function ParentBillingPage() {
   const [invoices, setInvoices] = useState([]);
   const [summary, setSummary] = useState({ outstanding: 0, open_count: 0, overdue_count: 0 });
   const [children, setChildren] = useState([]);
+  const [account, setAccount] = useState(null);
   const [childFilter, setChildFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(null);
@@ -46,6 +48,7 @@ export default function ParentBillingPage() {
       setInvoices(res.data.data || []);
       setSummary(res.data.summary || {});
       setChildren(res.data.children || []);
+      setAccount(res.data.payment_account || null);
     } catch (err) {
       showError(getApiErrorMessage(err, "Gagal mengambil tagihan."));
     } finally {
@@ -86,6 +89,8 @@ export default function ParentBillingPage() {
         <PremiumStatCard title="Tagihan Aktif" value={summary.open_count ?? 0} desc="Belum lunas / dibayar sebagian" icon={Receipt} colorClass="text-blue-700" />
         <PremiumStatCard title="Lewat Jatuh Tempo" value={summary.overdue_count ?? 0} desc={summary.overdue_count > 0 ? "Segera lakukan pembayaran" : "Tidak ada tunggakan"} icon={AlertTriangle} colorClass={summary.overdue_count > 0 ? "text-amber-700" : "text-green-700"} />
       </div>
+
+      {summary.open_count > 0 && <TransferAccountBox account={account} />}
 
       <div className="flex flex-wrap gap-2">
         {[
@@ -172,6 +177,7 @@ export default function ParentBillingPage() {
 
       <InvoiceDrawer invoiceId={detailId} onClose={() => setDetailId(null)} onPay={(inv) => { setDetailId(null); setPaying(inv); }} />
       <PaymentProofModal
+        account={account}
         invoice={paying}
         onClose={() => setPaying(null)}
         onDone={(message) => { setPaying(null); showSuccess(message); loadInvoices(); }}
@@ -180,7 +186,7 @@ export default function ParentBillingPage() {
   );
 }
 
-function PaymentProofModal({ invoice, onClose, onDone }) {
+function PaymentProofModal({ account, invoice, onClose, onDone }) {
   const [form, setForm] = useState({ amount: "", payment_date: todayDate(), payment_channel: "", reference_no: "", note: "" });
   const [file, setFile] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -238,6 +244,7 @@ function PaymentProofModal({ invoice, onClose, onDone }) {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3">
+          <TransferAccountBox account={account} />
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Nominal Transfer</label>
