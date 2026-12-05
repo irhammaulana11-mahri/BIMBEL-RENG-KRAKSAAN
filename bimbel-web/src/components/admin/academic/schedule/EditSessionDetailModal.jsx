@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { X, FileText, Check } from "lucide-react";
+import { FileText, Save } from "lucide-react";
+import ModalShell from "@/components/ui/ModalShell";
+import Button from "@/components/ui/Button";
 import { updateSessionDetails } from "@/services/academic/scheduleService";
 import { getApiErrorMessage } from "@/utils/apiError";
 
@@ -41,27 +43,21 @@ export default function EditSessionDetailModal({ open, session, onClose, onSucce
   if (!open || !session) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col">
-        
-        {/* HEADER */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
-              <FileText size={20} />
-            </div>
-            <div>
-              <h3 className="text-lg font-black text-gray-900 tracking-tight">Edit Detail Sesi</h3>
-              <p className="text-xs font-medium text-gray-500">Perbarui URL, lokasi, atau catatan operasional.</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
-            <X size={18} />
-          </button>
-        </div>
-
-        {/* FORM */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+    <ModalShell
+      open
+      onClose={onClose}
+      maxWidth="max-w-md"
+      icon={FileText}
+      title="Ubah Detail Sesi"
+      description="Ruangan, tautan pertemuan, atau catatan sesi ini."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          <Button type="submit" form="form-detail-sesi" loading={loading}><Save size={16} /> Simpan</Button>
+        </>
+      }
+    >
+      <form id="form-detail-sesi" onSubmit={handleSubmit} className="space-y-4">
           {error && <p className="text-sm font-semibold text-rose-600" role="alert">{error}</p>}
           {session.class_type === "ONLINE" && (
             <div>
@@ -96,25 +92,7 @@ export default function EditSessionDetailModal({ open, session, onClose, onSucce
               placeholder="Catatan untuk sesi ini..."
             />
           </div>
-
-          <div className="pt-4 flex justify-end gap-2">
-            <button 
-              type="button" 
-              onClick={onClose} 
-              className="px-4 py-2 border border-gray-200 text-gray-600 rounded-xl font-bold text-xs hover:bg-gray-50"
-            >
-              Batal
-            </button>
-            <button 
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2 bg-blue-600 text-white rounded-xl font-bold text-xs flex items-center gap-2 hover:bg-blue-700 disabled:opacity-50"
-            >
-              {loading ? "Menyimpan..." : <><Check size={14} /> Simpan Perubahan</>}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </ModalShell>
   );
 }

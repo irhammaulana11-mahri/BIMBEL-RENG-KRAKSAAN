@@ -22,9 +22,9 @@ export default function StepSummary({ formData, classList }) {
       {/* KARTU SUKSES PREVIEW */}
       <div className="p-5 bg-blue-600 rounded-2xl text-white shadow-md flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-black tracking-tight">Siap Melakukan Generate!</h3>
+          <h3 className="text-lg font-black tracking-tight">Siap Disimpan</h3>
           <p className="text-blue-100 text-xs mt-1 font-medium">
-            Sistem telah merancang <strong className="font-bold text-white text-sm mx-1">{totalSessions}</strong> sesi KBM siap pakai.
+            <strong className="font-bold text-white text-sm mr-1">{totalSessions}</strong> sesi akan dibuat.
           </p>
         </div>
         <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center shrink-0">
@@ -111,7 +111,7 @@ export default function StepSummary({ formData, classList }) {
       <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 flex items-start gap-2">
         <CheckCircle2 size={16} className="text-amber-600 mt-0.5 shrink-0" />
         <p className="text-xs text-amber-800 font-medium">
-          Tinjau kembali pola jadwal di atas. Dengan menekan tombol <strong>Konfirmasi & Generate KBM</strong>, sistem akan secara massal menyusun sesi belajar di kalender akademik Bimbel.
+          Tinjau kembali pola jadwal di atas. Tombol <strong>Simpan Jadwal</strong> membuat pola mingguan beserta seluruh sesinya.
         </p>
       </div>
 

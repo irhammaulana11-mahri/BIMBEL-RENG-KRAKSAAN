@@ -3,7 +3,7 @@ import { addScheduleSessions, deleteSchedule, getPatternOverview } from "@/servi
 import { X, CalendarClock, Clock, User, MapPin, Edit2, PlayCircle, PauseCircle, CalendarPlus, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirmation";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { deactivatePatternMessage } from "@/utils/schedule";
+import { deactivatePatternMessage, formatDay } from "@/utils/schedule";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // pastikan path sesuai
 
 export default function MasterPreview({ open, master, onClose, onEditPattern, onToggleStatus, onActionComplete }) {
@@ -47,10 +47,11 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
         title: "Nonaktifkan Pola",
         message: deactivatePatternMessage(master, stats?.upcoming ?? 0),
         confirmText: "Ya, Nonaktifkan",
-        confirmButtonClass: "bg-red-600 hover:bg-red-700",
+        variant: "danger",
       });
       if (!ok) return;
     }
+    setError("");
     onToggleStatus();
   };
 
@@ -68,7 +69,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
       title: "Hapus Pola",
       message: `Pola ${master.subject_name} di ${master.class_name} beserta seluruh sesinya akan dihapus permanen.`,
       confirmText: "Ya, Hapus",
-      confirmButtonClass: "bg-red-600 hover:bg-red-700",
+      variant: "danger",
     });
     if (!ok) return;
     run(async () => {
@@ -96,8 +97,8 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
               <CalendarClock size={20} />
             </div>
             <div>
-              <h3 className="text-sm font-black text-gray-900">Preview Master Pola</h3>
-              <p className="text-xs font-semibold text-gray-500">Template Jadwal Rutin</p>
+              <h3 className="text-sm font-black text-gray-900">Detail Pola Mingguan</h3>
+              <p className="text-xs font-semibold text-gray-500">Dipakai untuk membuat sesi</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-200 rounded-lg transition-colors">
@@ -154,7 +155,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
           
           {stats && (
             <div className="space-y-2">
-              <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Sesi Hasil Generate ({stats.total})</p>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Sesi dari Pola Ini ({stats.total})</p>
               <div className="grid grid-cols-5 gap-1.5 text-center">
                 {[
                   ["Terjadwal", stats.by_status.SCHEDULED, "bg-slate-50 border-slate-200 text-slate-700"],
@@ -175,7 +176,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
                 </div>
               )}
               <p className="text-xs text-gray-600">
-                {stats.next ? <>Sesi berikutnya: <b>{stats.next.session_date}</b> (pertemuan ke-{stats.next.meeting_no})</> : "Tidak ada sesi mendatang."}
+                {stats.next ? <>Sesi berikutnya: <b>{formatDay(stats.next.session_date)}</b> (pertemuan ke-{stats.next.meeting_no})</> : "Tidak ada sesi mendatang."}
               </p>
             </div>
           )}
@@ -211,7 +212,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
           <div className="p-4 bg-amber-50/50 border border-amber-100 rounded-xl">
              <p className="text-xs font-medium text-amber-800 text-center">
                {isActive
-                 ? "Ini pola jadwal (master). Mengedit pola mengubah sesi yang belum berjalan; sesi yang sudah selesai tidak berubah."
+                 ? "Mengubah pola bisa diterapkan ke sesi yang belum berjalan; sesi yang sudah selesai tidak berubah."
                  : "Pola nonaktif: tidak dipakai lagi untuk sesi baru. Aktifkan kembali untuk mengubah pola."}
              </p>
           </div>
@@ -237,7 +238,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
             title={isActive ? "" : "Aktifkan pola terlebih dahulu"}
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-sm shadow-amber-500/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            <Edit2 size={16} /> Edit Pola Jadwal
+            <Edit2 size={16} /> Ubah Pola
           </button>
         </div>
       </div>

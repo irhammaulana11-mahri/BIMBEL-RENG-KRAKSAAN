@@ -3,8 +3,9 @@ import {
   X, Clock, MapPin, User, Users, 
   RotateCcw, XCircle, History, AlertTriangle, FileText
 } from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { id } from "date-fns/locale";
+import ModalShell from "@/components/ui/ModalShell";
+import Button from "@/components/ui/Button";
+import { formatDay, statusInfo } from "@/utils/schedule";
 import EditSessionDetailModal from "./EditSessionDetailModal"; // 🟢 Import Komponen Baru
 import RescheduleModal from "./RescheduleModal"; // Pastikan path import sesuai
 import { cancelSession, getSessionOverview } from "@/services/academic/scheduleService";
@@ -20,6 +21,8 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
   // State untuk Modal Cancel
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const [otherReason, setOtherReason] = useState("");
+  const reason = (cancelReason === "Lainnya" ? otherReason : cancelReason).trim();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [isAttendanceOpen, setIsAttendanceOpen] = useState(false);
@@ -44,37 +47,19 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
   const isRunning = session.status === "IN_PROGRESS";
   const att = overview?.attendance;
 
-  // Format tanggal menjadi: Senin, 20 Juli 2026
-  const formatDateDisplay = (dateString) => {
-    if (!dateString) return "-";
-    try {
-      return format(parseISO(dateString), "EEEE, dd MMMM yyyy", { locale: id });
-    } catch {
-      return dateString;
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "ONGOING":
-      case "IN_PROGRESS": return <span className="bg-blue-100 text-blue-700 border-blue-200 border px-2 py-0.5 rounded text-[10px] font-black uppercase">Sedang Berlangsung</span>;
-      case "COMPLETED": return <span className="bg-emerald-100 text-emerald-700 border-emerald-200 border px-2 py-0.5 rounded text-[10px] font-black uppercase">Selesai</span>;
-      case "CANCELLED": return <span className="bg-rose-100 text-rose-700 border-rose-200 border px-2 py-0.5 rounded text-[10px] font-black uppercase">Dibatalkan</span>;
-      case "RESCHEDULED": return <span className="bg-amber-100 text-amber-700 border-amber-200 border px-2 py-0.5 rounded text-[10px] font-black uppercase">Dipindah</span>;
-      default: return <span className="bg-slate-100 text-slate-700 border-slate-200 border px-2 py-0.5 rounded text-[10px] font-black uppercase">Dijadwalkan</span>;
-    }
-  };
+  const formatDateDisplay = (date) => formatDay(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const status = statusInfo(session.status);
 
   // Handler Batalkan Sesi
   const handleCancelSession = async () => {
-    if (!cancelReason.trim()) {
+    if (!reason) {
         showError("Alasan pembatalan wajib diisi!");
         return;
     }
     
     try {
         setIsSubmitting(true);
-        await cancelSession(session.id, { reason: cancelReason });
+        await cancelSession(session.id, { reason });
         onActionComplete?.("Sesi berhasil dibatalkan.");
         setIsCancelConfirmOpen(false);
         onClose();
@@ -101,10 +86,10 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
           <div className="flex items-center gap-2 mb-2">
             {session.meeting_no && (
               <span className="text-[11px] font-black bg-blue-600 text-white px-2.5 py-0.5 rounded-md shadow-sm">
-                Meeting {session.meeting_no}
+                Pertemuan {session.meeting_no}
               </span>
             )}
-            {getStatusBadge(session.status)}
+            <span className={`border px-2 py-0.5 rounded text-[10px] font-black uppercase ${status.badge}`}>{status.label}</span>
           </div>
           
           <h2 className="text-2xl font-black text-gray-950 tracking-tight leading-tight">
@@ -256,7 +241,7 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
           {notStarted && (
             <div className="grid grid-cols-3 gap-2">
               <button onClick={() => setIsEditDetailOpen(true)} className="inline-flex flex-col items-center justify-center gap-1 p-2 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[10px] rounded-xl border border-slate-200">
-                <FileText size={14} /> Edit Detail
+                <FileText size={14} /> Ubah Detail
               </button>
               <button onClick={() => setIsRescheduleOpen(true)} className="inline-flex flex-col items-center justify-center gap-1 p-2 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-[10px] rounded-xl border border-amber-200">
                 <RotateCcw size={14} /> Pindah Jadwal
@@ -269,66 +254,41 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
         </div>
       </div>
 
-      {/* RENDER MODAL PEMBATALAN DI ATAS DRAWER */}
-      {isCancelConfirmOpen && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-            <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden p-6 animate-in zoom-in-95">
-                <div className="flex justify-between items-start mb-4">
-                    <div className="flex items-center gap-3">
-                        <div className="p-2 bg-rose-50 text-rose-600 rounded-lg">
-                            <AlertTriangle size={20} />
-                        </div>
-                        <h3 className="text-lg font-black text-gray-900">Batalkan Sesi?</h3>
-                    </div>
-                    <button onClick={() => setIsCancelConfirmOpen(false)} className="text-gray-400 hover:text-gray-700">
-                        <X size={20} />
-                    </button>
-                </div>
-
-                <div className="mb-4 text-sm text-gray-600">
-                    Anda akan membatalkan sesi:<br/>
-                    <strong className="text-gray-900">{session.subject_name} ({session.class_name})</strong><br/>
-                    {formatDateDisplay(session.session_date)} | {session.start_time} - {session.end_time}
-                </div>
-
-                <div className="mb-6">
-                    <label className="block text-xs font-bold text-gray-700 mb-2">Alasan pembatalan <span className="text-rose-500">*</span></label>
-                    <select 
-                        value={cancelReason}
-                        onChange={(e) => setCancelReason(e.target.value)}
-                        className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-rose-500 outline-none"
-                    >
-                        <option value="">-- Pilih Alasan --</option>
-                        <option value="Tentor berhalangan">Tentor berhalangan</option>
-                        <option value="Permintaan siswa/kelas">Permintaan siswa/kelas</option>
-                        <option value="Ruangan/Fasilitas bermasalah">Ruangan/Fasilitas bermasalah</option>
-                        <option value="Lainnya">Lainnya...</option>
-                    </select>
-                </div>
-
-                <div className="bg-rose-50 border border-rose-100 p-3 rounded-lg text-xs text-rose-800 mb-6">
-                    ⚠️ <strong>Sesi tidak akan dihapus dari sistem.</strong><br/>
-                    Status sesi akan berubah menjadi <strong>DIBATALKAN</strong> dan tercatat di riwayat.
-                </div>
-
-                <div className="flex justify-end gap-3">
-                    <button 
-                        onClick={() => setIsCancelConfirmOpen(false)}
-                        className="px-4 py-2 border border-gray-300 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50"
-                    >
-                        Kembali
-                    </button>
-                    <button 
-                        onClick={handleCancelSession}
-                        disabled={!cancelReason.trim() || isSubmitting}
-                        className="px-4 py-2 bg-rose-600 text-white rounded-xl text-sm font-bold hover:bg-rose-700 disabled:opacity-50"
-                    >
-                        {isSubmitting ? "Memproses..." : "Batalkan Sesi"}
-                    </button>
-                </div>
-            </div>
+      <ModalShell
+        open={isCancelConfirmOpen}
+        onClose={() => setIsCancelConfirmOpen(false)}
+        maxWidth="max-w-md"
+        icon={AlertTriangle}
+        iconClass="bg-rose-50 text-rose-600"
+        title="Batalkan Sesi?"
+        description={`${session.subject_name} (${session.class_name}) · ${formatDateDisplay(session.session_date)} ${session.start_time}`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setIsCancelConfirmOpen(false)}>Kembali</Button>
+            <Button variant="danger" loading={isSubmitting} disabled={!reason} onClick={handleCancelSession}>Batalkan Sesi</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <label className="block text-xs font-bold text-gray-700">
+            Alasan pembatalan <span className="text-rose-500">*</span>
+            <select value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} className="mt-2 w-full border border-gray-300 rounded-xl p-3 text-sm font-medium focus:ring-2 focus:ring-rose-500 outline-none">
+              <option value="">-- Pilih Alasan --</option>
+              <option value="Tentor berhalangan">Tentor berhalangan</option>
+              <option value="Permintaan siswa/kelas">Permintaan siswa/kelas</option>
+              <option value="Ruangan/Fasilitas bermasalah">Ruangan/Fasilitas bermasalah</option>
+              <option value="Lainnya">Lainnya...</option>
+            </select>
+          </label>
+          {cancelReason === "Lainnya" && (
+            <input type="text" maxLength={30} value={otherReason} onChange={(e) => setOtherReason(e.target.value)} placeholder="Tulis alasan (maks. 30 huruf)"
+              aria-label="Alasan lain" className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-rose-500 outline-none" />
+          )}
+          <p className="rounded-xl border border-rose-100 bg-rose-50 p-3 text-xs text-rose-800">
+            Sesi tidak dihapus, hanya berstatus <b>Dibatalkan</b>. Siswa, orang tua, dan tentor akan diberi tahu beserta alasannya.
+          </p>
         </div>
-      )}
+      </ModalShell>
 
       {/* RENDER WIZARD RESCHEDULE */}
       <EditSessionDetailModal 

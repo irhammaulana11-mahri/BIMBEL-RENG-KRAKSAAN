@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
-import { X, CalendarClock, AlertTriangle, ArrowRight, ArrowLeft, Check, CalendarDays, Clock, User, MapPin } from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { id } from "date-fns/locale";
+import { CalendarClock, AlertTriangle, ChevronRight, ChevronLeft, Check, CalendarDays, Clock, User, MapPin, Save } from "lucide-react";
+import ModalShell from "@/components/ui/ModalShell";
+import Button from "@/components/ui/Button";
+import Stepper from "@/components/ui/Stepper";
+import { formatDay } from "@/utils/schedule";
 import { getApiErrorMessage } from "@/utils/apiError";
 
 // 🟢 Import fungsi dari Service Frontend (Tidak ada API Hardcode)
 import { validateRescheduleSession, rescheduleSession } from "@/services/academic/scheduleService";
 import { getTentors } from "@/services/admin/tentorService"; // Sesuaikan path ini
-import { getLocations } from "@/services/admin/locationService"; // Sesuaikan path ini
 
 export default function RescheduleModal({ open, session, onClose, onSuccess }) {
   const [step, setStep] = useState(1);
@@ -15,7 +16,6 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
   
   // Master data state
   const [tentors, setTentors] = useState([]);
-  const [_locations, setLocations] = useState([]);
   const [conflictError, setConflictError] = useState(null);
 
   // Form state untuk jadwal baru
@@ -24,7 +24,6 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
     start_time: "",
     end_time: "",
     tentor_id: "",
-    location_id: "",
     room_name: "",
     meeting_url: "",
     reason: "",
@@ -39,14 +38,12 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
       // 🟢 PENCEGAHAN ERROR "tentor_id required":
       // Ambil ID dari root (session.tentor_id) atau relasi (session.tentor.id)
       const safeTentorId = session.tentor_id || session.tentor?.id || "";
-      const safeLocationId = session.location_id || session.location?.id || "";
 
       setFormData({
         session_date: session.session_date || "",
         start_time: session.start_time?.substring(0, 5) || "",
         end_time: session.end_time?.substring(0, 5) || "",
         tentor_id: safeTentorId,
-        location_id: safeLocationId,
         room_name: session.room_name || "",
         meeting_url: session.meeting_url || "",
         reason: "",
@@ -58,16 +55,10 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
 
   const fetchMasterData = async () => {
     try {
-      // 🟢 Panggil data Master melalui Service Frontend
-      const [resTentors, resLocations] = await Promise.all([
-        getTentors({ perPage: 100 }).catch(() => ({ data: { data: [] } })),
-        getLocations({ perPage: 100 }).catch(() => ({ data: { data: [] } }))
-      ]);
-      
-      setTentors(resTentors.data?.data || resTentors.data || []);
-      setLocations(resLocations.data?.data || resLocations.data || []);
+      const res = await getTentors({ perPage: 100 });
+      setTentors(res.data?.data || res.data || []);
     } catch (error) {
-      console.error("Gagal memuat data referensi:", error);
+      setConflictError(getApiErrorMessage(error, "Gagal memuat daftar tentor."));
     }
   };
 
@@ -138,14 +129,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
 
   if (!open || !session) return null;
 
-  const formatDateDisplay = (dateString) => {
-    if (!dateString) return "-";
-    try {
-      return format(parseISO(dateString), "EEEE, dd MMMM yyyy", { locale: id });
-    } catch {
-      return dateString;
-    }
-  };
+  const formatDateDisplay = (date) => formatDay(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   // Mencari nama tentor baru berdasarkan pilihan
   const getSelectedTentorName = () => {
@@ -162,51 +146,33 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
     "Lainnya"
   ];
 
+  const STEPS = ["Jadwal Saat Ini", "Jadwal Baru", "Konfirmasi"];
+
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        
-        {/* HEADER */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-50 text-amber-600 rounded-lg">
-              <CalendarClock size={20} />
-            </div>
-            <div>
-              <h3 className="text-lg font-black text-gray-900 tracking-tight">Reschedule Session</h3>
-              <p className="text-xs font-medium text-gray-500">Ubah jadwal sesi tanpa mengubah master schedule kelas.</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors">
-            <X size={18} />
-          </button>
-        </div>
+    <ModalShell
+      open
+      onClose={onClose}
+      maxWidth="max-w-2xl"
+      icon={CalendarClock}
+      iconClass="bg-amber-50 text-amber-600"
+      title="Pindah Jadwal Sesi"
+      description="Pola mingguan kelas tidak ikut berubah."
+      footer={
+        <>
+          <Button variant="secondary" className="mr-auto" disabled={step === 1} onClick={handlePrev}>
+            <ChevronLeft size={16} /> Kembali
+          </Button>
+          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          {step < STEPS.length ? (
+            <Button loading={loading} onClick={handleNext}>Lanjut <ChevronRight size={16} /></Button>
+          ) : (
+            <Button loading={loading} onClick={handleSubmit}><Save size={16} /> Pindahkan Sesi</Button>
+          )}
+        </>
+      }
+    >
+      <Stepper steps={STEPS} current={step} onSelect={(number) => { setConflictError(null); setStep(number); }} />
 
-        {/* PROGRESS TABS */}
-        <div className="flex bg-slate-50 border-b border-gray-100 shrink-0">
-          {[
-            { id: 1, label: "Jadwal Saat Ini" },
-            { id: 2, label: "Jadwal Baru" },
-            { id: 3, label: "Konfirmasi" }
-          ].map((s) => (
-            <div 
-              key={s.id}
-              className={`flex-1 py-3 text-center text-xs font-bold border-b-2 transition-colors ${
-                step === s.id 
-                  ? "border-amber-500 text-amber-700 bg-amber-50/30" 
-                  : step > s.id 
-                    ? "border-emerald-500 text-emerald-600" 
-                    : "border-transparent text-gray-400"
-              }`}
-            >
-              Step {s.id}: {s.label}
-            </div>
-          ))}
-        </div>
-
-        {/* BODY */}
-        <div className="p-6 overflow-y-auto flex-1">
-          
           {/* Tampil di langkah mana pun galatnya terjadi */}
           {conflictError && (
             <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3" role="alert">
@@ -251,14 +217,14 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
                     <MapPin size={16} className="text-slate-400 mt-0.5" />
                     <div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase">Lokasi</p>
-                      <p className="text-sm font-semibold text-slate-700">{session.room_name || "Online"}</p>
+                      <p className="text-sm font-semibold text-slate-700">{session.place_label}</p>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-2">Alasan Reschedule <span className="text-red-500">*</span></label>
+                <label className="block text-xs font-bold text-gray-700 mb-2">Alasan pindah <span className="text-red-500">*</span></label>
                 <select 
                   value={formData.reason}
                   onChange={(e) => setFormData({...formData, reason: e.target.value})}
@@ -351,7 +317,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-2">Lokasi / Ruangan</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-2">Ruangan</label>
                   <input 
                     type="text" 
                     value={formData.room_name}
@@ -369,7 +335,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
             <div className="space-y-5 animate-in slide-in-from-right-4">
               <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-3">
                 <Check size={18} className="text-emerald-600" />
-                <h4 className="text-xs font-bold text-emerald-800">Pengecekan Konflik Berhasil. Jadwal tersedia.</h4>
+                <h4 className="text-xs font-bold text-emerald-800">Tidak ada bentrok. Siswa, orang tua, dan tentor akan diberi tahu.</h4>
               </div>
 
               {/* Tampilan Konfirmasi Mendetail Before-After */}
@@ -384,7 +350,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
                   <p className="text-xs font-medium text-slate-500 mt-1">
                     <User size={10} className="inline mr-1"/>{session.tentor_name}
                     <span className="mx-2 text-slate-300">|</span>
-                    <MapPin size={10} className="inline mr-1"/>{session.room_name || 'Gedung Pusat'}
+                    <MapPin size={10} className="inline mr-1"/>{session.place_label}
                   </p>
                 </div>
 
@@ -396,7 +362,7 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
                   <p className="text-xs font-bold text-amber-700 mt-1">
                     <User size={10} className="inline mr-1"/>{getSelectedTentorName()} 
                     <span className="mx-2 text-amber-300">|</span>
-                    <MapPin size={10} className="inline mr-1"/>{formData.room_name || 'Gedung Pusat'}
+                    <MapPin size={10} className="inline mr-1"/>{session.class_type === "REGULER" && formData.room_name !== (session.room_name || "") ? formData.room_name || "Tanpa ruangan" : session.place_label}
                   </p>
                 </div>
               </div>
@@ -410,37 +376,6 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
               </div>
             </div>
           )}
-        </div>
-
-        {/* FOOTER ACTIONS */}
-        <div className="p-4 border-t border-gray-100 flex justify-between bg-slate-50 shrink-0">
-          <button 
-            onClick={step > 1 ? handlePrev : onClose} 
-            className="px-5 py-2.5 bg-white border border-gray-200 text-gray-700 font-bold text-xs rounded-xl flex items-center gap-2 hover:bg-gray-50 transition-colors shadow-sm"
-          >
-            {step > 1 ? <><ArrowLeft size={14} /> Kembali</> : "Batal"}
-          </button>
-
-          {step < 3 ? (
-            <button
-              onClick={handleNext}
-              disabled={loading}
-              className="px-6 py-2.5 bg-amber-500 text-white font-bold text-xs rounded-xl flex items-center gap-2 hover:bg-amber-600 disabled:opacity-50 transition-all shadow-sm shadow-amber-500/20"
-            >
-              {loading ? "Memeriksa..." : <>Lanjut <ArrowRight size={14} /></>}
-            </button>
-          ) : (
-            <button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="px-6 py-2.5 bg-emerald-600 text-white font-bold text-xs rounded-xl flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-sm shadow-emerald-600/20"
-            >
-              <Check size={14} /> {loading ? "Menyimpan..." : "Konfirmasi & Simpan"}
-            </button>
-          )}
-        </div>
-
-      </div>
-    </div>
+    </ModalShell>
   );
 }

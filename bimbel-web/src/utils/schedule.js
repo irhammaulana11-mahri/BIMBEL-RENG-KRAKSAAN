@@ -67,3 +67,49 @@ export function deactivatePatternMessage(master, upcoming) {
     ? `${head} dan ${upcoming} sesi mendatang dibatalkan. Sesi yang dibatalkan tidak kembali saat pola diaktifkan lagi.`
     : `${head}. Tidak ada sesi mendatang yang terdampak.`;
 }
+
+const STATUSES = {
+  SCHEDULED: ["Terjadwal", "bg-slate-100 text-slate-700 border-slate-200", "bg-slate-300"],
+  PREPARING: ["Persiapan", "bg-sky-50 text-sky-700 border-sky-200", "bg-sky-400"],
+  IN_PROGRESS: ["Berlangsung", "bg-blue-100 text-blue-800 border-blue-200", "bg-blue-500"],
+  COMPLETED: ["Selesai", "bg-emerald-100 text-emerald-800 border-emerald-200", "bg-emerald-500"],
+  RESCHEDULED: ["Dipindah", "bg-amber-100 text-amber-800 border-amber-200", "bg-amber-500"],
+  CANCELLED: ["Dibatalkan", "bg-rose-100 text-rose-800 border-rose-200", "bg-rose-500"],
+  ACTIVE: ["Aktif", "bg-emerald-100 text-emerald-800 border-emerald-200", "bg-emerald-500"],
+  INACTIVE: ["Nonaktif", "bg-slate-100 text-slate-500 border-slate-200", "bg-slate-300"],
+};
+
+/** Label, kelas badge, dan warna pita untuk status sesi/pola. */
+export function statusInfo(status) {
+  const [label, badge, ribbon] = STATUSES[status] || [status || "-", STATUSES.SCHEDULED[1], STATUSES.SCHEDULED[2]];
+  return { label, badge, ribbon };
+}
+
+// Tanggal sesi berupa YYYY-MM-DD tanpa jam, jadi dihitung dalam UTC agar tidak bergeser
+const toDate = (iso) => new Date(`${String(iso).slice(0, 10)}T00:00:00Z`);
+
+export function formatDay(iso, options = { weekday: "short", day: "numeric", month: "short", year: "numeric" }) {
+  const date = toDate(iso);
+  return /^\d{4}-\d{2}-\d{2}/.test(String(iso)) ? date.toLocaleDateString("id-ID", { ...options, timeZone: "UTC" }) : "-";
+}
+
+export function addDays(iso, days) {
+  const date = toDate(iso);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Senin sampai Minggu pada minggu tanggal tersebut. */
+export function weekDays(iso) {
+  const monday = addDays(iso, -((toDate(iso).getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** Parameter daftar sesi untuk pilihan periode di halaman Jadwal. */
+export function periodParams(period, today) {
+  if (period === "today") return { date_from: today, date_to: today };
+  if (period === "week") return { date_from: weekDays(today)[0], date_to: weekDays(today)[6] };
+  if (period === "upcoming") return { date_from: today };
+  if (period === "history") return { date_to: addDays(today, -1), order: "desc" };
+  return {};
+}

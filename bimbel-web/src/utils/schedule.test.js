@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deactivatePatternMessage, generateSessions, sessionsKey, toScheduleRow } from "./schedule";
+import { addDays, deactivatePatternMessage, formatDay, generateSessions, periodParams, sessionsKey, statusInfo, toScheduleRow, weekDays } from "./schedule";
 
 describe("toScheduleRow", () => {
   const session = {
@@ -71,5 +71,43 @@ describe("deactivatePatternMessage", () => {
     expect(deactivatePatternMessage({ subject_name: "IPA", class_name: "5A" }, 0)).toBe(
       "Pola IPA di 5A akan dinonaktifkan. Tidak ada sesi mendatang yang terdampak."
     );
+  });
+});
+
+describe("statusInfo", () => {
+  it("memberi label Indonesia untuk status sesi dan pola", () => {
+    expect(["SCHEDULED", "PREPARING", "IN_PROGRESS", "COMPLETED", "RESCHEDULED", "CANCELLED", "ACTIVE", "INACTIVE"].map((s) => statusInfo(s).label))
+      .toEqual(["Terjadwal", "Persiapan", "Berlangsung", "Selesai", "Dipindah", "Dibatalkan", "Aktif", "Nonaktif"]);
+  });
+
+  it("tidak gagal untuk status tak dikenal", () => {
+    expect(statusInfo("LAIN").label).toBe("LAIN");
+  });
+});
+
+describe("tanggal", () => {
+  it("menulis tanggal Indonesia dan membiarkan nilai bukan tanggal", () => {
+    expect(formatDay("2026-12-07")).toBe("Sen, 7 Des 2026");
+    expect(formatDay("2026-12-07T00:00:00.000000Z")).toBe("Sen, 7 Des 2026");
+    expect(formatDay(1)).toBe("-");
+  });
+
+  it("menggeser tanggal melewati bulan", () => {
+    expect(addDays("2026-12-28", 7)).toBe("2027-01-04");
+    expect(addDays("2027-03-01", -1)).toBe("2027-02-28");
+  });
+
+  it("menyusun Senin sampai Minggu dari tanggal mana pun", () => {
+    const week = weekDays("2027-03-07"); // Minggu
+    expect([week[0], week[6], week.length]).toEqual(["2027-03-01", "2027-03-07", 7]);
+    expect(weekDays("2027-03-01")[0]).toBe("2027-03-01");
+  });
+
+  it("membentuk saringan per periode", () => {
+    expect(periodParams("today", "2027-03-03")).toEqual({ date_from: "2027-03-03", date_to: "2027-03-03" });
+    expect(periodParams("week", "2027-03-03")).toEqual({ date_from: "2027-03-01", date_to: "2027-03-07" });
+    expect(periodParams("upcoming", "2027-03-03")).toEqual({ date_from: "2027-03-03" });
+    expect(periodParams("history", "2027-03-03")).toEqual({ date_to: "2027-03-02", order: "desc" });
+    expect(periodParams("all", "2027-03-03")).toEqual({});
   });
 });

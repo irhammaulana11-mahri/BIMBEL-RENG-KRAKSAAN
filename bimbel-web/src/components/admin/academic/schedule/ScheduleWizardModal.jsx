@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
-import { X, CalendarDays, ArrowRight, ArrowLeft, Check } from "lucide-react";
+import { CalendarDays, ChevronRight, ChevronLeft, Save } from "lucide-react";
+import ModalShell from "@/components/ui/ModalShell";
+import Button from "@/components/ui/Button";
+import Stepper from "@/components/ui/Stepper";
 import { getUnscheduledClasses } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi
@@ -11,6 +14,8 @@ import StepPattern from "./steps/StepPattern";
 import StepLocation from "./steps/StepLocation";
 import StepSessions from "./steps/StepSessions";
 import StepSummary from "./steps/StepSummary";
+
+const STEPS = ["Kelas", "Pola", "Lokasi & Tanggal", "Sesi", "Ringkasan"];
 
 export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
   const [step, setStep] = useState(1);
@@ -127,77 +132,45 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className={`bg-white rounded-3xl p-6 shadow-2xl relative flex flex-col max-h-[90vh] transition-all duration-300 ${step === 4 ? "w-full max-w-5xl" : "w-full max-w-3xl"}`}>
-        
-        {/* HEADER */}
-        <div className="flex items-center justify-between border-b border-gray-100 pb-4 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-blue-50 text-blue-600 rounded-2xl shrink-0">
-              <CalendarDays size={20} />
-            </div>
-            <div>
-              <h3 className="text-lg font-black text-gray-950 tracking-tight">Auto-Generate Schedule Sessions</h3>
-              <p className="text-xs text-gray-500 mt-0.5 font-medium">Langkah {step} dari 5</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors">
-            <X size={20} />
-          </button>
-        </div>
-
-        {/* PROGRESS BAR */}
-        <div className="flex gap-1.5 py-4 shrink-0">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i <= step ? "bg-blue-600" : "bg-gray-100"}`} />
-          ))}
-        </div>
-
-        {/* WIZARD CONTENT */}
-        <div className="flex-1 overflow-y-auto pb-4 px-1">
-          {/* Langkah 2 menampilkan galatnya sendiri */}
-          {conflictError && step !== 2 && <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700" role="alert">{conflictError}</p>}
-          {step === 1 && <StepClass formData={formData} setFormData={setFormData} classList={classList} />}
-          {step === 2 && (
-            <StepPattern 
-              formData={formData} 
-              setFormData={setFormData} 
-              conflictError={conflictError} 
-              setConflictError={setConflictError} 
-            />
-          )}
-          {step === 3 && <StepLocation formData={formData} setFormData={setFormData} locationList={locationList} />}
-          {step === 4 && <StepSessions formData={formData} setFormData={setFormData} />}
-          {step === 5 && <StepSummary formData={formData} classList={classList} />}
-        </div>
-
-        {/* FOOTER ACTIONS */}
-        <div className="pt-4 border-t border-gray-100 flex justify-between shrink-0">
-          {step > 1 ? (
-            <button onClick={handlePrev} className="px-5 py-2.5 border border-gray-200 text-gray-600 font-bold text-xs rounded-xl flex items-center gap-2 hover:bg-gray-50 transition-colors">
-              <ArrowLeft size={14} /> Kembali
-            </button>
-          ) : <div />}
-
-          {step < 5 ? (
-            <button
-              onClick={handleNext}
-              disabled={isNextDisabled() || loading}
-              className="px-6 py-2.5 bg-blue-600 text-white font-bold text-xs rounded-xl flex items-center gap-2 hover:bg-blue-700 disabled:opacity-50 transition-all shadow-sm cursor-pointer"
-            >
-              {loading ? "Memeriksa..." : <>Lanjut <ArrowRight size={14} /></>}
-            </button>
+    <ModalShell
+      open
+      onClose={onClose}
+      maxWidth={step === 4 ? "max-w-5xl" : "max-w-3xl"}
+      icon={CalendarDays}
+      title="Buat Jadwal Kelas"
+      description={`Langkah ${step} dari ${STEPS.length}: ${STEPS[step - 1]}`}
+      footer={
+        <>
+          <Button variant="secondary" className="mr-auto" disabled={step === 1} onClick={handlePrev}>
+            <ChevronLeft size={16} /> Kembali
+          </Button>
+          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          {step < STEPS.length ? (
+            <Button loading={loading} disabled={isNextDisabled()} onClick={handleNext}>Lanjut <ChevronRight size={16} /></Button>
           ) : (
-            <button
-              onClick={handleSubmit}
-              disabled={loading}
-              className="px-6 py-2.5 bg-emerald-600 text-white font-bold text-xs rounded-xl flex items-center gap-2 hover:bg-emerald-700 transition-all shadow-sm cursor-pointer"
-            >
-              <Check size={14} /> {loading ? "Men-generate..." : "Konfirmasi & Generate KBM"}
-            </button>
+            <Button loading={loading} onClick={handleSubmit}><Save size={16} /> Simpan Jadwal</Button>
           )}
-        </div>
+        </>
+      }
+    >
+      <Stepper steps={STEPS} current={step} onSelect={(number) => { setConflictError(null); setStep(number); }} />
+
+      <div className="min-h-[320px]">
+        {/* Langkah 2 menampilkan galatnya sendiri */}
+        {conflictError && step !== 2 && <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700" role="alert">{conflictError}</p>}
+        {step === 1 && <StepClass formData={formData} setFormData={setFormData} classList={classList} />}
+        {step === 2 && (
+          <StepPattern
+            formData={formData}
+            setFormData={setFormData}
+            conflictError={conflictError}
+            setConflictError={setConflictError}
+          />
+        )}
+        {step === 3 && <StepLocation formData={formData} setFormData={setFormData} locationList={locationList} />}
+        {step === 4 && <StepSessions formData={formData} setFormData={setFormData} />}
+        {step === 5 && <StepSummary formData={formData} classList={classList} />}
       </div>
-    </div>
+    </ModalShell>
   );
 }

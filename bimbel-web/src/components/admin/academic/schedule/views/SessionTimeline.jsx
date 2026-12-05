@@ -1,6 +1,7 @@
 import { MapPin } from "lucide-react";
 import { groupBySchedule, formatScheduleLabel } from "../../../../utils/schedule.utils";
-import { TablePagination } from "@/components/ui/table";
+import { TablePagination, TableEmpty } from "@/components/ui/table";
+import { statusInfo } from "@/utils/schedule";
 
 
 export default function SessionTimeline({ data, onSelectSession,pagination = null, onPageChange}) {
@@ -9,12 +10,17 @@ export default function SessionTimeline({ data, onSelectSession,pagination = nul
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in">
+      {data.length === 0 && (
+        <table className="w-full rounded-xl border border-gray-200 bg-white">
+          <TableEmpty colSpan={1} title="Tidak ada jadwal" description="Tidak ada jadwal pada periode atau pencarian ini." />
+        </table>
+      )}
       {Object.entries(groupedData).map(([groupKey, sessions]) => (
         <div key={groupKey} className="relative">
           {/* Header Label yang Otomatis Menyesuaikan */}
           <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-sm py-2 mb-4">
             <h2 className="text-sm font-black text-blue-800 bg-blue-50 inline-block px-4 py-1.5 rounded-full border border-blue-200 shadow-sm uppercase">
-              🗓️ {formatScheduleLabel(sessions[0])}
+              {formatScheduleLabel(sessions[0])}
             </h2>
           </div>
 
@@ -42,12 +48,12 @@ export default function SessionTimeline({ data, onSelectSession,pagination = nul
                     <div className="flex items-start justify-between mb-2">
                       <div>
                         <span className="text-[10px] font-black text-blue-600 uppercase tracking-wider">
-                          {session.class_name} {session.meeting_no ? `• Meeting ${session.meeting_no}` : ""}
+                          {session.class_name} {session.meeting_no ? `• Pertemuan ${session.meeting_no}` : ""}
                         </span>
                         <h3 className="text-base font-bold text-gray-900 leading-tight">{session.subject_name}</h3>
                       </div>
-                      <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded text-[10px] font-bold">
-                        {session.status}
+                      <span className={`px-2 py-0.5 rounded border text-[10px] font-bold ${statusInfo(session.status).badge}`}>
+                        {statusInfo(session.status).label}
                       </span>
                     </div>
 

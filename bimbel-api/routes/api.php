@@ -263,6 +263,7 @@ Route::prefix('admin')
         
         Route::prefix('schedules')->group(function () {
             Route::get('/sessions', [ScheduleController::class, 'sessions']);
+            Route::get('/summary', [ScheduleController::class, 'summary']);
             Route::post('/wizard', [ScheduleController::class, 'storeWizard']);
             Route::put('/sessions/{session}/reschedule', [ScheduleController::class, 'rescheduleSession']);
             Route::post('/wizard/validate', [ScheduleController::class, 'validateWizard']);

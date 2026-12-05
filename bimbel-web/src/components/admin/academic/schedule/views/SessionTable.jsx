@@ -1,21 +1,10 @@
 import { MapPin, Video, CheckCircle2 } from "lucide-react";
 import { DAY_MAP } from "@/components/constants/schedule.constants";
 import { TablePagination, TableEmpty } from "@/components/ui/table";
+import { formatDay, statusInfo } from "@/utils/schedule";
 
 // 🟢 Tambahkan onPageChange di dalam destructured props
 export default function SessionTable({ data, dataSource, onSelectSession, pagination = null, onPageChange }) {
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "ONGOING":
-      case "IN_PROGRESS": return "bg-blue-100 text-blue-800 border-blue-200";
-      case "COMPLETED": return "bg-emerald-100 text-emerald-800 border-emerald-200";
-      case "CANCELLED": return "bg-rose-100 text-rose-800 border-rose-200";
-      case "RESCHEDULED": return "bg-amber-100 text-amber-800 border-amber-200";
-      case "ACTIVE": return "bg-emerald-100 text-emerald-800 border-emerald-200";
-      default: return "bg-slate-100 text-slate-700 border-slate-200";
-    }
-  };
-
   const getTypeColor = (type) => {
     if (type === "ONLINE") return "bg-purple-50 text-purple-700 border-purple-200";
     if (type === "PRIVATE") return "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -35,7 +24,7 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
         <table className="ui-table w-full text-left border-collapse">
           <thead>
             <tr className="bg-slate-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
-              <th className="p-4 w-32">{dataSource === "session" ? "Tanggal" : "Hari Master"}</th>
+              <th className="p-4 w-40">{dataSource === "session" ? "Tanggal" : "Hari"}</th>
               <th className="p-4">Kelas & Mapel</th>
               <th className="p-4">Tentor</th>
               <th className="p-4">Lokasi</th>
@@ -48,8 +37,8 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
           {!data || data.length === 0 ? (
             <TableEmpty
               colSpan={dataSource === "session" ? 6 : 5}
-              title="Belum ada data Jadwal"
-              description="Belum ada jadwal bimbingan yang terdaftar."
+              title="Tidak ada jadwal"
+              description="Tidak ada jadwal pada periode atau pencarian ini."
             />
           ) : (
             <tbody className="divide-y divide-gray-100 text-sm">
@@ -60,8 +49,8 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
                   className="hover:bg-slate-50/80 transition-colors cursor-pointer group"
                 >
                   <td className="p-4">
-                    <div className="font-bold text-gray-900 uppercase">
-                      {dataSource === "session" ? item.session_date : parseDay(item.session_date)}
+                    <div className="font-bold text-gray-900 whitespace-nowrap">
+                      {dataSource === "session" ? formatDay(item.session_date) : parseDay(item.session_date)}
                     </div>
                     <div className="text-[11px] font-mono font-bold text-gray-500 mt-0.5">
                       {item.start_time} - {item.end_time}
@@ -91,19 +80,19 @@ export default function SessionTable({ data, dataSource, onSelectSession, pagina
                   </td>
                   
                   <td className="p-4 text-center">
-                    <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold border ${getStatusColor(item.status)}`}>
-                      {item.status}
+                    <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold border ${statusInfo(item.status).badge}`}>
+                      {statusInfo(item.status).label}
                     </span>
                   </td>
 
                   {dataSource === "session" && (
                     <td className="p-4 text-center">
-                      {item.status === 'COMPLETED' ? (
+                      {["COMPLETED", "IN_PROGRESS"].includes(item.status) ? (
                          <span className="inline-flex items-center gap-1 bg-green-50 text-green-700 px-2 py-0.5 rounded-md font-mono text-[11px] border border-green-200">
                            <CheckCircle2 size={12}/> {item.attendance_count || 0}/{item.total_students || 0}
                          </span>
                       ) : (
-                         <span className="text-[10px] text-gray-400 font-semibold italic">Belum Absen</span>
+                         <span className="text-[10px] text-gray-400 font-semibold">{item.status === "CANCELLED" ? "-" : "Belum diabsen"}</span>
                       )}
                     </td>
                   )}

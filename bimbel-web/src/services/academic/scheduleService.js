@@ -13,6 +13,9 @@ export const getSessions = async (params = {}) => {
      const query = {
         keyword: params.keyword || "",
         status: params.status || "",
+        date_from: params.date_from || undefined,
+        date_to: params.date_to || undefined,
+        order: params.order || undefined,
         page: params.page || 1,
         per_page: params.perPage || 15,
     };
@@ -72,3 +75,5 @@ export const toggleScheduleStatus = (id, isActive) => {
 // Detail drawer sesi (absensi nyata, absen tentor, aktivitas, riwayat) & rekap pola jadwal
 export const getSessionOverview = (sessionId) => api.get(`/admin/schedules/sessions/${sessionId}/overview`);
 export const getPatternOverview = (scheduleId) => api.get(`/admin/schedules/${scheduleId}/overview`);
+
+export const getScheduleSummary = () => api.get("/admin/schedules/summary");

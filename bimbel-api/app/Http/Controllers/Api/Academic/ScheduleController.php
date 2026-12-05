@@ -99,10 +99,18 @@ class ScheduleController extends Controller {
     
 
     public function sessions(Request $request) {
-        $filters = $request->only(['keyword', 'status', 'date']);
-        $perPage = $request->integer('per_page', 15);
+        $filters = $request->only(['keyword', 'status']) + $request->validate([
+            'date_from' => ['nullable', 'date_format:Y-m-d'],
+            'date_to'   => ['nullable', 'date_format:Y-m-d'],
+            'order'     => ['nullable', 'in:asc,desc'],
+        ]);
+        $perPage = min($request->integer('per_page', 15), 200); // tampilan minggu memuat seminggu penuh
         $sessions = $this->scheduleService->getSessions($filters, $perPage);
         return ScheduleSessionResource::collection($sessions);
+    }
+
+    public function summary() {
+        return response()->json(['success' => true, 'data' => $this->scheduleService->summary()]);
     }
 
     /**

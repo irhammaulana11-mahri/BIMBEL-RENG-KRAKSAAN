@@ -12,7 +12,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
         </h4>
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
           <div className="w-full md:w-1/2">
-            <label className="text-[10px] font-bold text-blue-700 uppercase block mb-1">Tanggal Mulai (Start Date)</label>
+            <label className="text-[10px] font-bold text-blue-700 uppercase block mb-1">Tanggal Mulai</label>
             <input
               type="date"
               value={formData.start_date}
@@ -21,7 +21,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
             />
           </div>
           <p className="text-xs text-blue-700 font-medium leading-relaxed w-full md:w-1/2">
-            Tanggal ini digunakan sebagai <strong className="font-bold">titik awal perhitungan</strong> oleh sistem untuk men-generate seluruh sesi pertemuan ke depan berdasarkan pola hari yang telah Anda buat di Step 2.
+            Tanggal ini digunakan sebagai <strong className="font-bold">titik awal perhitungan</strong> oleh sistem untuk membuat seluruh sesi pertemuan ke depan berdasarkan pola hari dari langkah Pola.
           </p>
         </div>
       </div>
@@ -75,7 +75,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
               className="w-full border border-gray-200 rounded-xl p-2.5 text-sm font-medium text-blue-600 bg-gray-50 focus:bg-white"
             />
             <p className="text-[10px] text-gray-400 mt-1.5 flex items-center gap-1">
-              <Info size={12}/> Link ini akan dibagikan ke siswa melalui Dashboard dan WhatsApp.
+              <Info size={12}/> Link ini akan dibagikan ke siswa dan tentor di portal masing-masing.
             </p>
           </div>
         )}

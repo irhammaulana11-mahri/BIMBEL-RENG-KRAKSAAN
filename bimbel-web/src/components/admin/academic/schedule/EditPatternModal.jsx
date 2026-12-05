@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { X, Check, Clock, CalendarDays, RefreshCw } from "lucide-react";
+import { Clock, CalendarDays, RefreshCw, Save } from "lucide-react";
+import ModalShell from "@/components/ui/ModalShell";
+import Button from "@/components/ui/Button";
 import { updateSchedulePattern } from "@/services/academic/scheduleService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { getTentors } from "@/services/admin/tentorService"; 
@@ -32,8 +34,8 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
     e.preventDefault();
     try {
       setLoading(true);
-      await updateSchedulePattern(schedule.id, formData);
-      onSuccess?.("Pola jadwal berhasil diperbarui.");
+      const res = await updateSchedulePattern(schedule.id, formData);
+      onSuccess?.(res.data?.message);
       onClose();
     } catch (error) {
       setConflictError(getApiErrorMessage(error, "Gagal memperbarui pola."));
@@ -45,20 +47,22 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
   if (!open || !schedule) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-      <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-amber-100 text-amber-700 rounded-lg"><RefreshCw size={20} /></div>
-            <div>
-              <h3 className="text-lg font-black text-gray-900 tracking-tight">Edit Pola Master</h3>
-              <p className="text-xs font-medium text-gray-500">{schedule.subject_name} • {schedule.class_name}</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="p-1.5 hover:bg-gray-200 rounded-lg"><X size={18} /></button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-6 flex-1">
+    <ModalShell
+      open
+      onClose={onClose}
+      maxWidth="max-w-2xl"
+      icon={RefreshCw}
+      iconClass="bg-amber-50 text-amber-600"
+      title="Ubah Pola Mingguan"
+      description={`${schedule.subject_name} • ${schedule.class_name}`}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          <Button type="submit" form="form-pola" loading={loading}><Save size={16} /> Simpan Pola</Button>
+        </>
+      }
+    >
+      <form id="form-pola" onSubmit={handleSubmit} className="space-y-6">
           {/* 🟢 Tampilkan Kotak Peringatan Bentrok Jika Ada */}
           {conflictError && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3 animate-in zoom-in-95">
@@ -132,16 +136,16 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
               <label className="flex items-start gap-3 cursor-pointer">
                 <input type="radio" name="apply" value="none" checked={formData.apply_method === "none"} onChange={(e) => setFormData({...formData, apply_method: e.target.value})} className="mt-1 accent-amber-600"/>
                 <div>
-                  <p className="text-xs font-bold text-gray-900">Hanya untuk jadwal yang akan di-generate (Masa Depan)</p>
-                  <p className="text-[11px] text-gray-500">Session KBM yang sudah terbuat di sistem tidak akan berubah.</p>
+                  <p className="text-xs font-bold text-gray-900">Hanya pola (untuk pertemuan yang ditambahkan nanti)</p>
+                  <p className="text-[11px] text-gray-500">Sesi yang sudah ada tidak berubah.</p>
                 </div>
               </label>
 
               <label className="flex items-start gap-3 cursor-pointer">
                 <input type="radio" name="apply" value="uncompleted" checked={formData.apply_method === "uncompleted"} onChange={(e) => setFormData({...formData, apply_method: e.target.value})} className="mt-1 accent-amber-600"/>
                 <div>
-                  <p className="text-xs font-bold text-gray-900">Terapkan ke seluruh Session yang belum terlaksana</p>
-                  <p className="text-[11px] text-gray-500">Session yang sudah selesai (COMPLETED) tidak akan berubah posisinya.</p>
+                  <p className="text-xs font-bold text-gray-900">Terapkan ke semua sesi terjadwal mulai hari ini</p>
+                  <p className="text-[11px] text-gray-500">Sesi selesai, batal, atau sudah dipindah tidak ikut berubah.</p>
                 </div>
               </label>
 
@@ -157,15 +161,7 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
 
             </div>
           </div>
-
-          <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
-            <button type="button" onClick={onClose} className="px-5 py-2.5 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50">Batal</button>
-            <button type="submit" disabled={loading} className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-2">
-              <Check size={14} /> {loading ? "Menyimpan..." : "Simpan Pola"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+      </form>
+    </ModalShell>
   );
 }

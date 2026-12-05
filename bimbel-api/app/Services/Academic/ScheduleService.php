@@ -73,12 +73,17 @@ class ScheduleService {
             $query->where('status', $filters['status']);
         }
         
-        // if (!empty($filters['date'])) {
-        //     $query->whereDate('session_date', $filters['date']);
-        // }
+        if (!empty($filters['date_from'])) {
+            $query->whereDate('session_date', '>=', $filters['date_from']);
+        }
+        if (!empty($filters['date_to'])) {
+            $query->whereDate('session_date', '<=', $filters['date_to']);
+        }
 
-        return $query->orderBy('session_date', 'asc')
-                     ->orderBy('start_time', 'asc')
+        $order = $filters['order'] ?? 'asc';
+
+        return $query->orderBy('session_date', $order)
+                     ->orderBy('start_time', $order)
                      ->paginate($perPage);
     }
 
@@ -262,6 +267,23 @@ class ScheduleService {
         });
 
         return $this->buildSuccessResponse('Pola jadwal dinonaktifkan.' . ($cancelled ? " {$cancelled} sesi mendatang dibatalkan." : ''));
+    }
+
+    /** Angka kartu di halaman Jadwal; sesi batal tidak dihitung. */
+    public function summary(): array {
+        $today = Carbon::parse(LocalTime::today());
+        $sessions = fn() => ScheduleSession::where('status', '!=', 'CANCELLED');
+
+        return [
+            'today'            => $sessions()->whereDate('session_date', $today->toDateString())->count(),
+            'week'             => $sessions()->whereBetween('session_date', [
+                $today->copy()->startOfWeek(Carbon::MONDAY)->toDateString(),
+                $today->copy()->endOfWeek(Carbon::SUNDAY)->toDateString(),
+            ])->count(),
+            'active_patterns'  => Schedule::where('is_active', true)->count(),
+            'pending_requests' => RescheduleRequest::where('status', 'PENDING')->count()
+                + LocationChangeRequest::where('status', 'PENDING')->count(),
+        ];
     }
 
     /** Sesi pola yang belum dimulai, mulai hari ini. */

@@ -14,7 +14,7 @@ export default function StepSessions({ formData, setFormData }) {
     <div className="space-y-4 animate-in slide-in-from-right-4">
       <div className="flex items-center justify-between p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
         <div>
-          <h4 className="text-sm font-black text-emerald-900">Review Schedule Session</h4>
+          <h4 className="text-sm font-black text-emerald-900">Tinjau Sesi</h4>
           <p className="text-xs text-emerald-700 mt-0.5 font-medium">{formData.generated_sessions.length} sesi dibuat dari pola hari. Ubah tanggal tertentu bila perlu, misalnya hari libur.</p>
         </div>
       </div>
@@ -24,7 +24,7 @@ export default function StepSessions({ formData, setFormData }) {
           <table className="ui-table w-full text-left text-xs">
             <thead className="bg-slate-50 sticky top-0 border-b border-gray-200 shadow-sm z-10">
               <tr>
-                <th className="p-3 font-bold text-gray-500 uppercase w-20">Meeting</th>
+                <th className="p-3 font-bold text-gray-500 uppercase w-20">Pertemuan</th>
                 <th className="p-3 font-bold text-gray-500 uppercase">Tanggal</th>
                 <th className="p-3 font-bold text-gray-500 uppercase">Waktu</th>
                 <th className="p-3 font-bold text-gray-500 uppercase">Mapel</th>
