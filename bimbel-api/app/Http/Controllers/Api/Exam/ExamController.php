@@ -41,6 +41,10 @@ class ExamController extends Controller
             $query->where('status', strtoupper($request->status));
         }
 
+        if ($request->boolean('needs_grading')) {
+            $query->whereHas('results', fn($q) => $q->where('status', 'SUBMITTED'));
+        }
+
         // Filter tanggal ujian: harian (Y-m-d) atau bulanan (Y-m)
         if ($request->filled('date')) {
             $query->whereDate('exam_date', $request->date);

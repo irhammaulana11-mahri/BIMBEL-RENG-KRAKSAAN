@@ -93,7 +93,7 @@ class TentorExamResultController extends Controller {
         $result = $this->ownedResults()->with('exam')->findOrFail($id);
         $data = $request->validated();
 
-        $result = $this->attemptService->grade($result, $data['grades'], $data['feedback'] ?? null);
+        $result = $this->attemptService->grade($result, $data);
         $result->load([...self::RELATIONS, 'answers']);
 
         return response()->json([

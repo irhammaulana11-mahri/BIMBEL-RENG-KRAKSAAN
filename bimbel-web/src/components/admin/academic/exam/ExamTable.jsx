@@ -1,5 +1,6 @@
 import { Pencil, Trash2, HelpCircle, ClipboardList, Clock, Send, Archive, CalendarClock } from "lucide-react";
 import TableEmpty from "@/components/ui/table/TableEmpty";
+import { formatExamTime } from "@/utils/exam";
 
 const STATUS_BADGE = {
   DRAFT: "bg-gray-100 text-gray-600",
@@ -9,7 +10,7 @@ const STATUS_BADGE = {
 
 const STATUS_LABEL = { DRAFT: "Draft", PUBLISHED: "Terbit", ARCHIVED: "Arsip" };
 
-export default function ExamTable({ data, onEdit, onDelete, onManageQuestions, onViewResults, onChangeStatus }) {
+export default function ExamTable({ data, emptyTitle = "Belum ada modul ujian", emptyDescription = "Belum ada modul kuis atau ujian yang dibuat.", onEdit, onDelete, onManageQuestions, onViewResults, onChangeStatus }) {
   return (
     <div className="overflow-x-auto">
       <table className="ui-table w-full text-left border-collapse min-w-[900px]">
@@ -26,8 +27,8 @@ export default function ExamTable({ data, onEdit, onDelete, onManageQuestions, o
         {!data || data.length === 0 ? (
           <TableEmpty
             colSpan={6}
-            title="Belum ada modul ujian"
-            description="Belum ada modul kuis atau ujian yang dibuat."
+            title={emptyTitle}
+            description={emptyDescription}
           />
         ) : (
           <tbody className="divide-y divide-gray-50 text-sm text-gray-700">
@@ -38,11 +39,13 @@ export default function ExamTable({ data, onEdit, onDelete, onManageQuestions, o
                   <p className="font-bold text-gray-900">{exam.title}</p>
                   <p className="text-xs text-gray-400 mt-1">Tentor: {exam.tutor_name || "Admin"}</p>
                   {exam.is_scheduled ? (
-                    <p className="text-xs text-blue-600 mt-1 flex items-center gap-1">
-                      <CalendarClock className="w-3.5 h-3.5" />
-                      {exam.opens_at?.replace("T", " ")} – {exam.closes_at?.replace("T", " ")} WIB
-                      {exam.class_names?.length > 0 && <span className="text-gray-400">• {exam.class_names.join(", ")}</span>}
+                    <>
+                    <p className="text-xs text-blue-600 mt-1 flex items-start gap-1 whitespace-nowrap">
+                      <CalendarClock className="w-3.5 h-3.5 shrink-0" />
+                      <span>Buka {formatExamTime(exam.opens_at)}<br />Tutup {formatExamTime(exam.closes_at)}</span>
                     </p>
+                    {exam.class_names?.length > 0 && <p className="text-xs text-gray-400 mt-0.5">{exam.class_names.join(", ")}</p>}
+                    </>
                   ) : (
                     <p className="text-xs text-gray-400 mt-1">Dijalankan saat sesi KBM</p>
                   )}

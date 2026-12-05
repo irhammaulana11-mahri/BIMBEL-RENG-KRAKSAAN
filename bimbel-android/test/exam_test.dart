@@ -1,8 +1,17 @@
 import 'package:bimbel_reng/api/api_client.dart';
 import 'package:bimbel_reng/utils/exam.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 
 void main() {
+  setUpAll(() => initializeDateFormatting('id_ID'));
+
+  test('waktu ujian berbahasa Indonesia dari kedua bentuk kiriman API', () {
+    expect(waktuUjian('2027-03-10 12:05'), '10 Mar 2027, 12.05 WIB');
+    expect(waktuUjian('2027-03-10T07:00'), '10 Mar 2027, 07.00 WIB');
+    expect(waktuUjian(null), '-');
+  });
+
   const answers = [
     {'answer_id': 'a', 'max_score': 10},
     {'answer_id': 'b', 'max_score': 5},
@@ -37,7 +46,7 @@ void main() {
     expect(reviewNotice({'status': 'SUBMITTED'}), 'Pembahasan tampil setelah tentor selesai menilai.');
     expect(reviewNotice({'status': 'GRADED', 'review_locked': true}), 'Kunci dan pembahasan tampil setelah ujian ditutup.');
     expect(reviewNotice({'status': 'GRADED', 'review_locked': true, 'review_available_at': '2027-03-10 12:00'}),
-        'Kunci dan pembahasan tampil setelah ujian ditutup (2027-03-10 12:00 WIB).');
+        'Kunci dan pembahasan tampil setelah ujian ditutup (10 Mar 2027, 12.00 WIB).');
   });
 
   test('menutup aktivitas ujian meminta konfirmasi', () {

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Award, CheckCircle, Clock, RotateCcw, Search } from "lucide-react";
 import ExamResultDetailModal from "@/components/exam/ExamResultDetailModal";
 import ResetAttemptModal from "./ResetAttemptModal";
+import NotSubmittedList from "./NotSubmittedList";
+import { formatExamTime } from "@/utils/exam";
 import { useToast } from "@/hooks/useToast";
 import Toast from "@/components/ui/Toast";
 import { getExamResults, getExamResultDetail, gradeExamResult, getApiErrorMessage } from "@/services/exam/examService";
@@ -21,6 +23,8 @@ export default function ExamResultList({ exam, onBack }) {
   const [keyword, setKeyword] = useState("");
   const [selectedId, setSelectedId] = useState(null);
   const [resetTarget, setResetTarget] = useState(null);
+  const [notSubmitted, setNotSubmitted] = useState([]);
+  const [tab, setTab] = useState("submitted");
   const { toast, showSuccess, hideToast } = useToast();
 
   const fetchResults = async () => {
@@ -28,6 +32,7 @@ export default function ExamResultList({ exam, onBack }) {
       const res = await getExamResults(exam.id, { status, keyword });
       setResults(res.data.data || []);
       setSummary(res.data.summary || {});
+      setNotSubmitted(res.data.not_submitted || []);
       setError("");
     } catch (err) {
       setError(getApiErrorMessage(err, "Gagal memuat hasil ujian."));
@@ -69,15 +74,24 @@ export default function ExamResultList({ exam, onBack }) {
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Cari nama siswa..." className="w-full rounded-xl border pl-9 pr-3 py-2 text-sm" />
           </div>
-          <select value={status} onChange={e => setStatus(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white">
-            <option value="">Semua Status</option>
-            <option value="SUBMITTED">Menunggu Nilai Essay</option>
-            <option value="GRADED">Sudah Dinilai</option>
-          </select>
+          {tab === "submitted" && (
+            <select value={status} onChange={e => setStatus(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white">
+              <option value="">Semua Status</option>
+              <option value="SUBMITTED">Menunggu Nilai Essay</option>
+              <option value="GRADED">Sudah Dinilai</option>
+            </select>
+          )}
+          <div className="flex bg-gray-100 p-1 rounded-xl sm:ml-auto">
+            {[["submitted", "Sudah mengumpulkan"], ["missing", `Belum mengumpulkan (${notSubmitted.length})`]].map(([value, label]) => (
+              <button key={value} type="button" aria-pressed={tab === value} onClick={() => setTab(value)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${tab === value ? "bg-white text-blue-600 shadow-xs" : "text-gray-500"}`}>{label}</button>
+            ))}
+          </div>
         </div>
 
         {error && <p className="mb-4 text-sm font-medium text-red-600">{error}</p>}
 
+        {tab === "missing" ? <NotSubmittedList students={notSubmitted} /> : (<>
         <div className="overflow-x-auto border border-gray-200 rounded-2xl shadow-xs">
           <table className="ui-table w-full text-left border-collapse min-w-[720px]">
             <thead>
@@ -107,7 +121,7 @@ export default function ExamResultList({ exam, onBack }) {
                   </td>
                   <td className="p-5 text-xs text-gray-600">
                     <p className="font-semibold">{r.mode === "SESSION" ? `Sesi KBM ${r.class_name || ""}` : "Terjadwal"}</p>
-                    <p className="text-gray-400 flex items-center gap-1"><Clock className="w-3 h-3" /> {r.submitted_at} WIB</p>
+                    <p className="text-gray-400 flex items-center gap-1"><Clock className="w-3 h-3" /> {formatExamTime(r.submitted_at)}</p>
                   </td>
                   <td className="p-5 text-center font-semibold">{r.total_correct} / {r.total_wrong} / {r.total_unanswered}</td>
                   <td className="p-5 text-center">
@@ -132,6 +146,7 @@ export default function ExamResultList({ exam, onBack }) {
           </table>
         </div>
       <TablePagination pagination={pagination} onPageChange={onPageChange} label="data" />
+        </>)}
       </div>
 
       <ResetAttemptModal

@@ -13,6 +13,7 @@ import { PredicateBadge } from "@/components/report/ReportCardView";
 import { getParentExamResults } from "@/services/parent/parentService";
 import { formatScore } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
+import { formatExamTime } from "@/utils/exam";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import { EmptyState } from "@/components/ui/StateViews";
@@ -148,7 +149,7 @@ export default function ExamPage() {
                 {r.feedback && <p className="text-xs text-gray-600 italic flex gap-1.5"><MessageSquare size={14} className="shrink-0 text-purple-500" /> &ldquo;{r.feedback}&rdquo;</p>}
               </div>
               <div className="mt-4 pt-3 border-t border-gray-50 flex items-center justify-between text-xs text-gray-400 font-bold">
-                <span className="flex items-center gap-1"><Calendar size={14} /> {r.submitted_at}</span>
+                <span className="flex items-center gap-1"><Calendar size={14} /> {formatExamTime(r.submitted_at)}</span>
                 {r.duration_minutes && <span className="flex items-center gap-1"><Clock size={14} /> {r.duration_minutes} menit</span>}
               </div>
             </div>

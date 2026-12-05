@@ -9,6 +9,7 @@ use App\Http\Resources\Exam\ExamResultResource;
 use App\Models\Exam\Exam;
 use App\Models\Exam\ExamResult;
 use App\Services\Exam\ExamAttemptService;
+use App\Services\Exam\ExamService;
 use Illuminate\Http\Request;
 
 /**
@@ -18,7 +19,7 @@ class ExamResultController extends Controller
 {
     private const RELATIONS = ['exam.subject', 'student', 'sessionActivity.session.schedule.classroom'];
 
-    public function __construct(protected ExamAttemptService $attemptService) {}
+    public function __construct(protected ExamAttemptService $attemptService, protected ExamService $examService) {}
 
     public function index(Request $request, Exam $exam)
     {
@@ -37,6 +38,7 @@ class ExamResultController extends Controller
         $results = $query->orderByDesc('submitted_at')->get();
 
         return ExamResultResource::collection($results)->additional([
+            'not_submitted' => $this->examService->notSubmitted($exam, trim((string) $request->keyword) ?: null),
             'summary' => [
                 'total'   => $results->count(),
                 'graded'  => $results->where('status', 'GRADED')->count(),
@@ -55,7 +57,7 @@ class ExamResultController extends Controller
     public function grade(GradeExamRequest $request, ExamResult $result)
     {
         $data = $request->validated();
-        $result = $this->attemptService->grade($result->load('exam'), $data['grades'], $data['feedback'] ?? null);
+        $result = $this->attemptService->grade($result->load('exam'), $data);
         $result->load([...self::RELATIONS, 'answers']);
 
         return response()->json([

@@ -5,6 +5,7 @@ import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import { downloadFile } from "@/utils/download";
 import ExamResultDetailModal from "@/components/exam/ExamResultDetailModal";
+import { formatExamTime } from "@/utils/exam";
 import { useToast } from "@/hooks/useToast";
 import Toast from "@/components/ui/Toast";
 import {
@@ -124,7 +125,7 @@ export default function TentorEvaluationPage() {
                     <p className="text-sm font-bold text-gray-800">{r.exam_title}</p>
                     <p className="text-[10px] font-bold text-indigo-600 uppercase">{r.subject_name} {r.class_name ? `• ${r.class_name}` : ""}</p>
                   </td>
-                  <td className="p-4 text-xs font-semibold text-gray-600"><span className="flex items-center gap-1"><Clock size={12}/> {r.submitted_at} WIB</span></td>
+                  <td className="p-4 text-xs font-semibold text-gray-600"><span className="flex items-center gap-1"><Clock size={12}/> {formatExamTime(r.submitted_at)}</span></td>
                   <td className="p-4 text-center">
                     {r.status === "GRADED"
                       ? <span className="inline-flex items-center gap-1 text-sm font-black text-gray-900"><Award size={14} className="text-indigo-500"/> {r.score}</span>

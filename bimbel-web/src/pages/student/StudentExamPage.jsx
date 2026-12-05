@@ -6,6 +6,7 @@ import RefreshButton from "@/components/ui/RefreshButton";
 import { useToast } from "@/hooks/useToast";
 import { getStudentExams, startStudentExam, getApiErrorMessage } from "@/services/exam/examService";
 import { EmptyState } from "@/components/ui/StateViews";
+import { formatExamTime } from "@/utils/exam";
 
 export default function StudentExamPage() {
   const navigate = useNavigate();
@@ -90,7 +91,7 @@ export default function StudentExamPage() {
                   <div className="flex flex-wrap gap-3 mt-3 text-xs font-bold text-gray-600">
                     <span className="flex items-center gap-1"><Clock size={13}/> {item.duration} menit</span>
                     <span className="flex items-center gap-1"><FileText size={13}/> {item.total_questions} soal</span>
-                    {item.closes_at && <span className="flex items-center gap-1 text-rose-600"><CalendarClock size={13}/> Tutup {item.closes_at} WIB</span>}
+                    {item.closes_at && <span className="flex items-center gap-1 text-rose-600"><CalendarClock size={13}/> Tutup {formatExamTime(item.closes_at)}</span>}
                   </div>
                   <button
                     onClick={() => handleStart(item)}
@@ -99,7 +100,7 @@ export default function StudentExamPage() {
                   >
                     <PlayCircle size={16}/> {item.result_id ? "Lanjutkan Ujian" : starting === key ? "Menyiapkan..." : "Mulai Ujian"}
                   </button>
-                  {item.result_id && item.expires_at && <p className="text-[11px] text-center text-amber-700 font-bold mt-2">Batas waktu {item.expires_at} WIB</p>}
+                  {item.result_id && item.expires_at && <p className="text-[11px] text-center text-amber-700 font-bold mt-2">Batas waktu {formatExamTime(item.expires_at)}</p>}
                 </div>
               );
             })}
@@ -118,7 +119,7 @@ export default function StudentExamPage() {
                   <p className="text-sm font-bold text-gray-900">{exam.title}</p>
                   <p className="text-[11px] font-bold text-gray-400 uppercase">{exam.subject_name} • {exam.duration} menit</p>
                 </div>
-                <p className="text-xs font-bold text-blue-700 flex items-center gap-1"><CalendarClock size={13}/> Dibuka {exam.opens_at?.replace("T", " ")} WIB</p>
+                <p className="text-xs font-bold text-blue-700 flex items-center gap-1"><CalendarClock size={13}/> Dibuka {formatExamTime(exam.opens_at)}</p>
               </div>
             ))}
           </div>
@@ -136,7 +137,7 @@ export default function StudentExamPage() {
               <button key={r.id} onClick={() => navigate(`/student/exams/${r.id}`)} className="w-full text-left p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50">
                 <div>
                   <p className="text-sm font-bold text-gray-900">{r.exam_title}</p>
-                  <p className="text-[11px] font-bold text-gray-400 uppercase">{r.subject_name} • Dikumpulkan {r.submitted_at} WIB</p>
+                  <p className="text-[11px] font-bold text-gray-400 uppercase">{r.subject_name} • Dikumpulkan {formatExamTime(r.submitted_at)}</p>
                 </div>
                 {r.status === "GRADED" ? (
                   <span className="flex items-center gap-1.5 text-lg font-black text-indigo-700"><Award size={18}/> {r.score} <span className="text-xs text-gray-400">/ {r.total_score}</span></span>

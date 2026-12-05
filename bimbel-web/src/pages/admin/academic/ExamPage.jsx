@@ -38,7 +38,10 @@ export default function ExamPage() {
   const [subjectFilter, setSubjectFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(15);
+  const [perPage, setPerPage] = useState(10);
+  // Tautan dashboard ?perlu=nilai: hanya ujian yang punya essay menunggu dinilai
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [needsGrading, setNeedsGrading] = useState(() => searchParams.get("perlu") === "nilai");
 
   // State Kontrol Sub-Halaman
   const [viewMode, setViewMode] = useState("list");
@@ -46,7 +49,7 @@ export default function ExamPage() {
 
   const fetchExams = async () => {
     try {
-      const res = await getExams({ keyword: search, subject_id: subjectFilter, status: statusFilter, page, per_page: perPage });
+      const res = await getExams({ keyword: search, subject_id: subjectFilter, status: statusFilter, needs_grading: needsGrading ? 1 : undefined, page, per_page: perPage });
       setExams(res.data.data || []);
       setSummary(res.data.summary || {});
       setPagination(res.data.meta || { current_page: 1, last_page: 1 });
@@ -62,7 +65,6 @@ export default function ExamPage() {
   }, []);
 
   // Tautan dari drawer mapel: ?questions=<exam_id> buka kelola soal, ?create=<subject_id> buka form ujian baru
-  const [searchParams, setSearchParams] = useSearchParams();
   const [defaultSubjectId, setDefaultSubjectId] = useState("");
   useEffect(() => {
     const examId = searchParams.get("questions");
@@ -83,7 +85,7 @@ export default function ExamPage() {
     if (viewMode !== "list") return;
     const timer = setTimeout(fetchExams, 300);
     return () => clearTimeout(timer);
-  }, [search, subjectFilter, statusFilter, page, perPage, viewMode]);
+  }, [search, subjectFilter, statusFilter, needsGrading, page, perPage, viewMode]);
 
   const handleAdd = () => {
     setSelectedExam(null);
@@ -186,6 +188,11 @@ export default function ExamPage() {
             </div>
 
             <div className="flex flex-wrap gap-3 justify-end shrink-0">
+              <button type="button" aria-pressed={needsGrading} onClick={() => { setNeedsGrading(!needsGrading); setPage(1); }}
+                className={`px-4 py-2.5 rounded-xl border text-sm font-bold flex items-center gap-2 cursor-pointer ${needsGrading ? "bg-blue-600 border-blue-600 text-white" : "bg-white text-gray-600"}`}>
+                Perlu dinilai
+                <span className={`px-1.5 rounded-full text-[10px] ${summary.pending ? "bg-rose-500 text-white" : "bg-gray-100 text-gray-500"}`} title="Jawaban essay menunggu">{summary.pending ?? 0}</span>
+              </button>
               <select
                 value={statusFilter}
                 onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
@@ -208,10 +215,11 @@ export default function ExamPage() {
           </div>
 
           {loading ? (
-            <p className="p-6 text-center text-sm text-gray-400">Memuat data ujian...</p>
+            <div className="p-6 space-y-3 animate-pulse">{[...Array(3)].map((_, i) => <div key={i} className="h-16 rounded-xl bg-slate-100" />)}</div>
           ) : (
             <ExamTable
               data={exams}
+              {...(needsGrading && { emptyTitle: "Tidak ada yang perlu dinilai", emptyDescription: "Semua jawaban essay sudah dinilai." })}
               onEdit={handleEdit}
               onDelete={handleDelete}
               onChangeStatus={handleChangeStatus}

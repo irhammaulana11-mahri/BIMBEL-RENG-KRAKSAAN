@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { X, CheckCircle2, XCircle, MinusCircle, PenLine } from "lucide-react";
 import { getApiErrorMessage } from "@/services/exam/examService";
+import { formatExamTime } from "@/utils/exam";
 
 const TYPE_LABEL = {
   MULTIPLE_CHOICE: "Pilihan Ganda",
@@ -88,7 +89,7 @@ export default function ExamResultDetailModal({ open, resultId, onClose, fetchDe
           <div>
             <h2 className="text-lg font-black text-gray-900">{detail?.student_name || "Hasil Ujian"}</h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              {detail?.exam_title} {detail?.class_name ? `• ${detail.class_name}` : ""} {detail?.submitted_at ? `• Dikumpulkan ${detail.submitted_at} WIB` : ""}
+              {detail?.exam_title} {detail?.class_name ? `• ${detail.class_name}` : ""} {detail?.submitted_at ? `• Dikumpulkan ${formatExamTime(detail.submitted_at)}` : ""}
             </p>
           </div>
           <button onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg"><X size={18} /></button>

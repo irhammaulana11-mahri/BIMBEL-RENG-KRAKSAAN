@@ -8,8 +8,7 @@ export function reviewNotice({ status, review_locked: locked, review_available_a
   if (!locked) return "";
   if (!availableAt) return "Kunci dan pembahasan tampil setelah ujian ditutup.";
 
-  const [date, time] = availableAt.split(" ");
-  return `Kunci dan pembahasan tampil setelah ujian ditutup (${formatDateId(date)}, ${time.replace(":", ".")} WIB).`;
+  return `Kunci dan pembahasan tampil setelah ujian ditutup (${formatExamTime(availableAt)}).`;
 }
 
 /** Konfirmasi aksi aktivitas sesi. Menutup aktivitas ujian ikut mengumpulkan jawaban siswa. */
@@ -25,4 +24,19 @@ export function isExamClosed(error) {
   if (status === 404) return true;
   const message = Object.values(error?.response?.data?.errors || {}).flat().join(" ");
   return status === 422 && /habis|dikumpulkan/i.test(message);
+}
+
+/** "2027-03-10 12:00" atau "2027-03-10T12:00" (WIB) -> "10 Mar 2027, 12.00 WIB". */
+export function formatExamTime(value) {
+  const { date, time } = splitDateTime(value);
+  return date ? `${formatDateId(date)}, ${time.replace(":", ".")} WIB` : "-";
+}
+
+export function splitDateTime(value) {
+  const [date = "", time = ""] = String(value || "").split(/[ T]/);
+  return { date, time: time.slice(0, 5) };
+}
+
+export function joinDateTime({ date, time }) {
+  return date && time ? `${date}T${time}` : "";
 }

@@ -3,6 +3,7 @@ import { ArrowLeft, Plus, Trash2, Pencil, ChevronUp, ChevronDown, Lock, CheckCir
 import {
   getQuestions, createQuestion, updateQuestion, deleteQuestion, reorderQuestions, getApiErrorMessage,
 } from "@/services/exam/examService";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const TYPE_LABEL = {
   MULTIPLE_CHOICE: "Pilihan Ganda",
@@ -241,9 +242,9 @@ export default function QuestionManager({ exam, onBack }) {
 
         {/* Daftar Soal */}
         {loading ? (
-          <p className="p-6 text-center text-sm text-gray-400">Memuat soal...</p>
+          <div className="space-y-3 animate-pulse">{[...Array(3)].map((_, i) => <div key={i} className="h-24 rounded-2xl bg-slate-100" />)}</div>
         ) : questions.length === 0 ? (
-          <p className="p-6 text-center text-sm text-gray-400 border-2 border-dashed border-gray-200 rounded-2xl">Belum ada soal. Tambahkan soal sebelum menerbitkan ujian.</p>
+          <EmptyState card title="Belum ada soal" description="Tambahkan soal sebelum menerbitkan ujian." />
         ) : (
           <div className="space-y-4">
             {questions.map((q, index) => (

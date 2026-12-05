@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { X, CalendarClock, ClipboardList } from "lucide-react";
 import ModalIcon from "@/components/ui/ModalIcon";
+import DateField from "@/components/ui/DateField";
+import TimeField from "@/components/ui/TimeField";
+import { joinDateTime, splitDateTime } from "@/utils/exam";
 import { getSubjects } from "@/services/admin/subjectService";
 import { getTentors } from "@/services/admin/tentorService";
 import { getClasses } from "@/services/academic/classService";
@@ -23,6 +26,8 @@ const emptyForm = {
 export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjectId }) {
   const [formData, setFormData] = useState(emptyForm);
   const [isScheduled, setIsScheduled] = useState(false);
+  // Tanggal & jam disimpan terpisah agar isian setengah jadi tidak hilang
+  const [slot, setSlot] = useState({ opens: splitDateTime(""), closes: splitDateTime("") });
   const [options, setOptions] = useState({ subjects: [], tentors: [], classes: [] });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -61,10 +66,12 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
         shuffle_questions: data.shuffle_questions ?? true,
       });
       setIsScheduled(!!data.is_scheduled);
+      setSlot({ opens: splitDateTime(data.opens_at), closes: splitDateTime(data.closes_at) });
     } else {
       // Ujian baru dari drawer mapel: mapel sudah terpilih
       setFormData({ ...emptyForm, subject_id: defaultSubjectId || "" });
       setIsScheduled(false);
+      setSlot({ opens: splitDateTime(""), closes: splitDateTime("") });
     }
   }, [data, open]);
 
@@ -83,6 +90,12 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const opensAt = joinDateTime(slot.opens);
+    const closesAt = joinDateTime(slot.closes);
+    if (isScheduled && !(opensAt && closesAt)) {
+      setError("Lengkapi tanggal dan jam buka serta tutup ujian.");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -92,8 +105,8 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
         exam_date: formData.exam_date || null,
         duration: Number(formData.duration),
         total_score: Number(formData.total_score) || 100,
-        opens_at: isScheduled ? formData.opens_at : null,
-        closes_at: isScheduled ? formData.closes_at : null,
+        opens_at: isScheduled ? opensAt : null,
+        closes_at: isScheduled ? closesAt : null,
         class_ids: isScheduled ? formData.class_ids : [],
       });
     } catch (err) {
@@ -175,10 +188,10 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
             {/* Tanggal Pelaksanaan */}
             <div className="col-span-1">
               <label className="block text-sm font-medium text-gray-700 mb-1">Tanggal (Opsional)</label>
-              <input
-                type="date" value={formData.exam_date || ""}
-                onChange={(e) => setFormData({...formData, exam_date: e.target.value})}
-                className="w-full rounded-xl border px-3 py-2 text-sm"
+              <DateField
+                aria-label="Tanggal ujian" value={formData.exam_date || ""}
+                onChange={(value) => setFormData({...formData, exam_date: value})}
+                className="rounded-xl border px-3 py-2 text-sm"
               />
             </div>
             {/* Durasi Ujian */}
@@ -227,15 +240,16 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
 
             {isScheduled && (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Dibuka (WIB)</label>
-                    <input type="datetime-local" required value={formData.opens_at} onChange={(e) => setFormData({...formData, opens_at: e.target.value})} className="w-full rounded-xl border px-3 py-2 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">Ditutup (WIB)</label>
-                    <input type="datetime-local" required value={formData.closes_at} onChange={(e) => setFormData({...formData, closes_at: e.target.value})} className="w-full rounded-xl border px-3 py-2 text-sm" />
-                  </div>
+                <div className="space-y-3">
+                  {[["opens", "Dibuka"], ["closes", "Ditutup"]].map(([key, label]) => (
+                    <div key={key}>
+                      <p className="block text-xs font-medium text-gray-600 mb-1">{label} (WIB)</p>
+                      <div className="grid grid-cols-[1fr_7rem] gap-2">
+                        <DateField aria-label={`Tanggal ${label.toLowerCase()}`} value={slot[key].date} onChange={(date) => setSlot((prev) => ({ ...prev, [key]: { ...prev[key], date } }))} className="rounded-xl border px-3 py-2 text-sm" />
+                        <TimeField aria-label={`Jam ${label.toLowerCase()}`} value={slot[key].time} onChange={(time) => setSlot((prev) => ({ ...prev, [key]: { ...prev[key], time } }))} className="rounded-xl border px-3 py-2 text-sm" />
+                      </div>
+                    </div>
+                  ))}
                 </div>
                 <div>
                   <p className="text-xs font-medium text-gray-600 mb-1">Kelas Peserta</p>

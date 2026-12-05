@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityConfirmMessage, isExamClosed, reviewNotice } from "./exam";
+import { activityConfirmMessage, formatExamTime, isExamClosed, joinDateTime, reviewNotice, splitDateTime } from "./exam";
 
 describe("reviewNotice", () => {
   it("menyebut jam buka pembahasan untuk ujian terjadwal", () => {
@@ -51,5 +51,30 @@ describe("isExamClosed", () => {
     expect(isExamClosed(new Error("Network Error"))).toBe(false);
     expect(isExamClosed(error(500, "dikumpulkan"))).toBe(false);
     expect(isExamClosed(error(422, "Pilihan jawaban tidak valid."))).toBe(false);
+  });
+});
+
+describe("formatExamTime", () => {
+  it("menampilkan tanggal Indonesia dan jam, dari kedua bentuk kiriman API", () => {
+    expect(formatExamTime("2027-03-10 12:05")).toBe("10 Mar 2027, 12.05 WIB");
+    expect(formatExamTime("2027-03-10T07:00")).toBe("10 Mar 2027, 07.00 WIB");
+  });
+
+  it("tanda '-' bila kosong", () => {
+    expect(formatExamTime(null)).toBe("-");
+    expect(formatExamTime("")).toBe("-");
+  });
+});
+
+describe("isian jadwal ujian", () => {
+  it("memecah menjadi tanggal dan jam lalu menyatukannya lagi", () => {
+    expect(splitDateTime("2027-03-10T07:00")).toEqual({ date: "2027-03-10", time: "07:00" });
+    expect(splitDateTime("")).toEqual({ date: "", time: "" });
+    expect(joinDateTime({ date: "2027-03-10", time: "07:00" })).toBe("2027-03-10T07:00");
+  });
+
+  it("belum lengkap dianggap kosong agar jadwal tidak diam-diam hilang di server", () => {
+    expect(joinDateTime({ date: "2027-03-10", time: "" })).toBe("");
+    expect(joinDateTime({ date: "", time: "07:00" })).toBe("");
   });
 });

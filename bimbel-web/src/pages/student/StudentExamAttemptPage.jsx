@@ -6,7 +6,7 @@ import {
 import {
   getStudentExamResult, saveStudentAnswer, submitStudentExam, getApiErrorMessage,
 } from "@/services/exam/examService";
-import { isExamClosed, reviewNotice } from "@/utils/exam";
+import { formatExamTime, isExamClosed, reviewNotice } from "@/utils/exam";
 import { createAnswerSaver } from "@/utils/answerSaver";
 
 const TYPE_LABEL = {
@@ -318,7 +318,7 @@ function ExamResultView({ data }) {
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
         <p className="text-xs font-bold text-gray-400 uppercase">{data.subject_name}</p>
         <h1 className="text-3xl font-black text-gray-950 tracking-tight">{data.exam_title}</h1>
-        <p className="text-xs text-gray-500 mt-1">Dikumpulkan {data.submitted_at} WIB</p>
+        <p className="text-xs text-gray-500 mt-1">Dikumpulkan {formatExamTime(data.submitted_at)}</p>
 
         {isGraded && (
           <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3">

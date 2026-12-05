@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../api/api_client.dart';
 
 /// Nilai essay yang dikirim tentor. Kolom yang dikosongkan dilewati (bukan nol),
@@ -33,7 +35,7 @@ String reviewNotice(Map result) {
   final at = result['review_available_at'];
   return at == null
       ? 'Kunci dan pembahasan tampil setelah ujian ditutup.'
-      : 'Kunci dan pembahasan tampil setelah ujian ditutup ($at WIB).';
+      : 'Kunci dan pembahasan tampil setelah ujian ditutup (${waktuUjian(at)}).';
 }
 
 /// Konfirmasi tambahan sebelum menutup aktivitas ujian; null untuk aktivitas lain.
@@ -51,4 +53,10 @@ String clockText(int seconds) {
   String pad(int n) => n.toString().padLeft(2, '0');
   final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60, s = seconds % 60;
   return h > 0 ? '$h:${pad(m)}:${pad(s)}' : '${pad(m)}:${pad(s)}';
+}
+
+/// "2027-03-10 12:00" atau "2027-03-10T12:00" (WIB) -> "10 Mar 2027, 12.00 WIB".
+String waktuUjian(dynamic value) {
+  final d = DateTime.tryParse('${value ?? ''}');
+  return d == null ? '-' : '${DateFormat('d MMM yyyy, HH.mm', 'id_ID').format(d)} WIB';
 }

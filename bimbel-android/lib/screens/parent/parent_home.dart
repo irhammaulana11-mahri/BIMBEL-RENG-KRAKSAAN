@@ -18,7 +18,7 @@ class ParentHome extends StatelessWidget {
       PortalTab('Beranda', Icons.home_outlined, _DashboardTab()),
       PortalTab('Jadwal', Icons.calendar_month_outlined, _ScheduleTab(), links: ['/parent/schedule']),
       PortalTab('Tagihan', Icons.receipt_long_outlined, ParentBillingTab(), links: ['/parent/billing']),
-      PortalTab('Nilai', Icons.grade_outlined, _GradesTab()),
+      PortalTab('Nilai', Icons.grade_outlined, _GradesTab(), links: ['/parent/exam']),
       PortalTab('Profil', Icons.person_outline, _ProfileTab()),
     ]);
   }

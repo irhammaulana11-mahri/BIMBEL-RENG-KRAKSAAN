@@ -1,9 +1,11 @@
 <?php
 namespace App\Services\Exam;
 
+use App\Models\Academic\ClassRoom;
 use App\Models\Exam\Exam;
 use App\Models\Exam\Question;
 use App\Support\LocalTime;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -143,6 +145,34 @@ class ExamService {
                 Question::whereKey($id)->update(['order_no' => $index + 1]);
             }
         });
+    }
+
+    /**
+     * Peserta yang belum mengumpulkan: anggota kelas sasaran ujian terjadwal, ditambah anggota kelas yang
+     * sesinya sedang atau sudah menjalankan ujian ini.
+     */
+    public function notSubmitted(Exam $exam, ?string $keyword = null): Collection {
+        $classIds = $exam->classes()->pluck('academic.classes.id')->merge(
+            $exam->sessionActivities()->whereIn('status', ['IN_PROGRESS', 'COMPLETED'])
+                ->with('session.schedule')->get()->pluck('session.schedule.class_id')
+        )->filter()->unique()->values();
+        if ($classIds->isEmpty()) return collect();
+
+        $statuses = $exam->results()->get(['student_id', 'status'])->groupBy('student_id');
+
+        return ClassRoom::with('students')->whereIn('id', $classIds)->orderBy('name')->get()
+            ->flatMap(fn($class) => $class->students->map(fn($student) => [
+                'student_id'   => $student->id,
+                'student_name' => $student->full_name,
+                'student_nis'  => $student->nis ?? '-',
+                'class_name'   => $class->name,
+                'status'       => $statuses->has($student->id) ? 'IN_PROGRESS' : 'NOT_STARTED',
+            ]))
+            ->unique('student_id')
+            ->reject(fn($row) => $statuses->get($row['student_id'])?->contains(fn($r) => $r->status !== 'IN_PROGRESS'))
+            ->when($keyword, fn($rows) => $rows->filter(fn($row) => mb_stripos($row['student_name'], $keyword) !== false))
+            ->sortBy('student_name')
+            ->values();
     }
 
     public function hasResults(Exam $exam): bool {

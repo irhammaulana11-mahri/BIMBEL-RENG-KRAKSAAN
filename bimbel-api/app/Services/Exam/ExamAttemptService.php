@@ -26,6 +26,8 @@ class ExamAttemptService {
     // Toleransi keterlambatan jaringan saat menyimpan jawaban di detik terakhir
     private const GRACE_SECONDS = 30;
 
+    public function __construct(private ExamNotifier $notifier) {}
+
     /*
     |--------------------------------------------------------------------------
     | SISWA
@@ -264,7 +266,10 @@ class ExamAttemptService {
                 'duration_seconds' => max(0, (int) $result->started_at->diffInSeconds($submittedAt)),
             ]);
 
-            return $this->recalculate($result);
+            $result = $this->recalculate($result);
+            if ($result->status === 'SUBMITTED') $this->notifier->essayPending($result);
+
+            return $result;
         });
     }
 
@@ -322,17 +327,19 @@ class ExamAttemptService {
     */
 
     /**
-     * Nilai jawaban essay. $grades: [['answer_id' => ..., 'score' => ..., 'feedback' => ...]]
+     * Nilai jawaban essay. $data: ['grades' => [['answer_id', 'score', 'feedback']], 'feedback' (opsional)].
+     * Catatan umum hanya diubah bila kuncinya dikirim; null mengosongkannya.
      */
-    public function grade(ExamResult $result, array $grades, ?string $feedback): ExamResult {
+    public function grade(ExamResult $result, array $data): ExamResult {
         if ($result->status === 'IN_PROGRESS') {
             throw ValidationException::withMessages(['status' => ['Siswa belum mengumpulkan ujian ini.']]);
         }
 
-        return DB::transaction(function () use ($result, $grades, $feedback) {
+        return DB::transaction(function () use ($result, $data) {
+            $wasPending = $result->status === 'SUBMITTED';
             $answers = ExamAnswer::with('question')->where('exam_result_id', $result->id)->get()->keyBy('id');
 
-            foreach ($grades as $grade) {
+            foreach ($data['grades'] as $grade) {
                 $answer = $answers->get($grade['answer_id']);
                 if (!$answer) {
                     throw ValidationException::withMessages(['grades' => ['Jawaban tidak ditemukan pada hasil ujian ini.']]);
@@ -354,9 +361,12 @@ class ExamAttemptService {
                 ]);
             }
 
-            if ($feedback !== null) $result->update(['feedback' => $feedback]);
+            if (array_key_exists('feedback', $data)) $result->update(['feedback' => $data['feedback']]);
 
-            return $this->recalculate($result, Auth::id());
+            $result = $this->recalculate($result, Auth::id());
+            if ($wasPending && $result->status === 'GRADED') $this->notifier->graded($result);
+
+            return $result;
         });
     }
 

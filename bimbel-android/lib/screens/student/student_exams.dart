@@ -64,7 +64,7 @@ class _StudentExamsTabState extends State<StudentExamsTab> {
                   text(e['subject_name']),
                   '${e['total_questions']} soal • ${e['duration']} menit',
                   if (e['class_name'] != null) e['class_name'],
-                  if (e['closes_at'] != null) 'Ditutup ${e['closes_at']}',
+                  if (e['closes_at'] != null) 'Ditutup ${waktuUjian(e['closes_at'])}',
                 ].join('\n')),
                 isThreeLine: true,
                 trailing: FilledButton(
@@ -83,7 +83,7 @@ class _StudentExamsTabState extends State<StudentExamsTab> {
                 child: ListTile(
                   leading: const Icon(Icons.schedule),
                   title: Text(text(e['title'])),
-                  subtitle: Text('${text(e['subject_name'])}\nDibuka ${text(e['opens_at']).replaceAll('T', ' ')}'),
+                  subtitle: Text('${text(e['subject_name'])}\nDibuka ${waktuUjian(e['opens_at'])}'),
                   isThreeLine: true,
                 ),
               ),
@@ -475,7 +475,7 @@ class ExamResultView extends StatelessWidget {
             if (r['total_correct'] != null)
               Text('Benar ${r['total_correct']} • Salah ${r['total_wrong']} • Kosong ${r['total_unanswered']}'),
             if (r['student_name'] != null) Text(text(r['student_name'])),
-            Text('Dikumpulkan ${text(r['submitted_at'])}', style: const TextStyle(color: Colors.grey)),
+            Text('Dikumpulkan ${waktuUjian(r['submitted_at'])}', style: const TextStyle(color: Colors.grey)),
             if (r['feedback'] != null && '${r['feedback']}'.isNotEmpty) ...[
               const Divider(),
               Text('Catatan tentor: ${r['feedback']}'),
