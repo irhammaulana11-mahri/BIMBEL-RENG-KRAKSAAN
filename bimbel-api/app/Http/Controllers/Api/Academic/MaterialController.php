@@ -67,8 +67,7 @@ class MaterialController extends Controller {
 
     public function store(MaterialRequest $request) {
         $data = $request->validated();
-        // Tanpa urutan: ditaruh di akhir bab
-        $data['sort_order'] ??= Material::where('curriculum_id', $data['curriculum_id'])->max('sort_order') + 1;
+        $data['sort_order'] ??= $this->endOfChapter($data['curriculum_id']);
         $material = Material::create($data);
         return new MaterialResource($material->load(['curriculum', 'tentor.user']));
     }
@@ -79,7 +78,11 @@ class MaterialController extends Controller {
 
     public function update(MaterialRequest $request, Material $material) {
         $validated = $request->validated();
-        if (($validated['sort_order'] ?? null) === null) unset($validated['sort_order']); // urutan lama dipertahankan
+        // Tanpa urutan: tetap di tempatnya, atau di akhir bab tujuan bila dipindah
+        if (($validated['sort_order'] ?? null) === null) {
+            if ($validated['curriculum_id'] === $material->curriculum_id) unset($validated['sort_order']);
+            else $validated['sort_order'] = $this->endOfChapter($validated['curriculum_id']);
+        }
         $oldPath = $material->file_path;
 
         $material->update($validated);
@@ -89,6 +92,10 @@ class MaterialController extends Controller {
             MaterialFileService::delete($oldPath);
         }
         return new MaterialResource($material->fresh(['curriculum', 'tentor.user']));
+    }
+
+    private function endOfChapter(string $curriculumId): int {
+        return Material::where('curriculum_id', $curriculumId)->max('sort_order') + 1;
     }
 
     public function toggleStatus(Material $material) {

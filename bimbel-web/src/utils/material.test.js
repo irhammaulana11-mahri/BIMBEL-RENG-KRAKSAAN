@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeOnly, reviewItems, hasContent, jenjangList, levelsOfJenjang, materialErrors, materialTarget, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
+import { activeOnly, durationHint, materialChanges, savedFileLabel, reviewItems, hasContent, jenjangList, levelsOfJenjang, materialErrors, materialTarget, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
 
 describe("hasContent", () => {
   it("benar bila ada berkas atau tautan", () => {
@@ -148,5 +148,62 @@ describe("reviewItems", () => {
 
   it("berkas lama tanpa nama asli disebut berkas tersimpan", () => {
     expect(asMap(reviewItems(payload, place)).Berkas).toBe("Berkas tersimpan");
+  });
+});
+
+describe("durationHint", () => {
+  it("mengubah menit menjadi jam agar salah ketik ketahuan", () => {
+    expect(durationHint("300")).toBe("= 5 jam");
+    expect(durationHint(90)).toBe("= 1 jam 30 menit");
+  });
+
+  it("tidak menampilkan apa pun di bawah satu jam atau isian tak sah", () => {
+    expect(durationHint("45")).toBe("");
+    expect(durationHint("")).toBe("");
+    expect(durationHint("abc")).toBe("");
+  });
+});
+
+describe("savedFileLabel", () => {
+  it("menyebut jenis berkas, bukan nama acaknya", () => {
+    expect(savedFileLabel("materials/Z99Tz.pdf")).toBe("PDF tersimpan");
+    expect(savedFileLabel("materials/Z99Tz.JPG")).toBe("Gambar tersimpan");
+    expect(savedFileLabel("/storage/lama.docx")).toBe("Berkas tersimpan");
+  });
+});
+
+describe("materialChanges", () => {
+  const saved = {
+    curriculum_id: "c1", material_type: "DOCUMENT", title: "KPK dan FPB", description: null, file_path: "materials/a.pdf",
+    video_url: null, external_url: null, duration_minutes: 200, sort_order: 1, is_active: true,
+  };
+  const same = () => toMaterialPayload(toMaterialForm(saved), "c1", "DOCUMENT", true);
+
+  it("kosong bila tidak ada yang diubah", () => {
+    expect(materialChanges(same(), saved)).toEqual([]);
+    // Urutan dikosongkan tanpa pindah bab = tetap yang lama
+    expect(materialChanges({ ...same(), sort_order: null }, saved)).toEqual([]);
+  });
+
+  it("menyebut nilai sebelum dan sesudah", () => {
+    expect(materialChanges({ ...same(), title: "KPK", duration_minutes: 300, is_active: false }, saved)).toEqual([
+      { label: "Judul", from: "KPK dan FPB", to: "KPK" },
+      { label: "Estimasi belajar", from: "200 menit", to: "300 menit" },
+      { label: "Tampil ke siswa", from: "Ya", to: "Tidak" },
+    ]);
+  });
+
+  it("menyebut berkas baru dengan nama aslinya", () => {
+    expect(materialChanges({ ...same(), file_path: "materials/b.pdf" }, saved, { fileName: "modul.pdf" })).toEqual([
+      { label: "Berkas", from: "Berkas lama (dihapus)", to: "modul.pdf" },
+    ]);
+  });
+
+  it("menyebut pindah bab beserta urutan barunya", () => {
+    const places = { from: "SD 5 › Matematika › Pecahan", to: "SD 5 › Matematika › Bangun Datar" };
+    expect(materialChanges({ ...same(), curriculum_id: "c2", sort_order: null }, saved, { places })).toEqual([
+      { label: "Bab", from: places.from, to: places.to },
+      { label: "Urutan", from: "1", to: "Otomatis di akhir" },
+    ]);
   });
 });

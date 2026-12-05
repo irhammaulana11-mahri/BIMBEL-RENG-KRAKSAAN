@@ -37,9 +37,27 @@ class MaterialRequest extends FormRequest {
         };
     }
 
+    /**
+     * Akses siswa & tentor mengikuti mapel dan tingkat bab. Materi yang sudah dipakai di sesi
+     * tidak boleh dipindah keluar dari keduanya agar riwayat kelas tetap bisa dibuka.
+     */
+    private function keepsHistory(): \Closure {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            $current = $this->route('material');
+            if (!$current instanceof Material || $current->curriculum_id === $value || !Str::isUuid((string) $value)) return;
+            if (!$current->sessionActivities()->exists()) return;
+
+            $from = $current->curriculum;
+            $to = Curriculum::find($value);
+            if ($to && ($to->subject_id !== $from->subject_id || $to->education_level_id !== $from->education_level_id)) {
+                $fail('Materi sudah dipakai di sesi kelas, jadi hanya bisa dipindah ke bab lain pada mata pelajaran dan tingkat yang sama.');
+            }
+        };
+    }
+
     public function rules(): array {
         return [
-            'curriculum_id'    => ['required', Rule::exists(Curriculum::class, 'id')],
+            'curriculum_id'    => ['required', Rule::exists(Curriculum::class, 'id'), $this->keepsHistory()],
             'tentor_id'        => ['nullable', Rule::exists(Tentor::class, 'id')],
             'title'            => ['required', 'string', 'max:200'],
             'description'      => ['nullable', 'string'],

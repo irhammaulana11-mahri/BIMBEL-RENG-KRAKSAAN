@@ -135,3 +135,43 @@ export function reviewItems(payload, place, fileName = "") {
     ["Tampil ke siswa", payload.is_active ? "Ya" : "Tidak"],
   ].filter(([, value]) => value).map(([label, value]) => ({ label, value }));
 }
+
+/** Keterangan di bawah isian menit; kosong bila belum sampai satu jam. */
+export function durationHint(minutes) {
+  const total = Number(minutes);
+  if (!Number.isInteger(total) || total < 60) return "";
+  const rest = total % 60;
+  return `= ${Math.floor(total / 60)} jam${rest ? ` ${rest} menit` : ""}`;
+}
+
+/** Nama berkas di penyimpanan acak dan nama aslinya tidak dicatat, jadi cukup sebut jenisnya. */
+export function savedFileLabel(path) {
+  if (/\.pdf$/i.test(path)) return "PDF tersimpan";
+  return /\.(png|jpe?g|webp)$/i.test(path) ? "Gambar tersimpan" : "Berkas tersimpan";
+}
+
+/** Isian yang berbeda dari materi tersimpan. places: jalur bab lama & baru; fileName: nama berkas yang baru diunggah. */
+export function materialChanges(payload, saved, { places = {}, fileName = "" } = {}) {
+  const moved = payload.curriculum_id !== saved.curriculum_id;
+  const rows = [];
+  const add = (label, before, after, show = (v) => v || "-") => {
+    if ((before ?? null) !== (after ?? null)) rows.push({ label, from: show(before), to: show(after) });
+  };
+  const minutes = (v) => (v ? `${v} menit` : "-");
+
+  if (moved) rows.push({ label: "Bab", from: places.from, to: places.to });
+  add("Judul", saved.title, payload.title);
+  add("Deskripsi", saved.description || null, payload.description);
+  if ((saved.file_path || null) !== payload.file_path) {
+    rows.push({ label: "Berkas", from: saved.file_path ? "Berkas lama (dihapus)" : "-", to: fileName || "Berkas baru" });
+  }
+  add("Tautan video", saved.video_url || null, payload.video_url);
+  add("Tautan", saved.external_url || null, payload.external_url);
+  add("Estimasi belajar", saved.duration_minutes, payload.duration_minutes, minutes);
+  // Urutan kosong: tetap yang lama, kecuali pindah bab
+  if (moved || payload.sort_order !== null) {
+    add("Urutan", saved.sort_order, payload.sort_order, (v) => (v ? String(v) : "Otomatis di akhir"));
+  }
+  add("Tampil ke siswa", Boolean(saved.is_active ?? true), payload.is_active, (v) => (v ? "Ya" : "Tidak"));
+  return rows;
+}

@@ -1,17 +1,20 @@
 import { useId, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Edit, FileText, Save } from "lucide-react";
+import { ArrowRightLeft, Check, ChevronLeft, ChevronRight, Edit, FileText, Save } from "lucide-react";
 import { MATERIAL_TYPES } from "@/components/constants/material.constants";
 import Button from "@/components/ui/Button";
 import ModalShell from "@/components/ui/ModalShell";
-import { materialTypeKey } from "@/utils/material";
+import { materialChanges, materialTypeKey } from "@/utils/material";
 import MaterialFormView from "./MaterialFormView";
 import MaterialTypeSelector from "./MaterialTypeSelector";
-import PlaceStep from "./MaterialPlaceSteps";
+import PlaceStep, { ChapterList } from "./MaterialPlaceSteps";
 import MaterialReview from "./MaterialReview";
 
 const STEPS = ["Mapel & Bab", "Jenis", "Isi", "Tinjau"];
 const FORM_STEP = 3;
 const REVIEW_STEP = 4;
+
+const NOWHERE = { place: { level: null, subject: null }, curriculum: null };
+const path = (...parts) => parts.filter(Boolean).join(" › ");
 
 /** Wizard tambah materi; ubah materi langsung ke isian. Disimpan dari langkah Tinjau; onSubmit melempar error. */
 export default function MaterialEditorModal({ open, material, onClose, onSubmit }) {
@@ -30,6 +33,10 @@ function Wizard({ material, onClose, onSubmit }) {
   const [draft, setDraft] = useState(null); // { payload, file } yang akan disimpan
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState(null);
+  const [destination, setDestination] = useState(null); // { level, subject } bab tujuan saat memindahkan
+  const [pick, setPick] = useState(null); // pilihan sementara selama panel pindah bab terbuka
+  // Materi yang sudah dipakai di sesi hanya boleh pindah dalam mapel & tingkat yang sama
+  const locked = isEdit && material.usage_count > 0;
 
   // Mengganti pilihan di atas mengosongkan yang di bawahnya; isian materi tetap ada
   const choosePlace = (patch) => {
@@ -39,6 +46,19 @@ function Wizard({ material, onClose, onSubmit }) {
 
   const reached = !curriculum ? 1 : !type ? 2 : FORM_STEP;
   const firstStep = isEdit ? FORM_STEP : 1;
+
+  const startMove = () => {
+    setStep(FORM_STEP);
+    setPick(NOWHERE);
+  };
+
+  const applyMove = () => {
+    const { curriculum: chosen, place: where } = pick;
+    const back = chosen.id === material.curriculum_id;
+    setCurriculum(chosen);
+    setDestination(back ? null : { level: where.level?.display_name ?? material.education_level, subject: where.subject?.name ?? material.subject_name });
+    setPick(null);
+  };
 
   const review = (payload, file) => {
     setDraft({ payload, file });
@@ -58,10 +78,17 @@ function Wizard({ material, onClose, onSubmit }) {
     }
   };
 
-  const location = isEdit
-    ? { level: material.education_level, subject: material.subject_name, chapter: material.curriculum_title }
-    : { level: place.level?.display_name, subject: place.subject?.name, chapter: curriculum?.title };
+  const original = isEdit && { level: material.education_level, subject: material.subject_name, chapter: material.curriculum_title };
+  const location = !isEdit
+    ? { level: place.level?.display_name, subject: place.subject?.name, chapter: curriculum?.title }
+    : destination ? { ...destination, chapter: curriculum.title } : original;
   const typeLabel = MATERIAL_TYPES[materialTypeKey(type)]?.label;
+  const changes = isEdit && draft
+    ? materialChanges(draft.payload, material, {
+        fileName: draft.file?.name,
+        places: { from: path(original.level, original.subject, original.chapter), to: path(location.level, location.subject, location.chapter) },
+      })
+    : null;
 
   return (
     <ModalShell
@@ -71,27 +98,32 @@ function Wizard({ material, onClose, onSubmit }) {
       icon={isEdit ? Edit : FileText}
       iconClass={isEdit ? "bg-amber-50 text-amber-600" : undefined}
       title={isEdit ? "Ubah Materi" : "Tambah Materi Baru"}
-      description={isEdit
-        ? [material.subject_name, material.curriculum_title].filter(Boolean).join(" · ")
-        : `Langkah ${step} dari ${STEPS.length}: ${STEPS[step - 1]}`}
-      footer={
+      description={isEdit ? undefined : `Langkah ${step} dari ${STEPS.length}: ${STEPS[step - 1]}`}
+      footer={pick ? (
         <>
-          <Button variant="secondary" className="mr-auto" disabled={step === firstStep || busy.uploading || saving} onClick={() => setStep(step - 1)}>
-            <ChevronLeft size={16} /> Kembali
-          </Button>
-          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          <Button variant="ghost" onClick={() => setPick(null)}>Batal pindah</Button>
+          <Button key="pakai" disabled={!pick.curriculum} onClick={applyMove}><Check size={16} /> Pakai bab ini</Button>
+        </>
+      ) : (
+        <>
+          {step > firstStep && (
+            <Button variant="secondary" disabled={busy.uploading || saving} onClick={() => setStep(step - 1)}>
+              <ChevronLeft size={16} /> Kembali
+            </Button>
+          )}
+          <Button variant="ghost" className="ml-auto" onClick={onClose}>Batal</Button>
           {/* key berbeda: bila elemen tombol dipakai ulang, klik "Lanjut" ikut mengirim form */}
           {step < FORM_STEP ? (
             <Button key="lanjut" disabled={reached <= step} onClick={() => setStep(step + 1)}>Lanjut <ChevronRight size={16} /></Button>
           ) : step === FORM_STEP ? (
             <Button key="tinjau" type="submit" form={formId} disabled={busy.uploading}>
-              {busy.uploading ? "Menunggu unggahan..." : "Tinjau"} <ChevronRight size={16} />
+              {busy.uploading ? "Menunggu unggahan..." : isEdit ? "Tinjau perubahan" : "Tinjau"} <ChevronRight size={16} />
             </Button>
           ) : (
-            <Button key="simpan" loading={saving} onClick={save}><Save size={16} /> {isEdit ? "Simpan Perubahan" : "Simpan Materi"}</Button>
+            <Button key="simpan" loading={saving} disabled={changes?.length === 0} onClick={save}><Save size={16} /> {isEdit ? "Simpan Perubahan" : "Simpan Materi"}</Button>
           )}
         </>
-      }
+      )}
     >
       {!isEdit && (
         <ol className="flex items-start mb-5">
@@ -115,13 +147,47 @@ function Wizard({ material, onClose, onSubmit }) {
         </ol>
       )}
 
-      {(step === 2 || step === FORM_STEP) && (
-        <p className="mb-3 text-xs font-semibold text-gray-500">
-          {[location.level, location.subject, location.chapter, step === FORM_STEP && typeLabel].filter(Boolean).join(" › ")}
-        </p>
+      {(step === 2 || step === FORM_STEP) && !pick && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-gray-500">
+            {path(location.level, location.subject, location.chapter, step === FORM_STEP && typeLabel)}
+          </p>
+          {isEdit && (
+            <button type="button" onClick={startMove} disabled={busy.uploading} className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 enabled:hover:underline enabled:cursor-pointer disabled:opacity-50">
+              <ArrowRightLeft size={13} /> Pindahkan bab
+            </button>
+          )}
+        </div>
       )}
 
-      <div className="min-h-[320px]">
+      {pick && (
+        <div className="space-y-3">
+          <p className="text-sm text-gray-500">
+            {locked
+              ? `Materi sudah dipakai di sesi kelas, jadi hanya bisa dipindah ke bab lain di ${material.subject_name} pada tingkat yang sama.`
+              : "Pilih bab tujuan. Materi ditaruh di urutan terakhir bab tersebut."}
+          </p>
+          {locked ? (
+            <div className="rounded-2xl border border-gray-200 overflow-hidden">
+              <ChapterList
+                subject={{ id: material.subject_id, name: material.subject_name }}
+                levelOf={material.curriculum_id}
+                selected={pick.curriculum?.id ?? curriculum.id}
+                onSelect={(chosen) => setPick((p) => ({ ...p, curriculum: chosen }))}
+              />
+            </div>
+          ) : (
+            <PlaceStep
+              place={pick.place}
+              curriculum={pick.curriculum}
+              onPlace={(patch) => setPick((p) => ({ place: { ...p.place, ...patch }, curriculum: null }))}
+              onCurriculum={(chosen) => setPick((p) => ({ ...p, curriculum: chosen }))}
+            />
+          )}
+        </div>
+      )}
+
+      <div className={isEdit ? undefined : "min-h-[320px]"}>
         {/* Tetap terpasang agar pilihan tidak dimuat ulang saat kembali */}
         {!isEdit && (
           <div hidden={step !== 1}>
@@ -134,13 +200,13 @@ function Wizard({ material, onClose, onSubmit }) {
         )}
 
         {type && (
-          <div hidden={step !== FORM_STEP}>
+          <div hidden={step !== FORM_STEP || Boolean(pick)}>
             <MaterialFormView formId={formId} curriculum={curriculum ?? {}} materialType={type} initialData={material} onSubmit={review} onBusyChange={setBusy} failure={failure} />
           </div>
         )}
 
         {step === REVIEW_STEP && draft && (
-          <MaterialReview draft={draft} place={{ ...location, type: typeLabel }} saved={material} onEdit={setStep} canChangePlace={!isEdit} />
+          <MaterialReview draft={draft} place={{ ...location, type: typeLabel }} changes={changes} onEdit={setStep} onMove={startMove} />
         )}
       </div>
     </ModalShell>

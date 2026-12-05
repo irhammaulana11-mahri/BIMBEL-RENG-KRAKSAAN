@@ -1,11 +1,12 @@
 import { useState, useRef } from "react";
-import { Upload, CheckCircle2, Loader2 } from "lucide-react";
+import { Upload, CheckCircle2, Loader2, Eye } from "lucide-react";
 import { uploadMaterialFile } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { uploadError } from "@/utils/material";
+import { savedFileLabel, uploadError } from "@/utils/material";
 
-// Unggah berkas materi ke penyimpanan privat; value = file_path tersimpan
-export default function FileDropzone({ value, onChange, onUploadingChange, accept = ".pdf,.png,.jpg,.jpeg,.webp" }) {
+// Unggah berkas materi ke penyimpanan privat; value = file_path tersimpan.
+// savedPath: berkas milik materi yang sedang diubah; onView membukanya.
+export default function FileDropzone({ value, onChange, onUploadingChange, accept = ".pdf,.png,.jpg,.jpeg,.webp", savedPath, onView }) {
   const [isDragging, setIsDragging] = useState(false);
   const [progress, setProgress] = useState(null); // null = tidak sedang mengunggah
   const [fileName, setFileName] = useState("");
@@ -53,9 +54,13 @@ export default function FileDropzone({ value, onChange, onUploadingChange, accep
         <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
           <CheckCircle2 size={18} className="text-emerald-700 shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-emerald-900 truncate">{fileName || "Berkas tersimpan"}</p>
-            {!fileName && <p className="text-xs text-emerald-700 truncate">{value.split("/").pop()}</p>}
+            <p className="text-sm font-bold text-emerald-900 truncate">{value === savedPath ? savedFileLabel(value) : fileName || savedFileLabel(value)}</p>
           </div>
+          {value === savedPath && onView && (
+            <button type="button" onClick={onView} className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline cursor-pointer">
+              <Eye size={14} /> Lihat
+            </button>
+          )}
           {/* Berkas lama tetap dipakai sampai yang baru selesai diunggah */}
           <button type="button" onClick={choose} className="text-xs font-bold text-blue-600 hover:underline cursor-pointer">Ganti berkas</button>
         </div>
@@ -84,6 +89,9 @@ export default function FileDropzone({ value, onChange, onUploadingChange, accep
             </>
           )}
         </button>
+      )}
+      {savedPath && value !== savedPath && progress === null && (
+        <p className="text-xs font-semibold text-amber-700">Berkas lama dihapus permanen saat perubahan disimpan.</p>
       )}
       {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
     </div>

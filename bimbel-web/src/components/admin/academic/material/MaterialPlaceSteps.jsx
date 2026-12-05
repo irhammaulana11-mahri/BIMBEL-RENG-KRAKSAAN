@@ -116,17 +116,21 @@ function SubjectList({ level, selected, onSelect }) {
   );
 }
 
-function ChapterList({ subject, selected, onSelect }) {
+/** levelOf: id bab acuan; hanya bab setingkat dengannya yang ditawarkan. */
+export function ChapterList({ subject, selected, onSelect, levelOf }) {
   const chapters = useOptions(useCallback(() => getCurriculumOptions(subject.id), [subject.id]), "Gagal memuat bab.");
 
   if (!chapters.rows) return <Loading error={chapters.error} onReload={chapters.reload} />;
-  if (chapters.rows.length === 0) {
+  const reference = chapters.rows.find((c) => c.id === levelOf);
+  const rows = reference ? chapters.rows.filter((c) => c.education_level_id === reference.education_level_id) : chapters.rows;
+
+  if (rows.length === 0) {
     return <Empty text={`${subject.name} belum punya bab.`} href="/admin/subjects" label="Tambahkan lewat menu Mata Pelajaran" onReload={chapters.reload} />;
   }
 
   return (
     <div className="max-h-64 overflow-y-auto divide-y divide-gray-100">
-      {chapters.rows.map((c) => (
+      {rows.map((c) => (
         <Row key={c.id} name="bab-materi" checked={selected === c.id} onSelect={() => onSelect(c)} label={c.title} note={c.semester && `Semester ${c.semester}`} />
       ))}
     </div>
