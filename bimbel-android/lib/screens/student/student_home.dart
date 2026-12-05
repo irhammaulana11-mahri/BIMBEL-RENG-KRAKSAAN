@@ -19,7 +19,7 @@ class StudentHome extends StatelessWidget {
       PortalTab('Materi', Icons.menu_book_outlined, StudentMaterialsTab()),
       PortalTab('Profil', Icons.person_outline, _ProfileTab()),
     ], pages: {
-      '/student/reports': (_) => const ReportsScreen(basePath: '/student/progress-reports'),
+      '/student/reports': (_) => const ReportsScreen(basePath: '/student/progress-reports', initialTab: 'semester'),
     });
   }
 }
@@ -159,7 +159,7 @@ class _ProfileTab extends StatelessWidget {
             child: ProfileMenuTile(
               icon: Icons.description_outlined,
               title: 'Rapor perkembangan',
-              subtitle: 'Lihat evaluasi & catatan bulanan Anda',
+              subtitle: 'Rekap bulanan & rapor semester Anda',
               accent: const Color(0xFF6D28D9),
               onTap: () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => const ReportsScreen(basePath: '/student/progress-reports'))),

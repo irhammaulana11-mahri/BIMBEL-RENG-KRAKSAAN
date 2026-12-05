@@ -54,7 +54,7 @@ class ConcurrentPaymentTest extends TestCase
     private function runWorkersSimultaneously(int $count): array {
         $startAt = sprintf('%.6F', microtime(true) + 1.5);
         $worker = base_path('tests/Support/submit_payment_worker.php');
-        $env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => self::TEST_DATABASE, 'DB_URL' => '', 'ANTHROPIC_API_KEY' => ''] + getenv();
+        $env = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'pgsql', 'DB_DATABASE' => self::TEST_DATABASE, 'DB_URL' => ''] + getenv();
 
         $procs = [];
         for ($i = 0; $i < $count; $i++) {

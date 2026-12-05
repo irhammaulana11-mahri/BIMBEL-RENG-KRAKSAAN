@@ -4,7 +4,7 @@ namespace Tests\Feature\Audit;
 
 use App\Models\Academic\ClassRoom;
 use App\Models\Admin\User;
-use App\Services\Academic\ProgressReportService;
+use App\Services\Academic\SemesterReportService;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\BuildsAuditFixtures;
 use Tests\TestCase;
@@ -41,10 +41,10 @@ class CrossScopeIdorTest extends TestCase
             $this->f["exam$k"] = $exam;
         }
 
-        // Rapor Oktober 2026 kedua kelas diterbitkan lewat layanan sungguhan
+        // Rapor semester ganjil 2026 kedua kelas diterbitkan lewat layanan sungguhan
         $this->actingAs(User::findOrFail($this->f['admin']));
         foreach (['A', 'B'] as $k) {
-            app(ProgressReportService::class)->publish(ClassRoom::findOrFail($this->f["c$k"]), 2026, 10);
+            app(SemesterReportService::class)->publish(ClassRoom::findOrFail($this->f["c$k"]), 2026, 'GANJIL');
             $this->f["report$k"] = DB::table('academic.progress_reports')->where('student_id', $this->f["s$k"])->value('id');
         }
     }
@@ -69,35 +69,36 @@ class CrossScopeIdorTest extends TestCase
     // ------------------------------------------------------------------ rapor
 
     public function test_rapor_orang_tua_hanya_anaknya_sendiri(): void {
-        $sem = 'academic_year=2026&term=GANJIL';
-        $this->assertOwnData('/parent/progress-reports', 'puA', $this->f['reportA'], $this->f['reportB']);
+        $this->assertOwnData('/parent/progress-reports/semester', 'puA', $this->f['reportA'], $this->f['reportB']);
         $this->body('GET', "/parent/progress-reports/{$this->f['reportA']}", 'puA')[0] === 200 || $this->fail('kontrol: rapor sendiri harus 200');
         $this->assertDenied('GET', "/parent/progress-reports/{$this->f['reportB']}", 'puA');
 
         // student_id anak orang lain: daftar kosong, bukan "semua data"
-        foreach (["/parent/progress-reports?student_id={$this->f['sB']}", "/parent/progress-reports/semester?$sem&student_id={$this->f['sB']}"] as $uri) {
+        foreach (['semester?', 'archive?', 'recap?period=2026-10&'] as $path) {
+            $uri = "/parent/progress-reports/{$path}student_id={$this->f['sB']}";
             [$status, $content] = $this->body('GET', $uri, 'puA');
-            $this->assertSame(200, $status);
+            $this->assertSame(200, $status, $uri);
             $this->assertSame([], json_decode($content, true)['data'], "$uri seharusnya kosong");
             $this->assertStringNotContainsString($this->f['sB'], $content);
         }
-        $this->assertOwnData("/parent/progress-reports/semester?$sem", 'puA', $this->f['sA'], $this->f['sB']);
+        $this->assertOwnData('/parent/progress-reports/recap?period=2026-10', 'puA', $this->f['sA'], $this->f['sB']);
 
-        $this->assertSame(200, $this->body('GET', "/parent/progress-reports/semester/detail?$sem&student_id={$this->f['sA']}&class_id={$this->f['cA']}", 'puA')[0], 'kontrol');
-        $this->assertDenied('GET', "/parent/progress-reports/semester/detail?$sem&student_id={$this->f['sB']}&class_id={$this->f['cB']}", 'puA');
-        $this->assertDenied('GET', "/parent/progress-reports/semester/detail?$sem&student_id={$this->f['sA']}&class_id={$this->f['cB']}", 'puA');
+        $detail = '/parent/progress-reports/recap/detail?period=2026-10';
+        $this->assertSame(200, $this->body('GET', "$detail&student_id={$this->f['sA']}&class_id={$this->f['cA']}", 'puA')[0], 'kontrol');
+        $this->assertDenied('GET', "$detail&student_id={$this->f['sB']}&class_id={$this->f['cB']}", 'puA');
+        $this->assertDenied('GET', "$detail&student_id={$this->f['sA']}&class_id={$this->f['cB']}", 'puA');
     }
 
     public function test_rapor_siswa_hanya_miliknya(): void {
-        $sem = 'academic_year=2026&term=GANJIL';
-        $this->assertOwnData('/student/progress-reports', 'suA', $this->f['reportA'], $this->f['reportB']);
+        $this->assertOwnData('/student/progress-reports/semester', 'suA', $this->f['reportA'], $this->f['reportB']);
         $this->assertSame(200, $this->body('GET', "/student/progress-reports/{$this->f['reportA']}", 'suA')[0], 'kontrol');
         $this->assertDenied('GET', "/student/progress-reports/{$this->f['reportB']}", 'suA');
-        $this->assertOwnData("/student/progress-reports/semester?$sem", 'suA', $this->f['sA'], $this->f['sB']);
-        $this->assertSame(200, $this->body('GET', "/student/progress-reports/semester/detail?$sem&class_id={$this->f['cA']}", 'suA')[0], 'kontrol');
-        $this->assertDenied('GET', "/student/progress-reports/semester/detail?$sem&class_id={$this->f['cB']}", 'suA');
+
+        $detail = '/student/progress-reports/recap/detail?period=2026-10';
+        $this->assertSame(200, $this->body('GET', "$detail&class_id={$this->f['cA']}", 'suA')[0], 'kontrol');
+        $this->assertDenied('GET', "$detail&class_id={$this->f['cB']}", 'suA');
         // Siswa tidak boleh memilih student_id
-        $this->assertDenied('GET', "/student/progress-reports/semester/detail?$sem&class_id={$this->f['cB']}&student_id={$this->f['sB']}", 'suA', [403, 404, 422]);
+        $this->assertDenied('GET', "$detail&class_id={$this->f['cB']}&student_id={$this->f['sB']}", 'suA', [403, 404, 422]);
     }
 
     public function test_catatan_rapor_tentor_hanya_untuk_kelas_dan_siswanya(): void {

@@ -15,7 +15,7 @@ Urutan kerja mengikuti ketergantungan data: Exam → Keuangan → Rapor → Port
 | 1 | Fondasi: dashboard awal, form orang tua, halaman jadwal | `9d047e2`, `aaa7d0b`, `8b53138` | Jun–Jul 2026 |
 | 2 | Absensi, Session Activities, Portal Tentor | `b6987ed` | 26 Okt |
 | 3 | Exam online (dikerjakan siswa) dan Keuangan (tagihan, pembayaran, honor, pengeluaran) | `55a900e` | 27 Okt |
-| 4 | Rapor perkembangan siswa (bulanan, semester, terbit membekukan nilai) | `499ddd1` | 27 Okt |
+| 4 | Rapor perkembangan siswa (bulanan, semester, terbit membekukan nilai; diubah di tahap 15) | `499ddd1` | 27 Okt |
 | 5 | Portal Orang Tua, kotak pengajuan admin (pindah jadwal, pendaftaran anak) | `54ea92a` | 27 Okt |
 | 6 | Portal Siswa (pembelajaran, materi) dan Portal Tentor lengkap | `10d3a06`, `99f20d2` | 27 Okt |
 | 7 | Manajemen akun (Users), perbaikan bug modul admin lama, dashboard admin, materi privat | `f7306c1`, `fb12b86`, `ad86917` | 27 Okt |
@@ -26,10 +26,11 @@ Urutan kerja mengikuti ketergantungan data: Exam → Keuangan → Rapor → Port
 | 12 | Remediasi audit keamanan & database T1–T12 (134 test PostgreSQL lulus) | `5175d1a` … `6f582ba` | 29 Okt |
 | 13 | Branding Android, panduan server lokal + Cloudflare Tunnel, kunci rilis, APK per prosesor | `562c594`, `5b2f939`, `651b8fc` | 29–30 Okt |
 | 14 | Koreksi absensi diajukan tentor, disetujui admin (web & Android) | `975b6e6` | 30 Okt |
+| 15 | Rapor terbit per semester, rekap pembelajaran bulanan, template tumbuh kembang menggantikan AI | cabang `rapor/semester` | 5 Des |
 
 Fitur yang tercakup di tahap-tahap itu (dari memori sesi dan kode): absensi tentor via GPS dengan permintaan pindah
 lokasi, mesin aturan tarif (billing dan payroll terpisah), pagination semua tabel, persetujuan pendaftaran anak
-membuat akun siswa otomatis, notifikasi dalam aplikasi, dan rapor AI opsional lewat Claude.
+membuat akun siswa otomatis, dan notifikasi dalam aplikasi.
 
 Status remediasi akhir: **CONDITIONALLY READY**. Semua temuan HIGH dan MEDIUM ditutup; DB-01 diterima sementara.
 
@@ -57,7 +58,7 @@ di repo**, jadi tiap butir perlu dicek oleh pemilik.
 | 3 | Salin backup ke penyimpanan di luar laptop pengembangan (saat ini satu-satunya disk). Naikkan retensi backup dari 1 menjadi minimal 7. | Laporan §7.5, §8 |
 | 4 | Simpan cadangan keystore Android (`.jks` + password). Bila hilang, pengguna harus uninstall untuk memperbarui. Bagikan APK `arm64-v8a`. | `docs/DEPLOY.md` §6 |
 | 5 | Uji APK di HP sungguhan (GPS absensi, unggah bukti, buka berkas). | Laporan §6 |
-| 6 | Uji fitur rapor AI dengan `ANTHROPIC_API_KEY` sungguhan (test sengaja tidak memanggil layanan luar). | Laporan §6 |
+| 6 | Minta psikolog atau guru BK memeriksa template tumbuh kembang (`docs/PANDUAN-TUMBUH-KEMBANG.md`) sebelum rapor semester pertama terbit. | `docs/PANDUAN-TUMBUH-KEMBANG.md` |
 | 7 | Audit independen sebelum data sensitif dipakai (kode ditulis dan diaudit oleh asisten AI yang sama). | Laporan §8 |
 
 ## 4. Usulan tahap berikutnya (perlu keputusan pemilik)

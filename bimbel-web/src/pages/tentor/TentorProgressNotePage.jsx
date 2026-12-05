@@ -104,7 +104,7 @@ export default function TentorProgressNotePage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Perkembangan Nilai</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Tulis catatan perkembangan tiap siswa di mapel yang Anda ajar. Catatan masuk ke rapor bulanan yang diterbitkan Admin.</p>
+          <p className="text-sm text-gray-500 mt-0.5">Tulis catatan perkembangan tiap siswa di mapel yang Anda ajar. Catatan langsung terlihat orang tua dan siswa di rekap bulanan, dan dirangkum di rapor semester.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-48"><MonthField value={period} onChange={(value) => value !== period && guard(() => setPeriod(value))} className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-white font-semibold text-gray-700" /></div>

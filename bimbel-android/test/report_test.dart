@@ -16,6 +16,12 @@ void main() {
 
   test('label AI hanya bila memang disusun AI', () {
     expect(recommendationDisclaimer(true), contains('bantuan AI'));
-    expect(recommendationDisclaimer(false), 'Disusun oleh pihak bimbel. Bukan diagnosis psikologis.');
+    expect(recommendationDisclaimer(false), 'Disusun oleh bimbel. Bukan diagnosis psikologis.');
+  });
+
+  test('catatan mapel: daftar bulanan pada semester, satu catatan pada rekap dan arsip', () {
+    expect(subjectNotes({'notes': [{'period_label': 'Desember 2026', 'note': 'Lancar'}]}), ['Desember 2026: Lancar']);
+    expect(subjectNotes({'note': 'Lancar', 'note_by': 'Budi'}), ['Budi: Lancar']);
+    expect(subjectNotes({'note': null}), isEmpty);
   });
 }

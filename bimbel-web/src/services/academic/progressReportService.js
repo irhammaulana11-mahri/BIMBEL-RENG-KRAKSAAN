@@ -2,30 +2,29 @@ import api from "@/api/axios";
 
 /* ===================== ADMIN ===================== */
 
-export const getProgressReports = (params = {}) => api.get("/admin/progress-reports", { params });
-export const getProgressReportDetail = (params) => api.get("/admin/progress-reports/detail", { params });
-export const saveGeneralNote = (data) => api.put("/admin/progress-reports/general-note", data);
-// Rekomendasi perkembangan: disusun AI (POST) lalu bisa disunting Admin (PUT) selama rapor masih draft
-// Penyusunan AI bisa lebih dari 1 menit, jauh di atas batas bawaan 20 detik
-export const generateRecommendation = (data) => api.post("/admin/progress-reports/ai-recommendation", data, { timeout: 300000 });
-export const saveRecommendation = (data) => api.put("/admin/progress-reports/ai-recommendation", data);
-export const publishProgressReports = (data) => api.post("/admin/progress-reports/publish", data);
-export const unpublishProgressReport = (reportId) => api.post(`/admin/progress-reports/${reportId}/unpublish`);
+export const getRecaps = (params = {}) => api.get("/admin/progress-reports/recap", { params });
+export const getRecapDetail = (params) => api.get("/admin/progress-reports/recap/detail", { params });
 export const getSemesterReports = (params) => api.get("/admin/progress-reports/semester", { params });
 export const getSemesterReportDetail = (params) => api.get("/admin/progress-reports/semester/detail", { params });
+export const saveSemesterReport = (data) => api.put("/admin/progress-reports/semester/report", data);
+export const publishSemesterReports = (data) => api.post("/admin/progress-reports/semester/publish", data);
+export const unpublishProgressReport = (reportId) => api.post(`/admin/progress-reports/${reportId}/unpublish`);
+export const getReportArchive = (params = {}) => api.get("/admin/progress-reports/archive", { params });
+export const getArchivedReport = (id) => api.get(`/admin/progress-reports/archive/${id}`);
 
 /* ===================== TENTOR ===================== */
 
 export const getTentorProgressNotes = (period) => api.get("/tentor/progress-notes", { params: { period } });
 export const saveTentorProgressNotes = (data) => api.put("/tentor/progress-notes", data);
 
-/* ===================== ORANG TUA & SISWA (rapor terbit) ===================== */
+/* ===================== ORANG TUA & SISWA ===================== */
 
 // role: "parent" | "student"
-export const getPublishedReports = (role, params = {}) => api.get(`/${role}/progress-reports`, { params });
+export const getPortalRecaps = (role, params) => api.get(`/${role}/progress-reports/recap`, { params });
+export const getPortalRecapDetail = (role, params) => api.get(`/${role}/progress-reports/recap/detail`, { params });
+export const getPortalSemesterReports = (role) => api.get(`/${role}/progress-reports/semester`);
+export const getPortalArchive = (role) => api.get(`/${role}/progress-reports/archive`);
 export const getPublishedReport = (role, id) => api.get(`/${role}/progress-reports/${id}`);
-export const getPublishedSemesters = (role, params) => api.get(`/${role}/progress-reports/semester`, { params });
-export const getPublishedSemesterDetail = (role, params) => api.get(`/${role}/progress-reports/semester/detail`, { params });
 
 /* ===================== HELPER ===================== */
 

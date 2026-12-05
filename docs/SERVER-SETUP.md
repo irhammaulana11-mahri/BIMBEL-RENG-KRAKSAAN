@@ -186,9 +186,6 @@ FINANCE_APPROVAL_MODE=single_operator
 SEED_ADMIN_EMAIL=email-anda@contoh.id
 SEED_ADMIN_PASSWORD=
 SEED_ADMIN_NAME=Nama Anda
-
-# Rekomendasi rapor AI (opsional)
-ANTHROPIC_API_KEY=
 ```
 
 Lalu:

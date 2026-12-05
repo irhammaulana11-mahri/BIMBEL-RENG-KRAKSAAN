@@ -7,7 +7,7 @@ export default function StudentReportPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-3xl font-black text-gray-950 tracking-tight">Rapor Saya</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Rapor bulanan dan rekap semester: kehadiran, nilai ujian, dan catatan dari tentor.</p>
+          <p className="text-sm text-gray-500 mt-0.5">Rekap belajar tiap bulan, dan rapor yang diterbitkan tiap semester.</p>
         </div>
         <div className="inline-flex bg-slate-100 p-1 rounded-xl">
           <Link to="/student/exams" className="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors">Ujian &amp; Hasil</Link>

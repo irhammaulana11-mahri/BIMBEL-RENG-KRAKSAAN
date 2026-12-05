@@ -45,7 +45,6 @@ const BAGIAN = [
       "Cloudflare: koneksi ke situs dan aplikasi melewati jaringan Cloudflare.",
       "Cloudflare Web Analytics: statistik kunjungan situs (alamat halaman, asal kunjungan, jenis perangkat dan browser, kecepatan muat) tanpa cookie, untuk memperbaiki layanan.",
       "Google Fonts dan peta OpenStreetMap: browser mengambil huruf dan gambar peta dari layanan tersebut, sehingga alamat IP Anda terlihat oleh mereka.",
-      "Rekomendasi rapor berbantuan AI (bila diaktifkan): data belajar, usia, jenis kelamin, dan jenjang dikirim ke layanan AI Anthropic. NIS dan nama sekolah tidak dikirim, dan nama siswa disamarkan.",
     ],
   },
   {

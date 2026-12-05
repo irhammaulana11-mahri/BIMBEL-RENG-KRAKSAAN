@@ -24,7 +24,7 @@ class InputRobustnessTest extends TestCase
     private const GHOST = '00000000-0000-4000-8000-000000000001';
 
     /** Route yang tidak ditembak: efek samping di luar database. */
-    private const SKIP_PREFIX = ['admin/backups', 'admin/progress-reports/ai-recommendation'];
+    private const SKIP_PREFIX = ['admin/backups'];
 
     /**
      * Temuan yang sudah diketahui dan dicatat (BE-009 s.d. BE-015) disimpan di known_input_errors.json. Test gagal bila

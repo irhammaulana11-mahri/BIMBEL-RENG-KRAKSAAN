@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
 
-/// Catatan perkembangan siswa per kelas-mapel yang diajar (bahan rapor bulanan), sama dengan versi web.
+/// Catatan perkembangan siswa per kelas-mapel yang diajar (bahan rekap bulanan dan rapor semester), sama dengan versi web.
 class TentorProgressScreen extends StatefulWidget {
   const TentorProgressScreen({super.key});
 
@@ -130,7 +130,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Text(
-              'Catatan masuk ke rapor bulanan yang diterbitkan Admin.',
+              'Catatan langsung terlihat orang tua dan siswa di rekap bulanan, dan dirangkum di rapor semester.',
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
           ),

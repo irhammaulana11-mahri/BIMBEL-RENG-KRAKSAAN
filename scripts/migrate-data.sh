@@ -168,7 +168,7 @@ Pemindahan data selesai. Periksa secara manual:
   1. Login dengan akun LAMA (token login tidak ikut pindah; semua pengguna harus masuk lagi).
   2. Buka satu siswa, satu tagihan, satu materi (berkas privat) dan satu gambar website.
   3. Menu Pengaturan > Backup & Pemulihan: buat backup baru dan Verifikasi; pasang cron schedule:run.
-  4. .env server baru: APP_URL, CORS_ALLOWED_ORIGINS, FINANCE_APPROVAL_MODE, ANTHROPIC_API_KEY disalin sesuai server lama.
+  4. .env server baru: APP_URL, CORS_ALLOWED_ORIGINS, FINANCE_APPROVAL_MODE disalin sesuai server lama.
   5. Bila alamat API berubah: bangun ulang web (VITE_API_URL) dan APK Android (--dart-define=API_URL=...).
   6. Setelah yakin, matikan server lama dan simpan arsip backup di tempat aman.
 EOF

@@ -1,7 +1,7 @@
-import { Sparkles, Star, Sprout, BookOpen, Home, Brain } from "lucide-react";
+import { ClipboardCheck, Star, Sprout, BookOpen, Home, Brain } from "lucide-react";
 import { hasRecommendation, recommendationDisclaimer } from "@/utils/report";
 
-// Bagian rekomendasi perkembangan pada rapor (disusun AI, ditinjau Admin)
+// Bagian rekomendasi perkembangan pada rapor
 export const RECOMMENDATION_SECTIONS = [
   { key: "strengths", label: "Kekuatan Ananda", icon: Star, tone: "bg-emerald-50 border-emerald-100 text-emerald-800" },
   { key: "growth_areas", label: "Area untuk Dikembangkan", icon: Sprout, tone: "bg-amber-50 border-amber-100 text-amber-800" },
@@ -9,13 +9,13 @@ export const RECOMMENDATION_SECTIONS = [
   { key: "parent_tips", label: "Saran Pendampingan di Rumah", icon: Home, tone: "bg-purple-50 border-purple-100 text-purple-800" },
 ];
 
-export default function RecommendationView({ recommendation, fromAi = true }) {
+export default function RecommendationView({ recommendation, fromAi = false }) {
   if (!hasRecommendation(recommendation)) return null;
   const r = recommendation;
 
   return (
     <div className="p-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 space-y-3">
-      <p className="text-xs font-bold text-indigo-700 uppercase flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> Rekomendasi Perkembangan</p>
+      <p className="text-xs font-bold text-indigo-700 uppercase flex items-center gap-1.5"><ClipboardCheck className="w-4 h-4" /> Rekomendasi Perkembangan</p>
       {r.summary && <p className="text-sm text-gray-800 whitespace-pre-line">{r.summary}</p>}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {RECOMMENDATION_SECTIONS.filter((s) => r[s.key]?.length).map((s) => (
@@ -33,7 +33,7 @@ export default function RecommendationView({ recommendation, fromAi = true }) {
           <p className="text-sm text-gray-700 mt-1 whitespace-pre-line">{r.developmental_note}</p>
         </div>
       )}
-      <p className="text-[10px] text-gray-400">{recommendationDisclaimer(fromAi)}</p>
+      <p className="text-[11px] text-gray-500">{recommendationDisclaimer(fromAi)}</p>
     </div>
   );
 }

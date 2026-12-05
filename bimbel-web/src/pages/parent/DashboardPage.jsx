@@ -355,7 +355,7 @@ export default function ParentDashboardPage() {
             icon={TrendingUp}
             color="bg-emerald-50 text-emerald-600"
             title="Rapor Terbaru"
-            link={{ to: "/parent/grades", label: "Semua" }}
+            link={{ to: "/parent/grades?tab=semester", label: "Semua" }}
           >
             {data.latest_reports.length === 0 ? (
               <p className="text-center py-4 text-gray-400 italic text-sm">

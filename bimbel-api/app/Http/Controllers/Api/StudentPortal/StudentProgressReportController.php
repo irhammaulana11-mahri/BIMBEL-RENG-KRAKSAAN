@@ -3,44 +3,48 @@ namespace App\Http\Controllers\Api\StudentPortal;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Academic\ProgressReportRequest;
+use App\Models\Academic\ClassRoom;
 use App\Models\Admin\Student;
+use App\Services\Academic\MonthlyRecapService;
 use App\Services\Academic\ProgressReportService;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Rapor milik siswa sendiri: hanya rapor yang sudah diterbitkan Admin.
+ * Perkembangan milik siswa sendiri: rekap bulanan, rapor semester yang sudah terbit, dan arsip.
  */
 class StudentProgressReportController extends Controller {
 
-    public function __construct(protected ProgressReportService $service) {}
+    public function __construct(protected ProgressReportService $reports, protected MonthlyRecapService $recaps) {}
 
-    public function reports() {
-        [$academicYear, $term] = ProgressReportService::currentTerm();
+    public function recap(ProgressReportRequest $request) {
+        [$year, $month] = $request->period();
 
         return response()->json([
-            'success'      => true,
-            'data'         => $this->service->publishedFor([$this->student()->id]),
-            'current_term' => ['academic_year' => $academicYear, 'term' => $term],
+            'success' => true,
+            'period'  => ['year' => $year, 'month' => $month, 'label' => ProgressReportService::periodLabel($year, $month)],
+            'data'    => $this->recaps->forStudents([$this->student()->id], $year, $month),
         ]);
+    }
+
+    public function recapShow(ProgressReportRequest $request) {
+        [$year, $month] = $request->period();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $this->recaps->detail($this->student()->id, ClassRoom::findOrFail($request->class_id), $year, $month),
+        ]);
+    }
+
+    public function semesterReports() {
+        return response()->json(['success' => true, 'data' => $this->reports->publishedFor([$this->student()->id], 'SEMESTER')]);
+    }
+
+    public function archiveReports() {
+        return response()->json(['success' => true, 'data' => $this->reports->publishedFor([$this->student()->id], 'MONTH')]);
     }
 
     public function showReport($id) {
-        return response()->json(['success' => true, 'data' => $this->service->findPublishedFor([$this->student()->id], $id)]);
-    }
-
-    public function semester(ProgressReportRequest $request) {
-        return response()->json([
-            'success' => true,
-            'data'    => $this->service->semesterList((int) $request->academic_year, $request->term, ['student_ids' => [$this->student()->id]]),
-            'label'   => ProgressReportService::termLabel((int) $request->academic_year, $request->term),
-        ]);
-    }
-
-    public function semesterShow(ProgressReportRequest $request) {
-        $data = $this->service->semesterDetail($this->student()->id, $request->class_id, (int) $request->academic_year, $request->term);
-        abort_unless($data, 404, 'Belum ada rapor terbit pada semester ini.');
-
-        return response()->json(['success' => true, 'data' => $data]);
+        return response()->json(['success' => true, 'data' => $this->reports->findPublishedFor([$this->student()->id], $id)]);
     }
 
     private function student(): Student {

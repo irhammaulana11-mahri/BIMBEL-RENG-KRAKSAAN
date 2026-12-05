@@ -76,7 +76,9 @@ rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK
   Lokasi folder upload dan backup dapat dipindah lewat `UPLOAD_PRIVATE_PATH`, `UPLOAD_PUBLIC_PATH`, `BACKUP_PATH`
   (produksi: `/srv/data/bimbel-reng-kraksaan/*`, lihat `scripts/setup-data-dir.sh`); jangan menulis `storage_path('app/...')` langsung,
   pakai `config('filesystems.disks.*.root')`. Ketiganya harus satu filesystem (pemulihan memakai `rename`).
-- **Rapor AI** (opsional): SDK `anthropic-ai/sdk`, aktif hanya bila `ANTHROPIC_API_KEY` diisi; nama anak disamarkan, NIS/sekolah tidak dikirim.
+- **Rapor**: hitungan di `Services/Academic/ReportCalculator`; rekap bulanan (`MonthlyRecapService`, dihitung langsung) dan
+  rapor semester (`SemesterReportService`, draft/terbit) berbagi tabel `academic.progress_reports` (`period_type`).
+  Template tumbuh kembang di `config/tumbuh_kembang.php`. Tidak ada layanan AI (dihapus Desember 2026); jangan ditambahkan lagi.
 - Waktu bisnis memakai WIB lewat `app/Support/LocalTime.php`; notifikasi dalam aplikasi (tabel `notifications`, tanpa push).
 
 ## Arsitektur web (`bimbel-web/src`)
@@ -101,7 +103,11 @@ Absensi tentor memakai GPS (geolocator) dan web punya padanannya; ubah keduanya 
 
 - Ujian dikerjakan **siswa online** (dua mode: lewat aktivitas EXAM sesi, atau terjadwal `opens_at/closes_at`);
   nilai tampil setelah semua essay dinilai.
-- Rapor bulanan per siswa per kelas; ortu/siswa melihat hanya setelah admin menerbitkan (angka dibekukan saat terbit).
+- **Rapor terbit hanya per semester** (Ganjil Jul–Des, Genap Jan–Jun), per siswa per kelas; ortu/siswa melihat hanya setelah
+  admin menerbitkan (angka dibekukan saat terbit).
+- **Tiap bulan ada rekap pembelajaran** (kehadiran, materi, nilai ujian/quiz, catatan tentor) tanpa terbit; ortu/siswa
+  langsung melihatnya, termasuk catatan tentor. Catatan terkunci bila rapor semester yang mencakup bulannya sudah terbit.
+- Rapor bulanan yang terlanjur terbit sebelum aturan ini tetap terbaca sebagai arsip.
 - Pembayaran ortu: unggah bukti transfer lalu diverifikasi admin, atau admin catat tunai.
 
 ## Dokumen rujukan

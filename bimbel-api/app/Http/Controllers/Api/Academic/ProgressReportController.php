@@ -2,79 +2,82 @@
 namespace App\Http\Controllers\Api\Academic;
 
 use App\Http\Controllers\Controller;
-use App\Services\Academic\ProgressRecommendationService;
 use App\Http\Requests\Academic\ProgressReportRequest;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ProgressReport;
 use App\Models\Admin\Student;
+use App\Services\Academic\DevelopmentTemplate;
+use App\Services\Academic\MonthlyRecapService;
 use App\Services\Academic\ProgressReportService;
+use App\Services\Academic\SemesterReportService;
+use Illuminate\Http\Request;
 
 /**
- * Rapor perkembangan siswa (Admin): rekap bulanan, catatan umum, terbit/tarik, rekap semester.
+ * Perkembangan siswa (Admin): rekap bulanan, rapor semester, dan arsip rapor bulanan lama.
  */
 class ProgressReportController extends Controller {
 
-    public function __construct(protected ProgressReportService $service) {}
+    public function __construct(
+        protected ProgressReportService $reports,
+        protected MonthlyRecapService $recaps,
+        protected SemesterReportService $semesters,
+    ) {}
 
-    // GET: Daftar rapor satu bulan
-    public function index(ProgressReportRequest $request) {
+    // GET: Daftar rekap satu bulan
+    public function recap(ProgressReportRequest $request) {
         [$year, $month] = $request->period();
-        $result = $this->service->listForPeriod($year, $month, $request->only(['class_id', 'keyword', 'status']));
+        $result = $this->recaps->list($year, $month, $request->only(['education_level', 'class_id', 'subject_id', 'keyword']));
 
         return response()->json(['success' => true] + $result);
     }
 
-    // GET: Detail rapor siswa (live bila draft, snapshot bila terbit)
-    public function show(ProgressReportRequest $request) {
+    // GET: Rekap satu siswa
+    public function recapShow(ProgressReportRequest $request) {
         [$year, $month] = $request->period();
 
         return response()->json([
             'success' => true,
-            'data'    => $this->service->detail(
-                Student::findOrFail($request->student_id),
-                ClassRoom::findOrFail($request->class_id),
-                $year, $month
-            ),
-            // Tombol "Buat dengan AI" hanya aktif bila API key terpasang
-            'ai_enabled' => ProgressRecommendationService::enabled(),
+            'data'    => $this->recaps->detail($request->student_id, ClassRoom::findOrFail($request->class_id), $year, $month),
         ]);
     }
 
-    // PUT: Catatan umum Admin
-    public function saveGeneralNote(ProgressReportRequest $request) {
-        [$year, $month] = $request->period();
-        $this->service->saveGeneralNote(
-            Student::findOrFail($request->student_id),
+    // GET: Daftar rapor satu semester
+    public function semester(ProgressReportRequest $request) {
+        $result = $this->semesters->list((int) $request->academic_year, $request->term, $request->only(['education_level', 'class_id', 'keyword', 'status']));
+
+        return response()->json(['success' => true] + $result);
+    }
+
+    // GET: Detail rapor semester (live bila draft, snapshot bila terbit)
+    public function semesterShow(ProgressReportRequest $request) {
+        $class = ClassRoom::findOrFail($request->class_id);
+        $data = $this->semesters->detail($request->student_id, $class, (int) $request->academic_year, $request->term);
+
+        return response()->json([
+            'success' => true,
+            'data'    => $data + ['template' => DevelopmentTemplate::for(Student::findOrFail($request->student_id), $class)],
+        ]);
+    }
+
+    // PUT: Rekomendasi perkembangan dan catatan bimbel
+    public function saveReport(ProgressReportRequest $request) {
+        $this->semesters->save(
+            $request->student_id,
             ClassRoom::findOrFail($request->class_id),
-            $year, $month,
+            (int) $request->academic_year,
+            $request->term,
+            $request->recommendation,
             $request->general_note
         );
 
-        return response()->json(['success' => true, 'message' => 'Catatan umum disimpan.']);
-    }
-
-    // POST: Susun rekomendasi perkembangan dengan AI (draf, ditinjau Admin sebelum terbit)
-    public function generateRecommendation(ProgressReportRequest $request, ProgressRecommendationService $ai) {
-        [$year, $month] = $request->period();
-        $report = $ai->generate(Student::findOrFail($request->student_id), ClassRoom::findOrFail($request->class_id), $year, $month);
-
-        return response()->json(['success' => true, 'message' => 'Rekomendasi AI disusun. Tinjau dan sunting bila perlu sebelum menerbitkan rapor.', 'data' => $report->ai_recommendation]);
-    }
-
-    // PUT: Simpan suntingan Admin atas rekomendasi
-    public function saveRecommendation(ProgressReportRequest $request, ProgressRecommendationService $ai) {
-        [$year, $month] = $request->period();
-        $report = $ai->update(Student::findOrFail($request->student_id), ClassRoom::findOrFail($request->class_id), $year, $month, $request->recommendation);
-
-        $message = $report->ai_recommendation ? 'Rekomendasi disimpan.' : 'Rekomendasi dikosongkan.';
-
-        return response()->json(['success' => true, 'message' => $message, 'data' => $report->ai_recommendation]);
+        return response()->json(['success' => true, 'message' => 'Rapor disimpan.']);
     }
 
     // POST: Terbitkan rapor (satu, beberapa, atau seluruh siswa kelas)
     public function publish(ProgressReportRequest $request) {
-        [$year, $month] = $request->period();
-        $result = $this->service->publish(ClassRoom::findOrFail($request->class_id), $year, $month, $request->student_ids);
+        $result = $this->semesters->publish(
+            ClassRoom::findOrFail($request->class_id), (int) $request->academic_year, $request->term, $request->student_ids
+        );
 
         $message = "{$result['published']} rapor diterbitkan.";
         if ($result['skipped'] > 0) $message .= " {$result['skipped']} rapor sudah terbit sebelumnya.";
@@ -85,32 +88,30 @@ class ProgressReportController extends Controller {
 
     // POST: Tarik rapor ke draft
     public function unpublish(ProgressReport $report) {
-        $this->service->unpublish($report);
+        $this->reports->unpublish($report);
 
         return response()->json(['success' => true, 'message' => 'Rapor ditarik ke draft. Orang tua tidak lagi dapat melihatnya.']);
     }
 
-    // GET: Rekap semester (dari rapor terbit)
-    public function semester(ProgressReportRequest $request) {
-        $rows = $this->service->semesterList(
-            (int) $request->academic_year,
-            $request->term,
-            $request->only(['class_id', 'keyword'])
-        );
+    // GET: Arsip rapor bulanan yang pernah terbit
+    public function archive(Request $request) {
+        $rows = $this->reports->publishedFor(null, 'MONTH');
+        if ($request->filled('education_level')) {
+            $ids = ClassRoom::where('education_level', $request->education_level)->pluck('id')->all();
+            $rows = $rows->filter(fn($r) => in_array($r['class']['id'], $ids, true));
+        }
+        if ($request->filled('class_id')) {
+            $rows = $rows->where('class.id', $request->class_id);
+        }
+        if ($request->filled('keyword')) {
+            $keyword = mb_strtolower((string) $request->keyword);
+            $rows = $rows->filter(fn($r) => str_contains(mb_strtolower($r['student']['name']), $keyword));
+        }
 
-        return response()->json([
-            'success' => true,
-            'data'    => $rows,
-            'label'   => ProgressReportService::termLabel((int) $request->academic_year, $request->term),
-            'months'  => collect(ProgressReportService::termMonths((int) $request->academic_year, $request->term))
-                            ->map(fn($p) => ['year' => $p[0], 'month' => $p[1], 'label' => ProgressReportService::periodLabel($p[0], $p[1])]),
-        ]);
+        return response()->json(['success' => true, 'data' => $rows->values()]);
     }
 
-    public function semesterShow(ProgressReportRequest $request) {
-        $data = $this->service->semesterDetail($request->student_id, $request->class_id, (int) $request->academic_year, $request->term);
-        abort_unless($data, 404, 'Belum ada rapor terbit pada semester ini.');
-
-        return response()->json(['success' => true, 'data' => $data]);
+    public function archiveShow(string $report) {
+        return response()->json(['success' => true, 'data' => $this->reports->findPublishedFor(null, $report, 'MONTH')]);
     }
 }

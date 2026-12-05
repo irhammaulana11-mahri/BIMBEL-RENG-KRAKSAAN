@@ -1,103 +1,77 @@
-import { useEffect, useState } from "react";
-import { Sparkles, Save, RefreshCw } from "lucide-react";
-import { generateRecommendation, saveRecommendation } from "@/services/academic/progressReportService";
-import { RECOMMENDATION_SECTIONS } from "@/components/report/RecommendationView";
-import { getApiErrorMessage } from "@/utils/apiError";
-import { generateErrorMessage } from "@/utils/report";
+import { useState } from "react";
+import { FileText, Pencil } from "lucide-react";
+import RecommendationView, { RECOMMENDATION_SECTIONS } from "@/components/report/RecommendationView";
+import ConfirmationModal from "@/components/ui/confirmation/ConfirmationModal";
+import { applyTemplate, hasRecommendation, recommendationPayload, templateOverwrites } from "@/utils/report";
 
-// Daftar butir disunting sebagai teks satu butir per baris
-const toForm = (rec) => ({
-  summary: rec?.summary || "",
-  developmental_note: rec?.developmental_note || "",
-  ...Object.fromEntries(RECOMMENDATION_SECTIONS.map((s) => [s.key, (rec?.[s.key] || []).join("\n")])),
-});
-const toPayload = (form) => ({
-  summary: form.summary,
-  developmental_note: form.developmental_note,
-  ...Object.fromEntries(RECOMMENDATION_SECTIONS.map((s) => [s.key, form[s.key].split("\n").map((l) => l.trim()).filter(Boolean)])),
-});
+const field = "w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:border-indigo-500";
+const label = "block text-xs font-bold text-gray-600";
+const button = "px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer";
 
 /**
- * Rekomendasi perkembangan pada rapor DRAFT: buat dengan AI, lalu tinjau & sunting.
- * Ikut dibekukan dan tampil ke orang tua/siswa saat rapor diterbitkan.
+ * Rekomendasi perkembangan pada rapor DRAFT. Tampil sebagai teks sampai "Sunting";
+ * template tumbuh kembang hanya mengisi saran belajar, saran di rumah, dan catatan tumbuh kembang.
  */
-export default function RecommendationEditor({ target, period, value, aiEnabled, onChange, onDirtyChange }) {
-  const [form, setForm] = useState(toForm(value));
-  const [busy, setBusy] = useState(null); // "generate" | "save"
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+export default function RecommendationEditor({ form, template, onChange, onAskingChange }) {
+  const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const preview = recommendationPayload(form);
 
-  useEffect(() => { setForm(toForm(value)); }, [value]);
-
-  const params = { period, class_id: target.class_id, student_id: target.student_id };
-  const changed = JSON.stringify(toPayload(form)) !== JSON.stringify(toPayload(toForm(value)));
-
-  // Dipakai konfirmasi terbit untuk memperingatkan suntingan yang belum disimpan
-  useEffect(() => { onDirtyChange?.(changed); }, [changed, onDirtyChange]);
-
-  const run = async (kind) => {
-    setBusy(kind);
-    setError("");
-    setMessage("");
-    try {
-      const res = kind === "generate"
-        ? await generateRecommendation(params)
-        : await saveRecommendation({ ...params, recommendation: toPayload(form) });
-      onChange(res.data.data);
-      setMessage(res.data.message);
-    } catch (err) {
-      setError(kind === "generate" ? generateErrorMessage(err) : getApiErrorMessage(err, "Gagal menyimpan rekomendasi."));
-    } finally {
-      setBusy(null);
-    }
+  const ask = (value) => { setAsking(value); onAskingChange?.(value); };
+  const fillFromTemplate = () => {
+    ask(false);
+    onChange(applyTemplate(form, template));
+    setEditing(true);
   };
 
-  const field = "w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:border-indigo-400";
+  const input = (key, text, rows) => (
+    <label className="block space-y-1">
+      <span className={label}>{text}</span>
+      <textarea rows={rows} maxLength={2000} value={form[key]} onChange={(e) => onChange({ ...form, [key]: e.target.value })} className={field} />
+    </label>
+  );
 
   return (
-    <div className="p-4 rounded-2xl border border-indigo-100 bg-indigo-50/40 space-y-3">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-indigo-700 uppercase flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> Rekomendasi Perkembangan</p>
-          <p className="text-[11px] text-gray-500 mt-0.5">Disusun AI dari kehadiran, nilai ujian, dan catatan tentor dengan acuan ilmu tumbuh kembang & psikologi pendidikan. Nama anak tidak dikirim ke AI.</p>
+          <h3 className="text-sm font-bold text-gray-900">Rekomendasi Perkembangan</h3>
+          <p className="text-xs text-gray-500">{template ? "Template mengisi saran sesuai jenjang. Ringkasan, kekuatan, dan area dikembangkan ditulis sendiri." : "Jenjang siswa dan kelas belum diisi, jadi tidak ada template. Tulis manual."}</p>
         </div>
-        <button
-          onClick={() => run("generate")}
-          disabled={!aiEnabled || busy}
-          title={aiEnabled ? "" : "Isi ANTHROPIC_API_KEY di .env server untuk mengaktifkan"}
-          className="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40"
-        >
-          {value ? <RefreshCw className={`w-4 h-4 ${busy === "generate" ? "animate-spin" : ""}`} /> : <Sparkles className="w-4 h-4" />}
-          {busy === "generate" ? "Menyusun... (±1 menit)" : value ? "Buat Ulang dengan AI" : "Buat dengan AI"}
-        </button>
+        <div className="flex gap-2">
+          {template && (
+            <button type="button" onClick={() => (templateOverwrites(form, template) ? ask(true) : fillFromTemplate())} className={`${button} bg-indigo-600 hover:bg-indigo-700 text-white`}>
+              <FileText className="w-4 h-4" /> Isi dari template
+            </button>
+          )}
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(!editing)} className={`${button} bg-gray-100 hover:bg-gray-200 text-gray-700`}>
+            <Pencil className="w-4 h-4" /> {editing ? "Selesai" : "Sunting"}
+          </button>
+        </div>
       </div>
 
-      {!aiEnabled && <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2 py-1.5">Fitur AI belum aktif (API key belum diisi). Rekomendasi tetap bisa ditulis manual di bawah.</p>}
-
-      <div className="space-y-2">
-        <label className="text-[11px] font-bold text-gray-500 uppercase">Ringkasan</label>
-        <textarea rows={3} maxLength={2000} value={form.summary} onChange={(e) => setForm({ ...form, summary: e.target.value })} className={field} />
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {RECOMMENDATION_SECTIONS.map((s) => (
-          <div key={s.key} className="space-y-1">
-            <label className="text-[11px] font-bold text-gray-500 uppercase">{s.label} <span className="normal-case font-normal">(satu butir per baris)</span></label>
-            <textarea rows={4} value={form[s.key]} onChange={(e) => setForm({ ...form, [s.key]: e.target.value })} className={field} />
+      {editing ? (
+        <div className="space-y-3">
+          {input("summary", "Ringkasan", 3)}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {RECOMMENDATION_SECTIONS.map((s) => <div key={s.key}>{input(s.key, `${s.label} (satu butir per baris)`, 4)}</div>)}
           </div>
-        ))}
-      </div>
-      <div className="space-y-1">
-        <label className="text-[11px] font-bold text-gray-500 uppercase">Catatan Tumbuh Kembang</label>
-        <textarea rows={3} maxLength={2000} value={form.developmental_note} onChange={(e) => setForm({ ...form, developmental_note: e.target.value })} className={field} />
-      </div>
+          {input("developmental_note", "Catatan Tumbuh Kembang", 3)}
+        </div>
+      ) : hasRecommendation(preview) ? (
+        <RecommendationView recommendation={preview} />
+      ) : (
+        <p className="rounded-xl border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">Belum ada rekomendasi.</p>
+      )}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button onClick={() => run("save")} disabled={!changed || busy} className="px-4 py-2 bg-slate-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 disabled:opacity-40">
-          <Save className="w-4 h-4" /> {busy === "save" ? "Menyimpan..." : "Simpan Rekomendasi"}
-        </button>
-        {message && <span className="text-xs font-semibold text-emerald-700">{message}</span>}
-        {error && <span className="text-xs font-semibold text-rose-600">{error}</span>}
-      </div>
+      <ConfirmationModal
+        open={asking}
+        title="Timpa isian dengan template?"
+        message="Saran belajar, saran di rumah, dan catatan tumbuh kembang yang sudah ditulis akan diganti."
+        variant="warning"
+        onConfirm={fillFromTemplate}
+        onClose={() => ask(false)}
+      />
     </div>
   );
 }

@@ -29,57 +29,49 @@ class ProgressReportRequest extends FormRequest
             'term'          => ['required', Rule::in(ProgressReportService::TERMS)],
         ];
 
+        // Siswa hanya melihat miliknya sendiri, tidak mengirim student_id
+        $own = $this->is('api/student/*') ? ['prohibited'] : $student;
+
+        $level = ['nullable', 'string', 'max:20'];
+
         return match ($this->route()->getActionMethod()) {
-            'index' => [
-                'period'   => $period,
+            'recap' => [
+                'period'          => $period,
+                'education_level' => $level,
+                'subject_id'      => ['nullable', 'uuid'],
+                'class_id'   => ['nullable', 'uuid'],
+                'student_id' => ['nullable', 'uuid'],
+                'keyword'    => ['nullable', 'string', 'max:100'],
+            ],
+            'recapShow' => [
+                'period'     => $period,
+                'class_id'   => $class,
+                'student_id' => $own,
+            ],
+            'semester' => $semester + [
+                'education_level' => $level,
                 'class_id' => ['nullable', 'uuid'],
                 'keyword'  => ['nullable', 'string', 'max:100'],
                 'status'   => ['nullable', 'in:DRAFT,PUBLISHED,draft,published'],
             ],
-            'show' => [
-                'period'     => $period,
-                'class_id'   => $class,
-                'student_id' => $student,
+            'semesterShow' => $semester + ['class_id' => $class, 'student_id' => $student],
+            'saveReport' => $semester + [
+                'class_id'                                => $class,
+                'student_id'                              => $student,
+                'general_note'                            => ['present', 'nullable', 'string', 'max:2000'],
+                'recommendation'                          => ['present', 'nullable', 'array'],
+                'recommendation.summary'                  => ['nullable', 'string', 'max:2000'],
+                'recommendation.developmental_note'       => ['nullable', 'string', 'max:2000'],
+                'recommendation.strengths'                => ['nullable', 'array', 'max:10'],
+                'recommendation.growth_areas'             => ['nullable', 'array', 'max:10'],
+                'recommendation.learning_recommendations' => ['nullable', 'array', 'max:10'],
+                'recommendation.parent_tips'              => ['nullable', 'array', 'max:10'],
+                'recommendation.*.*'                      => ['nullable', 'string', 'max:500'],
             ],
-            'saveGeneralNote' => [
-                'period'       => $period,
-                'class_id'     => $class,
-                'student_id'   => $student,
-                'general_note' => ['nullable', 'string', 'max:2000'],
-            ],
-            'generateRecommendation' => [
-                'period'     => $period,
-                'class_id'   => $class,
-                'student_id' => $student,
-            ],
-            'saveRecommendation' => [
-                'period'                                   => $period,
-                'class_id'                                 => $class,
-                'student_id'                               => $student,
-                'recommendation'                           => ['required', 'array'],
-                'recommendation.summary'                   => ['nullable', 'string', 'max:2000'],
-                'recommendation.developmental_note'        => ['nullable', 'string', 'max:2000'],
-                'recommendation.strengths'                 => ['nullable', 'array', 'max:10'],
-                'recommendation.growth_areas'              => ['nullable', 'array', 'max:10'],
-                'recommendation.learning_recommendations'  => ['nullable', 'array', 'max:10'],
-                'recommendation.parent_tips'               => ['nullable', 'array', 'max:10'],
-                'recommendation.*.*'                       => ['nullable', 'string', 'max:500'],
-            ],
-            'publish' => [
-                'period'        => $period,
+            'publish' => $semester + [
                 'class_id'      => $class,
                 'student_ids'   => ['nullable', 'array'],
                 'student_ids.*' => ['uuid', 'distinct'],
-            ],
-            'semester' => $semester + [
-                'class_id'   => ['nullable', 'uuid'],
-                'keyword'    => ['nullable', 'string', 'max:100'],
-                'student_id' => ['nullable', 'uuid'],
-            ],
-            'semesterShow' => $semester + [
-                'class_id'   => $class,
-                // Siswa hanya melihat rapornya sendiri, tidak mengirim student_id
-                'student_id' => $this->is('api/student/*') ? ['prohibited'] : $student,
             ],
             // Tentor
             'notes' => ['period' => $period],
@@ -104,7 +96,7 @@ class ProgressReportRequest extends FormRequest
             'student_id.required'  => 'Siswa wajib dipilih.',
             'notes.required'       => 'Tidak ada catatan yang dikirim.',
             'notes.*.note.max'     => 'Catatan maksimal 2000 karakter.',
-            'general_note.max'     => 'Catatan umum maksimal 2000 karakter.',
+            'general_note.max'     => 'Catatan bimbel maksimal 2000 karakter.',
         ];
     }
 

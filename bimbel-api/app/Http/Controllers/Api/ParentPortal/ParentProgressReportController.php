@@ -3,56 +3,70 @@ namespace App\Http\Controllers\Api\ParentPortal;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Academic\ProgressReportRequest;
+use App\Models\Academic\ClassRoom;
 use App\Models\Admin\ParentModel;
+use App\Services\Academic\MonthlyRecapService;
 use App\Services\Academic\ProgressReportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Rapor anak untuk orang tua: hanya rapor yang sudah diterbitkan Admin.
+ * Perkembangan anak untuk orang tua: rekap bulanan, rapor semester yang sudah terbit, dan arsip.
  */
 class ParentProgressReportController extends Controller {
 
-    public function __construct(protected ProgressReportService $service) {}
+    public function __construct(protected ProgressReportService $reports, protected MonthlyRecapService $recaps) {}
 
-    public function reports(Request $request) {
-        $ids = $this->childIds();
-        if ($request->filled('student_id')) {
-            $ids = array_values(array_intersect($ids, [$request->student_id]));
-        }
-        [$academicYear, $term] = ProgressReportService::currentTerm();
+    public function recap(ProgressReportRequest $request) {
+        [$year, $month] = $request->period();
 
         return response()->json([
-            'success'      => true,
-            'data'         => $this->service->publishedFor($ids),
-            'children'     => $this->parent()->students()->get(['master.students.id', 'full_name'])->map(fn($s) => ['id' => $s->id, 'name' => $s->full_name]),
-            'current_term' => ['academic_year' => $academicYear, 'term' => $term],
+            'success'  => true,
+            'period'   => ['year' => $year, 'month' => $month, 'label' => ProgressReportService::periodLabel($year, $month)],
+            'data'     => $this->recaps->forStudents($this->selectedIds($request), $year, $month),
+            'children' => $this->children(),
         ]);
     }
 
-    public function showReport($id) {
-        return response()->json(['success' => true, 'data' => $this->service->findPublishedFor($this->childIds(), $id)]);
-    }
-
-    public function semester(ProgressReportRequest $request) {
-        $ids = $this->childIds();
-        if ($request->filled('student_id')) {
-            $ids = array_values(array_intersect($ids, [$request->student_id]));
-        }
+    public function recapShow(ProgressReportRequest $request) {
+        abort_unless(in_array($request->student_id, $this->childIds(), true), 404, 'Rekap tidak ditemukan.');
+        [$year, $month] = $request->period();
 
         return response()->json([
             'success' => true,
-            'data'    => $this->service->semesterList((int) $request->academic_year, $request->term, ['student_ids' => $ids]),
-            'label'   => ProgressReportService::termLabel((int) $request->academic_year, $request->term),
+            'data'    => $this->recaps->detail($request->student_id, ClassRoom::findOrFail($request->class_id), $year, $month),
         ]);
     }
 
-    public function semesterShow(ProgressReportRequest $request) {
-        abort_unless(in_array($request->student_id, $this->childIds(), true), 404, 'Rapor tidak ditemukan.');
-        $data = $this->service->semesterDetail($request->student_id, $request->class_id, (int) $request->academic_year, $request->term);
-        abort_unless($data, 404, 'Belum ada rapor terbit pada semester ini.');
+    public function semesterReports(Request $request) {
+        return $this->published($request, 'SEMESTER');
+    }
 
-        return response()->json(['success' => true, 'data' => $data]);
+    public function archiveReports(Request $request) {
+        return $this->published($request, 'MONTH');
+    }
+
+    public function showReport($id) {
+        return response()->json(['success' => true, 'data' => $this->reports->findPublishedFor($this->childIds(), $id)]);
+    }
+
+    private function published(Request $request, string $type) {
+        return response()->json([
+            'success'  => true,
+            'data'     => $this->reports->publishedFor($this->selectedIds($request), $type),
+            'children' => $this->children(),
+        ]);
+    }
+
+    // student_id anak orang lain menghasilkan daftar kosong, bukan semua data
+    private function selectedIds(Request $request): array {
+        $ids = $this->childIds();
+
+        return $request->filled('student_id') ? array_values(array_intersect($ids, [$request->student_id])) : $ids;
+    }
+
+    private function children() {
+        return $this->parent()->students()->get(['master.students.id', 'full_name'])->map(fn($s) => ['id' => $s->id, 'name' => $s->full_name]);
     }
 
     private function parent(): ParentModel {

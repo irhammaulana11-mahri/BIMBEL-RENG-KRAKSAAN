@@ -86,4 +86,21 @@ void main() {
       expect(find.text('masuk'), findsOneWidget);
     }, server);
   });
+
+  testWidgets('pesan terkunci dari server ditampilkan', (tester) async {
+    http.Client terkunci() => MockClient((request) async => request.method == 'PUT'
+        ? http.Response(jsonEncode({'message': 'Rapor sudah diterbitkan untuk: Ani.'}), 422)
+        : http.Response(jsonEncode({'data': [{'class_id': 'c', 'class_name': 'Kelas 5A', 'subject_id': 'm', 'subject_name': 'Matematika', 'notes_filled': 0, 'students': [{'student_id': 'a', 'student_name': 'Ani', 'note': null, 'locked': false}]}]}), 200));
+
+    await http.runWithClient(() async {
+      await buka(tester);
+      await tester.enterText(find.byType(TextField), 'sudah paham');
+      await tester.pump();
+      await tester.tap(find.text('Simpan 1 catatan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Rapor sudah diterbitkan untuk: Ani.'), findsOneWidget);
+      expect(find.text('sudah paham'), findsOneWidget);
+    }, terkunci);
+  });
 }

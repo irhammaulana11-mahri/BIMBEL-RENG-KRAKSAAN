@@ -1,6 +1,8 @@
-import { useEffect, useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
-import { isCloseKey } from "@/utils/modal";
+import { isCloseKey, nextFocusIndex, visibleItems } from "@/utils/modal";
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /**
  * Kerangka modal standar Design System (rounded-3xl, header tetap, body scrollable).
@@ -17,6 +19,31 @@ export default function ModalShell({
   footer,
 }) {
   const titleId = useId();
+  const panel = useRef(null);
+
+  // Fokus masuk ke dialog saat dibuka, tertahan di dalamnya, lalu kembali ke pemicunya
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement;
+    panel.current?.focus();
+
+    const onTab = (e) => {
+      const box = panel.current;
+      if (e.key !== "Tab" || !box) return;
+      // Fokus sedang di dialog lain (mis. konfirmasi di atasnya): biarkan
+      if (!box.contains(document.activeElement) && document.activeElement !== document.body) return;
+      const items = visibleItems([...box.querySelectorAll(FOCUSABLE)]);
+      const next = nextFocusIndex(items.indexOf(document.activeElement), items.length, e.shiftKey);
+      if (next < 0) return;
+      e.preventDefault();
+      items[next].focus();
+    };
+    window.addEventListener("keydown", onTab);
+    return () => {
+      window.removeEventListener("keydown", onTab);
+      opener?.focus?.();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open || !onClose) return;
@@ -39,7 +66,7 @@ export default function ModalShell({
         if (e.target === e.currentTarget && onClose) onClose();
       }}
     >
-      <div className={`bg-white rounded-3xl w-full ${maxWidth} shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200`}>
+      <div ref={panel} tabIndex={-1} className={`bg-white outline-none rounded-3xl w-full ${maxWidth} shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200`}>
         <div className="px-6 py-5 border-b border-slate-100 flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             {Icon && (

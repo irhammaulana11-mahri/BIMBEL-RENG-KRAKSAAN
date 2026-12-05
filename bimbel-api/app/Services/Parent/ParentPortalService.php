@@ -11,6 +11,7 @@ use App\Models\Admin\StudentRegistrationRequest;
 use App\Models\Exam\ExamResult;
 use App\Models\Finance\Invoice;
 use App\Services\Academic\ProgressReportService;
+use App\Services\Academic\ReportCalculator;
 use App\Services\Academic\RescheduleRequestService;
 use App\Services\Academic\LocationChangeRequestService;
 use App\Services\Academic\AttendanceLocationService;
@@ -26,7 +27,7 @@ use Illuminate\Support\Str;
  */
 class ParentPortalService {
 
-    public function __construct(protected ProgressReportService $reportService) {}
+    public function __construct(protected ProgressReportService $reportService, protected ReportCalculator $calculator) {}
 
     public function currentParent(): ParentModel {
         $parent = ParentModel::with('user')->where('user_id', Auth::id())->first();
@@ -237,7 +238,7 @@ class ParentPortalService {
         $memberships = ClassStudent::whereIn('student_id', $childIds)->get()->groupBy('class_id');
         $classes = ClassRoom::whereIn('id', $memberships->keys())->get()->keyBy('id');
         foreach ($memberships as $classId => $rows) {
-            $computed = $this->reportService->computeForClass($classes[$classId], $rows->pluck('student_id')->all(), $now->year, $now->month);
+            $computed = $this->calculator->compute($classes[$classId], $rows->pluck('student_id')->all(), ...ProgressReportService::monthRange($now->year, $now->month));
             foreach ($computed as $report) {
                 $attendance->push([
                     'student_name' => $report['student']['name'],

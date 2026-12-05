@@ -249,6 +249,17 @@ SQL
 
 Bila ada yang bukan `0`, rapikan datanya dulu. Migration menolak berjalan dan tidak menghapus apa pun.
 
+**Pembaruan rapor semester** (migration `add_period_type_to_progress_reports`): API, web, dan APK harus diganti
+bersamaan, karena alamat API rapor berubah dan aplikasi Android lama tidak bisa lagi membuka rapor.
+
+1. Periksa teks `bimbel-api/config/tumbuh_kembang.php` bersama psikolog atau guru BK sebelum rapor semester
+   pertama diterbitkan; teks itu dibaca orang tua.
+2. Jalankan `./scripts/update-server.sh` (backup, `composer install`, `php artisan migrate`, bangun web).
+3. Bangun ulang APK (§6) dan bagikan.
+4. `ANTHROPIC_API_KEY` di `.env` server tidak dipakai lagi dan boleh dihapus.
+
+Rapor bulanan yang sudah terbit tidak dihapus; tampil sebagai **Arsip**. Draft bulanan lama tidak ditampilkan lagi.
+
 **Nginx tidak diperbarui otomatis.** Salin blok `/storage/`, blok `/apk/`, dan header `Content-Security-Policy` (termasuk izin skrip analytics) dari
 `docs/SERVER-SETUP.md` bagian C6 bila server belum memilikinya.
 

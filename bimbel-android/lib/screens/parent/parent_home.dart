@@ -21,7 +21,7 @@ class ParentHome extends StatelessWidget {
       PortalTab('Nilai', Icons.grade_outlined, _GradesTab(), links: ['/parent/exam']),
       PortalTab('Profil', Icons.person_outline, _ProfileTab()),
     ], pages: {
-      '/parent/grades': (_) => const ReportsScreen(basePath: '/parent/progress-reports'),
+      '/parent/grades': (_) => const ReportsScreen(basePath: '/parent/progress-reports', initialTab: 'semester'),
     });
   }
 }
@@ -467,7 +467,7 @@ class _ProfileTab extends StatelessWidget {
               ProfileMenuTile(
                 icon: Icons.description_outlined,
                 title: 'Rapor perkembangan anak',
-                subtitle: 'Lihat evaluasi & catatan bulanan',
+                subtitle: 'Rekap bulanan & rapor semester',
                 accent: const Color(0xFF047857),
                 onTap: () => Navigator.push(
                     context, MaterialPageRoute(builder: (_) => const ReportsScreen(basePath: '/parent/progress-reports'))),

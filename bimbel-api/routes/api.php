@@ -321,15 +321,15 @@ Route::prefix('admin')
 
         // --- RAPOR PERKEMBANGAN SISWA ---
         Route::prefix('progress-reports')->group(function () {
-            Route::get('/', [ProgressReportController::class, 'index']);
-            Route::get('/detail', [ProgressReportController::class, 'show']);
-            Route::put('/general-note', [ProgressReportController::class, 'saveGeneralNote']);
-            Route::post('/ai-recommendation', [ProgressReportController::class, 'generateRecommendation']);
-            Route::put('/ai-recommendation', [ProgressReportController::class, 'saveRecommendation']);
-            Route::post('/publish', [ProgressReportController::class, 'publish']);
-            Route::post('/{report}/unpublish', [ProgressReportController::class, 'unpublish']);
+            Route::get('/recap', [ProgressReportController::class, 'recap']);
+            Route::get('/recap/detail', [ProgressReportController::class, 'recapShow']);
             Route::get('/semester', [ProgressReportController::class, 'semester']);
             Route::get('/semester/detail', [ProgressReportController::class, 'semesterShow']);
+            Route::put('/semester/report', [ProgressReportController::class, 'saveReport']);
+            Route::post('/semester/publish', [ProgressReportController::class, 'publish']);
+            Route::get('/archive', [ProgressReportController::class, 'archive']);
+            Route::get('/archive/{report}', [ProgressReportController::class, 'archiveShow']);
+            Route::post('/{report}/unpublish', [ProgressReportController::class, 'unpublish']);
         });
 
         // --- KEUANGAN: TAGIHAN, PEMBAYARAN, HONOR, PENGELUARAN ---
@@ -446,9 +446,10 @@ Route::prefix('parent')
         Route::patch('/student-registrations/{id}/cancel', [ParentPortalController::class, 'cancelRegistration']);
 
         // Rapor anak (yang sudah diterbitkan)
-        Route::get('/progress-reports', [ParentProgressReportController::class, 'reports']);
-        Route::get('/progress-reports/semester', [ParentProgressReportController::class, 'semester']);
-        Route::get('/progress-reports/semester/detail', [ParentProgressReportController::class, 'semesterShow']);
+        Route::get('/progress-reports/recap', [ParentProgressReportController::class, 'recap']);
+        Route::get('/progress-reports/recap/detail', [ParentProgressReportController::class, 'recapShow']);
+        Route::get('/progress-reports/semester', [ParentProgressReportController::class, 'semesterReports']);
+        Route::get('/progress-reports/archive', [ParentProgressReportController::class, 'archiveReports']);
         Route::get('/progress-reports/{id}', [ParentProgressReportController::class, 'showReport']);
 
         // Route::get('/profile', [ParentProfileController::class, 'show']);
@@ -539,8 +540,9 @@ Route::prefix('student')
         Route::put('/password', [StudentProfileController::class, 'updatePassword']);
 
         // Rapor (yang sudah diterbitkan)
-        Route::get('/progress-reports', [StudentProgressReportController::class, 'reports']);
-        Route::get('/progress-reports/semester', [StudentProgressReportController::class, 'semester']);
-        Route::get('/progress-reports/semester/detail', [StudentProgressReportController::class, 'semesterShow']);
+        Route::get('/progress-reports/recap', [StudentProgressReportController::class, 'recap']);
+        Route::get('/progress-reports/recap/detail', [StudentProgressReportController::class, 'recapShow']);
+        Route::get('/progress-reports/semester', [StudentProgressReportController::class, 'semesterReports']);
+        Route::get('/progress-reports/archive', [StudentProgressReportController::class, 'archiveReports']);
         Route::get('/progress-reports/{id}', [StudentProgressReportController::class, 'showReport']);
     });

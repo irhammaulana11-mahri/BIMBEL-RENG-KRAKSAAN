@@ -12,6 +12,7 @@ use App\Models\Admin\Student;
 use App\Models\Exam\Exam;
 use App\Models\Exam\ExamResult;
 use App\Services\Academic\ProgressReportService;
+use App\Services\Academic\ReportCalculator;
 use App\Support\LocalTime;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -26,7 +27,7 @@ class StudentLearningService {
     // Aktivitas yang terlihat siswa (draft & batal disembunyikan)
     public const VISIBLE_ACTIVITY_STATUSES = ['READY', 'IN_PROGRESS', 'COMPLETED'];
 
-    public function __construct(protected ProgressReportService $reportService) {}
+    public function __construct(protected ReportCalculator $calculator) {}
 
     public function currentStudent(): Student {
         $student = Student::where('user_id', Auth::id())->first();
@@ -260,7 +261,7 @@ class StudentLearningService {
         $held = 0;
         $hadir = 0;
         foreach ($classes as $class) {
-            $report = $this->reportService->computeForClass($class, [$student->id], $now->year, $now->month)[$student->id] ?? null;
+            $report = $this->calculator->compute($class, [$student->id], ...ProgressReportService::monthRange($now->year, $now->month))[$student->id] ?? null;
             $held += $report['attendance']['held_sessions'] ?? 0;
             $hadir += $report['attendance']['hadir'] ?? 0;
         }

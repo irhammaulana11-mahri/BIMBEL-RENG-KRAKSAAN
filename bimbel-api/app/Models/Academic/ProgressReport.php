@@ -16,7 +16,7 @@ class ProgressReport extends Model
     public const STATUSES = ['DRAFT', 'PUBLISHED'];
 
     protected $fillable = [
-        'student_id', 'class_id', 'period_year', 'period_month', 'status',
+        'student_id', 'class_id', 'period_type', 'period_year', 'period_month', 'term', 'status',
         'general_note', 'snapshot', 'published_at', 'published_by', 'created_by',
         'ai_recommendation', 'ai_generated_at', 'ai_edited',
     ];
@@ -30,6 +30,16 @@ class ProgressReport extends Model
         'ai_edited'         => 'boolean',
         'published_at' => 'datetime',
     ];
+
+    public function scopeMonthly($query)
+    {
+        return $query->where('period_type', 'MONTH');
+    }
+
+    public function scopeSemester($query, int $academicYear, string $term)
+    {
+        return $query->where(['period_type' => 'SEMESTER', 'period_year' => $academicYear, 'term' => $term]);
+    }
 
     public function student()
     {

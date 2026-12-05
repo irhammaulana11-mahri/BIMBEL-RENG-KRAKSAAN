@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { internalLink } from "@/utils/links";
+import { internalLink, notificationTarget } from "@/utils/links";
 import { Bell, CheckCheck, ChevronRight, UserCheck, UserX, Info, CalendarCheck, CalendarClock, CalendarX, MapPin, FileText } from "lucide-react";
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from "@/services/notificationService";
 
@@ -40,7 +40,7 @@ export default function NotificationBell() {
 
   const openNotification = (n) => {
     read(n);
-    const link = internalLink(n.link);
+    const link = notificationTarget(n);
     if (link) { setOpen(false); navigate(link); }
   };
 
