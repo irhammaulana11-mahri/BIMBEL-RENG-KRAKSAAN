@@ -1,10 +1,11 @@
 import { Eye, Pencil, Trash2, Clock, ExternalLink, Play } from "lucide-react";
 import { MATERIAL_TYPES } from "../../../../components/constants/material.constants";
+import { materialTypeKey } from "@/utils/material";
 import { openMaterialProtectedPreview } from "../../../../services/academic/materialService";
 
 
 export default function MaterialCard({ material, onEdit, onDelete }) {
-  const typeConfig = MATERIAL_TYPES[material.material_type] || MATERIAL_TYPES.DOCUMENT;
+  const typeConfig = MATERIAL_TYPES[materialTypeKey(material.material_type)] || MATERIAL_TYPES.DOCUMENT;
   const Icon = typeConfig.icon;
 
   return (
@@ -54,7 +55,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
               onClick={(e) => e.stopPropagation()}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-50 text-purple-600 hover:bg-purple-100 font-bold rounded-lg transition-colors cursor-pointer"
             >
-              <Play size={12} /> Play Video
+              <Play size={12} /> Putar Video
             </a>
           )}
 
@@ -67,7 +68,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
               onClick={(e) => e.stopPropagation()}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold rounded-lg transition-colors cursor-pointer"
             >
-              <ExternalLink size={12} /> Buka Link
+              <ExternalLink size={12} /> Buka Tautan
             </a>
           )}
 
@@ -81,7 +82,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
               }}
               className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold rounded-lg transition-colors cursor-pointer"
             >
-              <Eye size={12} /> Protected Preview
+              <Eye size={12} /> Lihat
             </button>
           )}
 
@@ -93,7 +94,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
               onEdit(material);
             }}
             className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg cursor-pointer transition-colors"
-            title="Edit Material"
+            title="Ubah materi"
           >
             <Pencil size={14} />
           </button>
@@ -106,7 +107,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
               onDelete(material.id);
             }}
             className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
-            title="Hapus Material"
+            title="Hapus materi"
           >
             <Trash2 size={14} />
           </button>

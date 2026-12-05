@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasContent, materialTypeKey, subjectOptions, toPagination } from "./material";
+import { hasContent, materialErrors, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
 
 describe("hasContent", () => {
   it("benar bila ada berkas atau tautan", () => {
@@ -32,5 +32,59 @@ describe("toPagination", () => {
 
   it("aman sebelum data termuat", () => {
     expect(toPagination(null)).toEqual({ page: 1, perPage: 10, lastPage: 1, total: 0, from: 0, to: 0 });
+  });
+});
+
+describe("toMaterialForm", () => {
+  it("baru: isian kosong, urutan diserahkan ke server", () => {
+    expect(toMaterialForm(null)).toMatchObject({ title: "", sort_order: "", duration_minutes: "", is_active: true });
+  });
+
+  it("ubah: mengambil nilai tersimpan", () => {
+    expect(toMaterialForm({ title: "A", sort_order: 3, duration_minutes: null, is_active: false }))
+      .toMatchObject({ title: "A", sort_order: "3", duration_minutes: "", is_active: false });
+  });
+});
+
+describe("materialErrors", () => {
+  const form = { ...toMaterialForm(null), title: "Modul" };
+
+  it("mewajibkan judul dan isi sesuai jenis", () => {
+    expect(materialErrors(toMaterialForm(null), "DOCUMENT")).toEqual({ title: "Judul materi wajib diisi.", file_path: "Unggah berkas materi." });
+    expect(materialErrors(form, "VIDEO")).toEqual({ video_url: "Alamat video wajib diisi." });
+    expect(materialErrors(form, "LINK")).toEqual({ external_url: "Tautan wajib diisi." });
+  });
+
+  it("menolak alamat selain http dan angka tidak wajar", () => {
+    expect(materialErrors({ ...form, external_url: "javascript:alert(1)" }, "LINK").external_url).toBe("Alamat harus diawali http:// atau https://.");
+    expect(materialErrors({ ...form, file_path: "materials/a.pdf", sort_order: "0", duration_minutes: "1.5" }, "DOCUMENT"))
+      .toEqual({ sort_order: "Isi angka bulat minimal 1.", duration_minutes: "Isi angka bulat minimal 1." });
+  });
+
+  it("berkas harus cocok dengan jenis yang dipilih, kecuali berkas tersimpan yang tidak diganti", () => {
+    expect(materialErrors({ ...form, file_path: "materials/a.pdf" }, "IMAGE").file_path).toBe("Jenis Gambar memerlukan berkas gambar.");
+    expect(materialErrors({ ...form, file_path: "materials/a.png" }, "DOCUMENT").file_path).toBe("Jenis ini memerlukan berkas PDF.");
+    expect(materialErrors({ ...form, file_path: "materials/a.docx" }, "DOCUMENT", { file_path: "materials/a.docx" })).toEqual({});
+  });
+});
+
+describe("toMaterialPayload", () => {
+  const form = { ...toMaterialForm(null), title: " Modul ", file_path: "materials/a.pdf", video_url: "https://v", external_url: "https://e" };
+
+  it("materi baru hanya membawa isi milik jenisnya", () => {
+    expect(toMaterialPayload(form, "c1", "VIDEO")).toMatchObject({ curriculum_id: "c1", material_type: "VIDEO", title: "Modul", video_url: "https://v", file_path: null, external_url: null, sort_order: null, duration_minutes: null });
+    expect(toMaterialPayload(form, "c1", "DOCUMENT")).toMatchObject({ file_path: "materials/a.pdf", video_url: null });
+  });
+
+  it("saat diubah, isi lama tidak dibuang", () => {
+    expect(toMaterialPayload({ ...form, sort_order: "2" }, "c1", "VIDEO", true)).toMatchObject({ file_path: "materials/a.pdf", sort_order: 2 });
+  });
+});
+
+describe("uploadError", () => {
+  it("menolak format dan ukuran sebelum diunggah", () => {
+    expect(uploadError({ name: "a.PDF", size: 10 }, ".pdf")).toBe("");
+    expect(uploadError({ name: "a.docx", size: 10 }, ".pdf,.png")).toBe("Format berkas harus PDF, PNG.");
+    expect(uploadError({ name: "a.pdf", size: 21 * 1024 * 1024 }, ".pdf")).toBe("Ukuran berkas maksimal 20 MB.");
   });
 });

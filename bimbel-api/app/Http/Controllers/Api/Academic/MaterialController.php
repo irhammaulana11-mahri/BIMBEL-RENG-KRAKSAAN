@@ -66,7 +66,10 @@ class MaterialController extends Controller {
     }
 
     public function store(MaterialRequest $request) {
-        $material = Material::create($request->validated());
+        $data = $request->validated();
+        // Tanpa urutan: ditaruh di akhir bab
+        $data['sort_order'] ??= Material::where('curriculum_id', $data['curriculum_id'])->max('sort_order') + 1;
+        $material = Material::create($data);
         return new MaterialResource($material->load(['curriculum', 'tentor.user']));
     }
 
@@ -75,8 +78,8 @@ class MaterialController extends Controller {
     }
 
     public function update(MaterialRequest $request, Material $material) {
-        // $material->update($request->validated());
         $validated = $request->validated();
+        if (($validated['sort_order'] ?? null) === null) unset($validated['sort_order']); // urutan lama dipertahankan
         $oldPath = $material->file_path;
 
         $material->update($validated);

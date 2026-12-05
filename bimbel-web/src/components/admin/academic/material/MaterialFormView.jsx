@@ -1,202 +1,132 @@
-import { useState, useEffect } from "react";
-import { ArrowLeft, Link, Video } from "lucide-react";
-import { MATERIAL_TYPES } from "../../../../components/constants/material.constants";
-import FileDropzone from "../../../../components/ui/FileDropzone";
+import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import Button from "@/components/ui/Button";
+import FileDropzone from "@/components/ui/FileDropzone";
+import { MATERIAL_TYPES } from "@/components/constants/material.constants";
+import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
+import { materialErrors, materialTypeKey, needsFile, toMaterialForm, toMaterialPayload } from "@/utils/material";
 
+const INPUT = "w-full mt-1 rounded-xl border px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500";
 
-export default function MaterialFormView({ curriculum, materialType, initialData, onBack, onSubmit, loading }) {
-  const activeType = initialData?.material_type || materialType || "DOCUMENT";
-  const typeConfig = MATERIAL_TYPES[activeType] || MATERIAL_TYPES.DOCUMENT;
+/**
+ * Isian materi. onSubmit(data) melempar error agar pesannya tampil di sini.
+ * Dengan formId, tombol disediakan pemanggil (footer modal); tanpa itu form tampil lengkap (menu Mata Pelajaran).
+ */
+export default function MaterialFormView({ curriculum, materialType, initialData, onBack, onSubmit, formId, onBusyChange }) {
+  const type = initialData?.material_type || materialType || "DOCUMENT";
+  const typeKey = materialTypeKey(type);
+  const [form, setForm] = useState(() => toMaterialForm(initialData));
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [form, setForm] = useState({
-    curriculum_id: curriculum.id,
-    material_type: materialType,
-    title: initialData?.title || "",
-    description: initialData?.description || "",
-    file_path: initialData?.file_path || "",
-    video_url: initialData?.video_url || "",
-    external_url: initialData?.external_url || "",
-    duration_minutes: initialData?.duration_minutes || 15,
-    sort_order: initialData?.sort_order || 1,
-    is_active: initialData?.is_active ?? true,
-  });
+  const set = (field, value) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
+  const report = (next) => onBusyChange?.({ uploading: false, saving: false, ...next });
 
-
-  useEffect(() => {
-    if (initialData) {
-      setForm({
-        id: initialData.id,
-        curriculum_id: initialData.curriculum_id || curriculum.id,
-        material_type: initialData.material_type || activeType,
-        title: initialData.title || "",
-        description: initialData.description || "",
-        file_path: initialData.file_path || "",
-        video_url: initialData.video_url || "",
-        external_url: initialData.external_url || "",
-        duration_minutes: Number(initialData.duration_minutes ?? 15),
-        sort_order: Number(initialData.sort_order ?? 1),
-        is_active: Boolean(initialData.is_active ?? true),
-      });
-    } else {
-      setForm({
-        curriculum_id: curriculum.id,
-        material_type: activeType,
-        title: "",
-        description: "",
-        file_path: "",
-        video_url: "",
-        external_url: "",
-        duration_minutes: 15,
-        sort_order: 1,
-        is_active: true,
-      });
-    }
-  }, [initialData, curriculum, activeType]);
-
-
-  const handleSubmit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    onSubmit(form);
+    if (uploading || saving) return;
+    const found = materialErrors(form, type, initialData);
+    setErrors(found);
+    setMessage("");
+    if (Object.keys(found).length) return;
+
+    setSaving(true);
+    report({ saving: true });
+    try {
+      await onSubmit(toMaterialPayload(form, curriculum.id, type, Boolean(initialData)));
+    } catch (err) {
+      setErrors(toFieldErrors(err));
+      setMessage(getApiErrorMessage(err, "Gagal menyimpan materi."));
+    } finally {
+      setSaving(false);
+      report({});
+    }
   };
 
+  const link = typeKey === "VIDEO"
+    ? { field: "video_url", label: "Alamat video (YouTube / Vimeo)", placeholder: "https://www.youtube.com/watch?v=..." }
+    : typeKey === "LINK"
+      ? { field: "external_url", label: "Tautan situs", placeholder: "https://..." }
+      : null;
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 animate-in fade-in duration-200">
-      {/* Header Inline Form */}
-      <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-        <button
-          type="button"
-          onClick={onBack}
-          className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl cursor-pointer transition-colors"
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <div>
-          <h3 className="text-sm font-black text-gray-950">{curriculum.title}</h3>
-          <p className="text-[13px] text-gray-400 font-bold">
-            {initialData ? `Edit Material (${typeConfig.label})` : `Tambah ${typeConfig.label}`}
-          </p>
+    <form id={formId} onSubmit={submit} noValidate className="space-y-4">
+      {!formId && (
+        <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
+          <button type="button" onClick={onBack} aria-label="Kembali" className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl cursor-pointer">
+            <ArrowLeft size={18} />
+          </button>
+          <div>
+            <h3 className="text-sm font-black text-gray-950">{curriculum.title}</h3>
+            <p className="text-xs text-gray-500">{initialData ? "Ubah" : "Tambah"} {MATERIAL_TYPES[typeKey]?.label}</p>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* 1. Judul Material */}
-      <div>
-        <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Judul Material *</label>
-        <input
-          type="text"
-          required
-          value={form.title}
-          onChange={(e) => setForm({ ...form, title: e.target.value })}
-          className="w-full mt-1 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500"
-          placeholder="Contoh: Modul Rumus Dasar Persamaan"
-        />
-      </div>
+      {message && <p className="text-sm font-semibold text-rose-600" role="alert">{message}</p>}
 
-      {/* 2. UPLOAD FILE ADAPTIF / INPUT LINK */}
-      {(activeType === "DOCUMENT" || activeType === "PRESENTATION" || activeType === "IMAGE") && (
+      <Field label="Judul materi" required error={errors.title}>
+        <input type="text" maxLength={200} value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Contoh: Modul Pecahan Dasar" className={`${INPUT} ${errors.title ? "border-rose-400" : "border-gray-200"}`} />
+      </Field>
+
+      {needsFile(type) && (
         <div>
-          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider mb-1 block">
-            Upload File Dokumen *
-          </label>
+          <p className="text-xs font-bold text-gray-700 mb-1">Berkas <span className="text-rose-600">*</span></p>
           <FileDropzone
             value={form.file_path}
-            onChange={(url) => setForm({ ...form, file_path: url })}
-            accept={
-              activeType === "IMAGE"
-                ? ".png,.jpg,.jpeg,.webp"
-                : ".pdf"
-            }
+            onChange={(path) => set("file_path", path)}
+            onUploadingChange={(busy) => { setUploading(busy); report({ uploading: busy }); }}
+            accept={typeKey === "IMAGE" ? ".png,.jpg,.jpeg,.webp" : ".pdf"}
           />
+          {errors.file_path && <p className="text-xs font-semibold text-rose-600 mt-1">{errors.file_path}</p>}
         </div>
       )}
 
-      {activeType === "VIDEO" && (
-        <div>
-          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">URL Video (YouTube / Vimeo) *</label>
-          <div className="relative mt-1">
-            <input
-              type="url"
-              required
-              value={form.video_url}
-              onChange={(e) => setForm({ ...form, video_url: e.target.value })}
-              className="w-full rounded-xl border border-gray-200 pl-9 pr-3.5 py-2 text-xs font-medium focus:outline-none focus:border-blue-500"
-              placeholder="https://www.youtube.com/watch?v=..."
-            />
-            <Video size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          </div>
-        </div>
+      {link && (
+        <Field label={link.label} required error={errors[link.field]}>
+          <input type="url" value={form[link.field]} onChange={(e) => set(link.field, e.target.value)} placeholder={link.placeholder} className={`${INPUT} ${errors[link.field] ? "border-rose-400" : "border-gray-200"}`} />
+        </Field>
       )}
 
-      {activeType === "LINK" && (
-        <div>
-          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Tautan Web External *</label>
-          <div className="relative mt-1">
-            <input
-              type="url"
-              required
-              value={form.external_url}
-              onChange={(e) => setForm({ ...form, external_url: e.target.value })}
-              className="w-full rounded-xl border border-gray-200 pl-9 pr-3.5 py-2 text-xs font-medium focus:outline-none focus:border-blue-500"
-              placeholder="https://pembahasan-soal.com/persamaan"
-            />
-            <Link size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <Field label="Estimasi belajar (menit)" error={errors.duration_minutes}>
+          <input type="number" min={1} value={form.duration_minutes} onChange={(e) => set("duration_minutes", e.target.value)} placeholder="Boleh dikosongkan" className={`${INPUT} ${errors.duration_minutes ? "border-rose-400" : "border-gray-200"}`} />
+        </Field>
+        <Field label="Urutan di bab" error={errors.sort_order}>
+          <input type="number" min={1} value={form.sort_order} onChange={(e) => set("sort_order", e.target.value)} placeholder="Otomatis di akhir" className={`${INPUT} ${errors.sort_order ? "border-rose-400" : "border-gray-200"}`} />
+        </Field>
+      </div>
+
+      <Field label="Deskripsi singkat" error={errors.description}>
+        <textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Ringkasan atau poin penting materi" className={`${INPUT} border-gray-200 resize-none`} />
+      </Field>
+
+      <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
+        <input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} className="h-4 w-4 accent-blue-600" />
+        Tampilkan ke siswa
+      </label>
+
+      {!formId && (
+        <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
+          <Button variant="secondary" onClick={onBack}>Batal</Button>
+          <Button type="submit" loading={saving} disabled={uploading}>{initialData ? "Simpan Perubahan" : "Simpan Materi"}</Button>
         </div>
       )}
-
-      {/* 3. Estimasi & Urutan */}
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Estimasi Belajar (Mnt)</label>
-          <input
-            type="number"
-            min={1}
-            value={form.duration_minutes}
-            onChange={(e) => setForm({ ...form, duration_minutes: parseInt(e.target.value) || 0 })}
-            className="w-full mt-1 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-blue-500"
-          />
-        </div>
-
-        <div>
-          <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Urutan Tampil (Sort Order)</label>
-          <input
-            type="number"
-            min={1}
-            value={form.sort_order}
-            onChange={(e) => setForm({ ...form, sort_order: parseInt(e.target.value) || 1 })}
-            className="w-full mt-1 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-bold focus:outline-none focus:border-blue-500"
-          />
-        </div>
-      </div>
-
-      {/* 4. Deskripsi Singkat */}
-      <div>
-        <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">Deskripsi Singkat</label>
-        <textarea
-          rows={3}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-          className="w-full mt-1 rounded-xl border border-gray-200 px-3.5 py-2 text-xs font-medium resize-none focus:outline-none focus:border-blue-500 leading-relaxed"
-          placeholder="Ringkasan atau poin penting materi ini..."
-        />
-      </div>
-
-      {/* Tombol Aksi */}
-      <div className="pt-3 border-t border-gray-100 flex gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex-1 py-2.5 border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={loading}
-          className="flex-1 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-300 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer"
-        >
-          {loading ? "Menyimpan..." : initialData ? "Perbarui Material" : "Simpan Resource"}
-        </button>
-      </div>
     </form>
+  );
+}
+
+function Field({ label, required, error, children }) {
+  return (
+    <label className="block">
+      <span className="text-xs font-bold text-gray-700">{label} {required && <span className="text-rose-600">*</span>}</span>
+      {children}
+      {error && <span className="block text-xs font-semibold text-rose-600 mt-1">{error}</span>}
+    </label>
   );
 }

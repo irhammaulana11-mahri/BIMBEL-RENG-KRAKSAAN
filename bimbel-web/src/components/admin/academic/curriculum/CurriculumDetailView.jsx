@@ -6,6 +6,7 @@ import MaterialTypeSelector from "../material/MaterialTypeSelector";
 import MaterialFormView from "../material/MaterialFormView";
 import { useConfirm } from "@/components/ui/confirmation";
 import { useToast } from "../../../../hooks/useToast";
+import Toast from "@/components/ui/Toast";
 
 
 export default function CurriculumDetailView({ curriculum, onBack }) {
@@ -19,7 +20,7 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
   const [editingMaterial, setEditingMaterial] = useState(null);
 
   const confirm = useConfirm();
-  const { showSuccess, showError } = useToast();
+  const { toast, showSuccess, showError, hideToast } = useToast();
 
   const loadMaterials = useCallback(() => {
     if (curriculum?.id) {
@@ -36,24 +37,14 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
   }, [loadMaterials]);
 
 
+  // Error sengaja tidak ditangkap: MaterialFormView menampilkannya di dekat isian
   const handleSaveMaterial = async (formData) => {
-    try {
-      setLoading(true);
-      if (editingMaterial?.id) {
-        await updateMaterial(editingMaterial.id, formData);
-        showSuccess("Berhasil Memperbarui Materi.");
-      } else {
-        await createMaterial(formData);
-        showSuccess("Berhasil Menambahkan Materi Baru.");
-      }
-      loadMaterials();
-      setEditingMaterial(null);
-      setMaterialMode("list");
-    } catch (err) {
-      showError(err.response?.data?.message || "Gagal Menyimpan Materi.");
-    } finally {
-      setLoading(false);
-    }
+    if (editingMaterial?.id) await updateMaterial(editingMaterial.id, formData);
+    else await createMaterial(formData);
+    showSuccess(editingMaterial?.id ? "Materi diperbarui." : "Materi ditambahkan.");
+    loadMaterials();
+    setEditingMaterial(null);
+    setMaterialMode("list");
   };
 
   const handleEditMaterial = (material) => {
@@ -65,9 +56,9 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
 
   const handleDeleteMaterial = async (id) => {
     const ok = await confirm.confirm({
-      title: "Hapus Materi Pembelajaran",
-      message: "Apakah Anda yakin ingin menghapus material ini dari kurikulum? Tindakan ini tidak dapat dibatalkan.",
-      confirmText: "Ya, Hapus Material",
+      title: "Hapus Materi",
+      message: "Materi ini beserta berkasnya akan dihapus permanen.",
+      confirmText: "Ya, Hapus Materi",
       confirmButtonClass: "bg-red-600 hover:bg-red-700",
     });
 
@@ -76,10 +67,10 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
     try {
       confirm.setLoading(true);
       await deleteMaterial(id);
-      showSuccess("Material berhasil dihapus.");
+      showSuccess("Materi dihapus.");
       loadMaterials();
     } catch (err) {
-      showError(err.response?.data?.message || "Gagal menghapus material.");
+      showError(err.response?.data?.message || "Gagal menghapus materi.");
     } finally {
       confirm.setLoading(false);
     }
@@ -116,7 +107,6 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
           setEditingMaterial(null);
         }}
         onSubmit={handleSaveMaterial}
-        loading={loading}
       />
     );
   }
@@ -125,6 +115,7 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
   // 3. Tampilan Mode Utama (Daftar Material)
   return (
     <div className="space-y-4 animate-in fade-in duration-200">
+      <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
       {/* Header Detail Kurikulum */}
       <div className="flex items-center justify-between pb-3 border-b border-gray-100">
         <div className="flex items-center gap-2">
@@ -174,7 +165,7 @@ export default function CurriculumDetailView({ curriculum, onBack }) {
               onClick={() => setMaterialMode("select_type")} // Memicu pemilihan tipe secara inline
               className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all cursor-pointer shadow-2xs"
             >
-              <Plus size={14} /> + Upload Material
+              <Plus size={14} /> Tambah Materi
             </button>
           </div>
 

@@ -1,105 +1,91 @@
 import { useState, useRef } from "react";
-import { Upload, X, CheckCircle2, Loader2 } from "lucide-react";
+import { Upload, CheckCircle2, Loader2 } from "lucide-react";
 import { uploadMaterialFile } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
+import { uploadError } from "@/utils/material";
 
 // Unggah berkas materi ke penyimpanan privat; value = file_path tersimpan
-export default function FileDropzone({ value, onChange, accept = ".pdf,.png,.jpg,.jpeg,.webp" }) {
+export default function FileDropzone({ value, onChange, onUploadingChange, accept = ".pdf,.png,.jpg,.jpeg,.webp" }) {
   const [isDragging, setIsDragging] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(null); // null = tidak sedang mengunggah
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
-  const fileInputRef = useRef(null);
+  const input = useRef(null);
 
-  const handleFileUpload = async (file) => {
-    if (!file) return;
+  const upload = async (file) => {
+    if (!file || progress !== null) return;
+    const rejected = uploadError(file, accept);
+    setError(rejected);
+    if (rejected) return;
 
+    setProgress(0);
+    onUploadingChange?.(true);
     try {
-      setUploading(true);
-      setError("");
-      setFileName(file.name);
-      const response = await uploadMaterialFile(file);
-      if (response.success) onChange(response.data.path);
+      const response = await uploadMaterialFile(file, setProgress);
+      if (response.success) {
+        setFileName(file.name);
+        onChange(response.data.path);
+      }
     } catch (err) {
-      setError(getApiErrorMessage(err, "Gagal mengunggah berkas. Pastikan ukuran file maks 20 MB."));
-      setFileName("");
+      setError(getApiErrorMessage(err, "Gagal mengunggah berkas."));
     } finally {
-      setUploading(false);
+      setProgress(null);
+      onUploadingChange?.(false);
     }
   };
 
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileUpload(e.dataTransfer.files[0]);
-    }
-  };
+  const choose = () => input.current?.click();
 
   return (
     <div className="space-y-1.5">
-      {!value ? (
-        <div
-          onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-          onClick={() => fileInputRef.current?.click()}
-          className={`border-2 border-dashed rounded-2xl p-5 text-center transition-all cursor-pointer ${
-            isDragging
-              ? "border-blue-500 bg-blue-50/50"
-              : "border-gray-200 bg-slate-50/50 hover:bg-slate-100/50 hover:border-gray-300"
-          }`}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={accept}
-            onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
-            className="hidden"
-          />
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        onChange={(e) => {
+          upload(e.target.files?.[0]);
+          e.target.value = ""; // berkas yang sama bisa dipilih lagi
+        }}
+        className="hidden"
+      />
 
-          {uploading ? (
-            <div className="flex flex-col items-center gap-2 py-2">
-              <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-              <p className="text-xs font-bold text-gray-700">Mengunggah {fileName}...</p>
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2">
-              <div className="p-3 bg-white rounded-2xl text-blue-600 shadow-2xs border border-gray-100">
-                <Upload size={20} />
-              </div>
-              <div>
-                <p className="text-xs font-bold text-gray-800">
-                  Drag & Drop berkas di sini, atau <span className="text-blue-600 underline">Pilih File</span>
-                </p>
-                <p className="text-[10px] text-gray-400 mt-0.5">PDF atau gambar (PNG, JPG, WEBP), maks. 20 MB</p>
-              </div>
-            </div>
-          )}
+      {value && progress === null ? (
+        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
+          <CheckCircle2 size={18} className="text-emerald-700 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-emerald-900 truncate">{fileName || "Berkas tersimpan"}</p>
+            {!fileName && <p className="text-xs text-emerald-700 truncate">{value.split("/").pop()}</p>}
+          </div>
+          {/* Berkas lama tetap dipakai sampai yang baru selesai diunggah */}
+          <button type="button" onClick={choose} className="text-xs font-bold text-blue-600 hover:underline cursor-pointer">Ganti berkas</button>
         </div>
       ) : (
-        /* Tampilan Berkas Terunggah */
-        <div className="p-3.5 bg-emerald-50/50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="p-2 bg-emerald-100 text-emerald-700 rounded-xl shrink-0">
-              <CheckCircle2 size={18} />
-            </div>
-            <div className="truncate">
-              <p className="text-xs font-bold text-emerald-900 truncate">Berkas Berhasil Diunggah</p>
-              <p className="text-[11px] font-mono text-emerald-600 truncate">{fileName || value.split("/").pop()}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onChange("")}
-            className="p-1.5 text-red-500 hover:bg-red-50 rounded-xl transition-colors cursor-pointer shrink-0"
-            title="Ganti Berkas"
-          >
-            <X size={16} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={choose}
+          disabled={progress !== null}
+          onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={(e) => { e.preventDefault(); setIsDragging(false); upload(e.dataTransfer.files?.[0]); }}
+          className={`w-full border-2 border-dashed rounded-2xl p-5 flex flex-col items-center gap-2 text-center cursor-pointer ${
+            isDragging ? "border-blue-500 bg-blue-50" : "border-gray-200 bg-slate-50 hover:border-blue-300"
+          }`}
+        >
+          {progress !== null ? (
+            <>
+              <Loader2 className="w-7 h-7 text-blue-600 animate-spin" />
+              <span className="text-sm font-bold text-gray-700">Mengunggah... {progress}%</span>
+            </>
+          ) : (
+            <>
+              <Upload size={20} className="text-blue-600" />
+              <span className="text-sm font-bold text-gray-800">Seret berkas ke sini, atau <span className="text-blue-600 underline">pilih berkas</span></span>
+              <span className="text-xs text-gray-400">{accept.split(",").map((e) => e.slice(1).toUpperCase()).join(", ")} · maks. 20 MB</span>
+            </>
+          )}
+        </button>
       )}
-      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
+      {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
     </div>
   );
 }

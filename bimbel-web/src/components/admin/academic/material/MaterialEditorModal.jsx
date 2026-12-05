@@ -1,293 +1,153 @@
-import React, { useEffect, useState } from "react";
-import { X, Check, BookOpen, Layers, ArrowRight, FileText } from "lucide-react";
-import ModalIcon from "@/components/ui/ModalIcon";
-import MaterialTypeSelector from "./MaterialTypeSelector";
-import MaterialFormView from "./MaterialFormView";
-import { getSubjectOptions, getCurriculumOptions } from "@/services/academic/materialService";
+import { useEffect, useId, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Edit, FileText, Save } from "lucide-react";
+import Button from "@/components/ui/Button";
+import ModalShell from "@/components/ui/ModalShell";
+import SearchSelect from "@/components/ui/SearchSelect";
+import { getCurriculumOptions } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
+import { materialTypeKey, subjectOptions } from "@/utils/material";
+import MaterialFormView from "./MaterialFormView";
+import MaterialTypeSelector from "./MaterialTypeSelector";
 
-const WIZARD_STEPS = [
-  { key: "place", number: 1, label: "Mapel & Bab" },
-  { key: "type", number: 2, label: "Jenis Materi" },
-  { key: "form", number: 3, label: "Detail & Berkas" },
-];
+const STEPS = ["Mapel & Bab", "Jenis Materi", "Isi Materi"];
 
-/**
- * Tambah materi (wizard 3 langkah: mapel & bab -> jenis -> isi) atau ubah materi dari pustaka Modul.
- * onSubmit(formData) melempar error agar pesan tampil di modal.
- */
-export default function MaterialEditorModal({ open, material, onClose, onSubmit }) {
+/** Wizard tambah materi; ubah materi langsung ke isian. onSubmit melempar error agar tampil di form. */
+export default function MaterialEditorModal({ open, material, subjects, onClose, onSubmit }) {
   if (!open) return null;
-
-  return (
-    <MaterialEditorModalBody
-      key={material ? `edit-${material.id}` : "create-new"}
-      material={material}
-      onClose={onClose}
-      onSubmit={onSubmit}
-    />
-  );
+  return <Wizard key={material?.id ?? "baru"} material={material} subjects={subjects} onClose={onClose} onSubmit={onSubmit} />;
 }
 
-function MaterialEditorModalBody({ material, onClose, onSubmit }) {
+function Wizard({ material, subjects, onClose, onSubmit }) {
   const isEdit = Boolean(material);
-  const [step, setStep] = useState(isEdit ? "form" : "place");
-  const [subjects, setSubjects] = useState([]);
-  const [curriculums, setCurriculums] = useState([]);
-  const [loadingCurriculums, setLoadingCurriculums] = useState(false);
+  const formId = useId();
+  const [step, setStep] = useState(isEdit ? 3 : 1);
   const [subjectId, setSubjectId] = useState("");
-  const [curriculum, setCurriculum] = useState(
-    isEdit
-      ? { id: material.curriculum_id, title: material.curriculum_title }
-      : null
-  );
-  const [type, setType] = useState(isEdit ? material.material_type : "DOCUMENT");
-  const [saving, setSaving] = useState(false);
+  const [chapters, setChapters] = useState(null); // null selama belum termuat
+  const [curriculum, setCurriculum] = useState(isEdit ? { id: material.curriculum_id, title: material.curriculum_title } : null);
+  const [type, setType] = useState(material?.material_type ?? "");
+  const [busy, setBusy] = useState({ uploading: false, saving: false });
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isEdit) return;
-    getSubjectOptions()
-      .then((res) => setSubjects(res.data.data || []))
-      .catch((err) => setError(getApiErrorMessage(err, "Gagal memuat mapel.")));
-  }, [isEdit]);
-
-  const handleSubjectChange = (nextSubjectId) => {
-    setSubjectId(nextSubjectId);
-    setCurriculum(null);
-    setCurriculums([]);
-    if (!nextSubjectId) return;
-    setLoadingCurriculums(true);
-    getCurriculumOptions(nextSubjectId)
-      .then((res) => setCurriculums(res.data.data || []))
-      .catch(() => setCurriculums([]))
-      .finally(() => setLoadingCurriculums(false));
-  };
-
-  const handleSubmit = async (form) => {
-    setSaving(true);
+    if (!subjectId) return;
+    let stale = false;
+    setChapters(null);
     setError("");
-    try {
-      await onSubmit(form);
-    } catch (err) {
-      setError(getApiErrorMessage(err, "Gagal menyimpan materi."));
-    } finally {
-      setSaving(false);
-    }
-  };
+    getCurriculumOptions(subjectId)
+      .then((res) => !stale && setChapters(res.data.data || []))
+      .catch((err) => !stale && setError(getApiErrorMessage(err, "Gagal memuat bab.")));
+    return () => { stale = true; };
+  }, [subjectId]);
 
-  const currentStepIndex = WIZARD_STEPS.findIndex((s) => s.key === step);
-  const selectedSubject = subjects.find((s) => String(s.id) === String(subjectId));
+  const reached = !curriculum ? 1 : !type ? 2 : 3;
+  const subject = subjects.find((s) => String(s.id) === subjectId);
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-[9999] flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
-        {/* Header + Wizard Stepper */}
-        <div className="px-6 pt-6 pb-4 border-b border-gray-100 bg-slate-50/70">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <ModalIcon icon={FileText} />
-              <div>
-                <h3 className="text-xl font-black text-gray-950">
-                  {isEdit ? "Ubah Materi" : "Tambah Materi Baru"}
-                </h3>
-                <p className="text-xs text-gray-500 mt-0.5">
-                  {isEdit
-                    ? `Perbarui materi pada bab ${curriculum?.title || ""}`
-                    : "Ikuti 3 langkah berikut untuk menambahkan materi ke pustaka modul."}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1.5 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-            >
-              <X size={20} />
-            </button>
-          </div>
-
+    <ModalShell
+      open
+      onClose={onClose}
+      maxWidth="max-w-2xl"
+      icon={isEdit ? Edit : FileText}
+      iconClass={isEdit ? "bg-amber-50 text-amber-600" : undefined}
+      title={isEdit ? "Ubah Materi" : "Tambah Materi Baru"}
+      description={isEdit
+        ? [material.subject_name, material.curriculum_title].filter(Boolean).join(" · ")
+        : `Langkah ${step} dari 3: ${STEPS[step - 1]}`}
+      footer={
+        <>
           {!isEdit && (
-            <div className="mt-4 flex items-center gap-2 sm:gap-3">
-              {WIZARD_STEPS.map((s, idx) => {
-                const isDone = idx < currentStepIndex;
-                const isActive = idx === currentStepIndex;
-                const canJump = isDone;
-                return (
-                  <React.Fragment key={s.key}>
-                    <button
-                      type="button"
-                      disabled={!canJump}
-                      onClick={() => canJump && setStep(s.key)}
-                      className={`flex items-center gap-2 text-left transition-opacity ${
-                        canJump ? "cursor-pointer hover:opacity-80" : "cursor-default"
-                      }`}
-                    >
-                      <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
-                          isDone
-                            ? "bg-emerald-500 text-white"
-                            : isActive
-                            ? "bg-blue-600 text-white shadow-xs"
-                            : "bg-gray-200 text-gray-500"
-                        }`}
-                      >
-                        {isDone ? <Check size={13} /> : s.number}
-                      </span>
-                      <span
-                        className={`text-xs font-bold whitespace-nowrap ${
-                          isActive
-                            ? "text-blue-700"
-                            : isDone
-                            ? "text-emerald-700"
-                            : "text-gray-400"
-                        }`}
-                      >
-                        {s.label}
-                      </span>
-                    </button>
-                    {idx < WIZARD_STEPS.length - 1 && (
-                      <div
-                        className={`flex-1 h-0.5 rounded-full ${
-                          idx < currentStepIndex ? "bg-emerald-400" : "bg-gray-200"
-                        }`}
-                      />
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
+            <Button variant="secondary" className="mr-auto" disabled={step === 1 || busy.uploading || busy.saving} onClick={() => setStep(step - 1)}>
+              <ChevronLeft size={16} /> Kembali
+            </Button>
           )}
-        </div>
+          <Button variant="ghost" onClick={onClose}>Batal</Button>
+          {step < 3 ? (
+            // key berbeda: bila elemen tombol dipakai ulang, klik "Lanjut" ikut mengirim form
+            <Button key="lanjut" disabled={reached <= step} onClick={() => setStep(step + 1)}>Lanjut <ChevronRight size={16} /></Button>
+          ) : (
+            <Button key="simpan" type="submit" form={formId} loading={busy.saving} disabled={busy.uploading}>
+              <Save size={16} /> {busy.uploading ? "Menunggu unggahan..." : isEdit ? "Simpan Perubahan" : "Simpan Materi"}
+            </Button>
+          )}
+        </>
+      }
+    >
+      {!isEdit && (
+        <ol className="flex items-start mb-5">
+          {STEPS.map((label, i) => {
+            const number = i + 1;
+            const active = step === number;
+            const done = step > number;
 
-        {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1">
-          {step === "place" && (
-            <div className="space-y-5">
-              <div>
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
-                  <BookOpen size={14} className="text-blue-600" />
-                  1. Pilih Mata Pelajaran
-                </label>
-                <select
-                  value={subjectId}
-                  onChange={(e) => handleSubjectChange(e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm bg-white focus:outline-none focus:border-blue-500"
-                >
-                  <option value="">-- Pilih mata pelajaran --</option>
-                  {subjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.education_level_name && ` • ${s.education_level_name}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
-                  <Layers size={14} className="text-blue-600" />
-                  2. Pilih Bab / Kurikulum
-                </label>
-
-                {!subjectId ? (
-                  <div className="mt-2 rounded-2xl border border-dashed border-gray-200 p-6 text-center text-xs text-gray-400">
-                    Pilih mata pelajaran terlebih dahulu untuk melihat daftar bab.
-                  </div>
-                ) : loadingCurriculums ? (
-                  <div className="mt-2 space-y-2 animate-pulse">
-                    {[...Array(3)].map((_, i) => (
-                      <div key={i} className="h-12 rounded-xl bg-slate-100" />
-                    ))}
-                  </div>
-                ) : curriculums.length === 0 ? (
-                  <div className="mt-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
-                    {selectedSubject?.name || "Mapel ini"} belum punya bab. Tambahkan
-                    kurikulum di menu <b>Mata Pelajaran</b> terlebih dahulu.
-                  </div>
-                ) : (
-                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-60 overflow-y-auto pr-1">
-                    {curriculums.map((c) => {
-                      const active = curriculum?.id === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => setCurriculum(c)}
-                          className={`text-left p-3.5 rounded-xl border-2 transition-all flex items-start justify-between gap-2 ${
-                            active
-                              ? "border-blue-600 bg-blue-50/70"
-                              : "border-gray-200 hover:border-blue-300 bg-white"
-                          }`}
-                        >
-                          <div>
-                            <p className="text-sm font-bold text-gray-900 line-clamp-2">
-                              {c.title}
-                            </p>
-                            {c.semester && (
-                              <span className="inline-block mt-1 text-[11px] font-semibold text-gray-500">
-                                Semester {c.semester}
-                              </span>
-                            )}
-                          </div>
-                          <span
-                            className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
-                              active
-                                ? "bg-blue-600 border-blue-600 text-white"
-                                : "border-gray-300 text-transparent"
-                            }`}
-                          >
-                            <Check size={12} />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="button"
-                  disabled={!curriculum}
-                  onClick={() => setStep("type")}
-                  className="inline-flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-bold text-sm rounded-xl transition-colors"
-                >
-                  Lanjut Pilih Jenis Materi
-                  <ArrowRight size={16} />
+            return (
+              <li key={label} className="relative flex-1">
+                {number > 1 && <span className={`absolute right-1/2 top-4 h-0.5 w-full ${step >= number ? "bg-emerald-500" : "bg-gray-100"}`} aria-hidden="true" />}
+                <button type="button" disabled={!done} onClick={() => setStep(number)} aria-current={active ? "step" : undefined} className="relative z-10 w-full flex flex-col items-center gap-1 enabled:cursor-pointer">
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-blue-600 text-white ring-4 ring-blue-100" : done ? "bg-emerald-500 text-white" : "bg-gray-100 text-gray-500"}`}>
+                    {done ? <Check size={14} /> : number}
+                  </span>
+                  <span className={`text-[11px] font-bold ${active ? "text-blue-700" : "text-gray-500"}`}>{label}</span>
                 </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      <div className="min-h-[320px]">
+        {step === 1 && (
+          <div className="space-y-4">
+            <div>
+              <label htmlFor={`${formId}-mapel`} className="text-xs font-bold text-gray-700">Mata pelajaran <span className="text-rose-600">*</span></label>
+              <div className="mt-1">
+                <SearchSelect
+                  id={`${formId}-mapel`}
+                  value={subjectId}
+                  onChange={(id) => { if (id !== subjectId) { setSubjectId(id); setCurriculum(null); } }}
+                  options={subjectOptions(subjects)}
+                  placeholder="Pilih atau cari mata pelajaran"
+                  className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-blue-500"
+                />
               </div>
             </div>
-          )}
 
-          {step === "type" && curriculum && (
-            <MaterialTypeSelector
-              curriculum={curriculum}
-              onBack={() => setStep("place")}
-              onSelectType={(t) => {
-                setType(t);
-                setStep("form");
-              }}
-            />
-          )}
+            {error && <p className="text-sm font-semibold text-rose-600" role="alert">{error}</p>}
 
-          {step === "form" && curriculum && (
-            <>
-              <MaterialFormView
-                curriculum={curriculum}
-                materialType={type}
-                initialData={isEdit ? material : null}
-                onBack={() => (isEdit ? onClose() : setStep("type"))}
-                onSubmit={handleSubmit}
-                loading={saving}
-              />
-              {error && <p className="text-sm font-medium text-red-600 mt-3">{error}</p>}
-            </>
-          )}
-        </div>
+            {!subjectId ? (
+              <p className="rounded-2xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-400">Pilih mata pelajaran untuk melihat daftar bab.</p>
+            ) : !chapters ? (
+              !error && <p className="py-6 text-center text-sm text-gray-400">Memuat bab...</p>
+            ) : chapters.length === 0 ? (
+              <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                {subject?.name || "Mapel ini"} belum punya bab. Tambahkan lewat menu{" "}
+                <a href="/admin/subjects" target="_blank" rel="noreferrer" className="font-bold underline">Mata Pelajaran</a>, lalu pilih ulang mapelnya.
+              </p>
+            ) : (
+              <fieldset className="rounded-2xl border border-gray-200 divide-y divide-gray-100 max-h-60 overflow-y-auto">
+                <legend className="sr-only">Bab</legend>
+                {chapters.map((c) => (
+                  <label key={c.id} className={`flex items-center gap-3 px-4 py-2.5 cursor-pointer ${curriculum?.id === c.id ? "bg-blue-50" : "hover:bg-slate-50"}`}>
+                    <input type="radio" name={`${formId}-bab`} checked={curriculum?.id === c.id} onChange={() => setCurriculum(c)} className="h-4 w-4 accent-blue-600" />
+                    <span className="flex-1 text-sm font-bold text-gray-900">{c.title}</span>
+                    {c.semester && <span className="text-xs text-gray-500">Semester {c.semester}</span>}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </div>
+        )}
+
+        {step === 2 && (
+          <MaterialTypeSelector curriculum={curriculum} selected={materialTypeKey(type)} onSelectType={(t) => { setType(t); setStep(3); }} />
+        )}
+
+        {/* Tetap terpasang setelah jenis dipilih agar isian tidak hilang saat kembali */}
+        {curriculum && type && (
+          <div hidden={step !== 3}>
+            <MaterialFormView formId={formId} curriculum={curriculum} materialType={type} initialData={material} onSubmit={onSubmit} onBusyChange={setBusy} />
+          </div>
+        )}
       </div>
-    </div>
+    </ModalShell>
   );
 }

@@ -54,4 +54,40 @@ class AdminMaterialLibraryTest extends TestCase
 
         $this->assertEqualsCanonicalizing(['Baru', 'Lama'], $titles);
     }
+
+    private function create(array $values = [])
+    {
+        return $this->api('POST', '/admin/materials', $this->tokenFor($this->f['admin']),
+            $values + ['curriculum_id' => $this->curriculum, 'title' => 'Materi', 'material_type' => 'DOCUMENT', 'file_path' => 'materials/a.pdf']);
+    }
+
+    public function test_urutan_terisi_otomatis_di_akhir_bab(): void
+    {
+        $this->create()->assertCreated()->assertJsonPath('data.sort_order', 1);
+        $this->create()->assertCreated()->assertJsonPath('data.sort_order', 2);
+        $this->create(['sort_order' => null])->assertCreated()->assertJsonPath('data.sort_order', 3);
+    }
+
+    public function test_urutan_yang_sudah_dipakai_ditolak_tanpa_galat_server(): void
+    {
+        $id = $this->create(['sort_order' => 4])->assertCreated()->json('data.id');
+
+        $this->create(['sort_order' => 4])->assertStatus(422)
+            ->assertJsonPath('errors.sort_order.0', 'Urutan 4 sudah dipakai materi lain di bab ini.');
+
+        // Menyimpan ulang materi itu sendiri tetap boleh, juga tanpa menyebut urutan
+        $token = $this->tokenFor($this->f['admin']);
+        $payload = ['curriculum_id' => $this->curriculum, 'title' => 'Baru', 'material_type' => 'DOCUMENT', 'file_path' => 'materials/a.pdf'];
+        $this->api('PUT', "/admin/materials/$id", $token, $payload + ['sort_order' => 4])->assertOk();
+        $this->api('PUT', "/admin/materials/$id", $token, $payload + ['sort_order' => null])->assertOk()->assertJsonPath('data.sort_order', 4);
+    }
+
+    public function test_isi_materi_wajib_sesuai_jenisnya(): void
+    {
+        $this->create(['file_path' => null])->assertStatus(422)->assertJsonPath('errors.file_path.0', 'Unggah berkas materi.');
+        $this->create(['material_type' => 'VIDEO', 'file_path' => null])->assertStatus(422)->assertJsonPath('errors.video_url.0', 'Alamat video wajib diisi.');
+        $this->create(['material_type' => 'LINK', 'file_path' => null])->assertStatus(422)->assertJsonPath('errors.external_url.0', 'Tautan wajib diisi.');
+
+        $this->create(['material_type' => 'LINK', 'file_path' => null, 'external_url' => 'https://contoh.test'])->assertCreated();
+    }
 }

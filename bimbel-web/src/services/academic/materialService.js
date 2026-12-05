@@ -2,7 +2,7 @@ import api from "../../api/axios";
 
 export const getMaterialsByCurriculum = async (curriculumId) => {
   const response = await api.get(`/admin/materials`, {
-    params: { curriculum_id: curriculumId },
+    params: { curriculum_id: curriculumId, per_page: 100 }, // satu bab ditampilkan utuh
   });
   return response.data.data;
 };

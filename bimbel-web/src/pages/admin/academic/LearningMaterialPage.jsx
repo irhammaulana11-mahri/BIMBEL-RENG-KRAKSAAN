@@ -160,7 +160,7 @@ export default function LearningMaterialPage() {
         onDelete={handleDelete}
       />
 
-      <MaterialEditorModal open={editor.open} material={editor.material} onClose={() => setEditor({ open: false, material: null })} onSubmit={handleSave} />
+      <MaterialEditorModal open={editor.open} material={editor.material} subjects={subjects} onClose={() => setEditor({ open: false, material: null })} onSubmit={handleSave} />
     </div>
   );
 }
