@@ -38,6 +38,16 @@ class ParentProgressReportController extends Controller {
         ]);
     }
 
+    public function recapTrend(ProgressReportRequest $request) {
+        abort_unless(in_array($request->student_id, $this->childIds(), true), 404, 'Rekap tidak ditemukan.');
+        [$year, $month] = $request->period();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $this->recaps->trend($request->student_id, ClassRoom::findOrFail($request->class_id), $year, $month),
+        ]);
+    }
+
     public function semesterReports(Request $request) {
         return $this->published($request, 'SEMESTER');
     }

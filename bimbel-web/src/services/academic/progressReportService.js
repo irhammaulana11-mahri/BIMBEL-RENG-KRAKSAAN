@@ -22,6 +22,7 @@ export const saveTentorProgressNotes = (data) => api.put("/tentor/progress-notes
 // role: "parent" | "student"
 export const getPortalRecaps = (role, params) => api.get(`/${role}/progress-reports/recap`, { params });
 export const getPortalRecapDetail = (role, params) => api.get(`/${role}/progress-reports/recap/detail`, { params });
+export const getPortalRecapTrend = (role, params) => api.get(`/${role}/progress-reports/recap/trend`, { params });
 export const getPortalSemesterReports = (role) => api.get(`/${role}/progress-reports/semester`);
 export const getPortalArchive = (role) => api.get(`/${role}/progress-reports/archive`);
 export const getPublishedReport = (role, id) => api.get(`/${role}/progress-reports/${id}`);

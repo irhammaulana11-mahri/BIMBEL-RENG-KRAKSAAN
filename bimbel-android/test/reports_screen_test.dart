@@ -43,6 +43,19 @@ const rekap = {
   ],
 };
 
+List<Map<String, Object?>> tren(String akhir) {
+  final end = DateTime.parse('$akhir-01');
+  return [
+    for (var i = 5; i >= 0; i--)
+      {
+        'period': DateFormat('yyyy-MM').format(DateTime(end.year, end.month - i)),
+        'label': DateFormat('MMMM yyyy', 'id_ID').format(DateTime(end.year, end.month - i)),
+        'attendance_percentage': i == 0 ? 50 : null,
+        'exam_average': i < 2 ? 80 - i * 10 : null,
+      },
+  ];
+}
+
 const semester = {
   'attendance': {'held_sessions': 8, 'hadir': 5, 'izin': 0, 'sakit': 1, 'alpa': 1, 'percentage': 62.5},
   'exam': {'count': 4, 'average': 72},
@@ -60,13 +73,15 @@ const semester = {
   'recommendation_from_ai': false,
 };
 
-http.Client server({List arsip = const []}) => MockClient((request) async {
+http.Client server({List arsip = const [], List baris = const [barisRekap]}) => MockClient((request) async {
       diminta.add(request.url);
       final path = request.url.path;
       final Object data = path.endsWith('/recap/detail')
           ? rekap
-          : path.endsWith('/recap')
-              ? [barisRekap]
+          : path.endsWith('/recap/trend')
+              ? tren(request.url.queryParameters['period']!)
+              : path.endsWith('/recap')
+              ? baris
               : path.endsWith('/semester')
                   ? [kartu]
                   : path.endsWith('/archive')
@@ -99,6 +114,8 @@ void main() {
       expect(find.text(bulan(0)), findsOneWidget);
       expect(find.textContaining('Sementara'), findsOneWidget);
       expect(find.text('Ani • Kelas 5A'), findsOneWidget);
+      // Satu anak satu kelas: tidak perlu pilihan
+      expect(find.widgetWithText(ChoiceChip, 'Ani'), findsNothing);
 
       await tester.tap(find.byTooltip('Bulan sebelumnya'));
       await tester.pumpAndSettle();
@@ -107,30 +124,57 @@ void main() {
     }, server);
   });
 
-  testWidgets('detail rekap memuat materi, catatan, dan essay yang menunggu penilaian', (tester) async {
+  testWidgets('rekap langsung tampil: grafik, mapel dan catatan, essay menunggu, materi dilipat', (tester) async {
     await http.runWithClient(() async {
       await buka(tester);
-      await tester.tap(find.text('Ani • Kelas 5A'));
-      await tester.pumpAndSettle();
 
       expect(find.textContaining('1 essay menunggu penilaian'), findsOneWidget);
-      expect(find.textContaining('Pecahan senilai'), findsOneWidget);
-      expect(find.textContaining('Belum diisi'), findsOneWidget);
       expect(find.textContaining('Sudah lancar.'), findsOneWidget);
       expect(find.textContaining('Ulangan Pecahan'), findsOneWidget);
-      expect(diminta.last.queryParameters['student_id'], 's');
-      expect(diminta.last.queryParameters['class_id'], 'c');
+      expect(find.textContaining('Pecahan senilai'), findsNothing);
+      await tester.tap(find.text('1 pertemuan'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Pecahan senilai'), findsOneWidget);
+      expect(find.textContaining('Belum diisi'), findsOneWidget);
+
+      final detail = diminta.lastWhere((u) => u.path.endsWith('/recap/detail'));
+      expect(detail.queryParameters['student_id'], 's');
+      expect(detail.queryParameters['class_id'], 'c');
+      expect(diminta.any((u) => u.path.endsWith('/parent/progress-reports/recap/trend')), isTrue);
+    }, server);
+  });
+
+  testWidgets('mengetuk batang grafik berpindah ke bulan itu tanpa menggeser jendela', (tester) async {
+    await http.runWithClient(() async {
+      await buka(tester);
+      await tester.tap(find.byTooltip('${bulan(-1)}: 70').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text(bulan(-1)), findsOneWidget);
+      expect(diminta.lastWhere((u) => u.path.endsWith('/recap/trend')).queryParameters['period'],
+          DateFormat('yyyy-MM').format(DateTime.now()));
     }, server);
   });
 
   testWidgets('siswa tidak mengirim student_id', (tester) async {
     await http.runWithClient(() async {
       await buka(tester, basePath: '/student/progress-reports');
-      await tester.tap(find.text('Ani • Kelas 5A'));
-      await tester.pumpAndSettle();
-      expect(diminta.last.path, endsWith('/student/progress-reports/recap/detail'));
-      expect(diminta.last.queryParameters.containsKey('student_id'), isFalse);
+      for (final akhiran in ['/recap/detail', '/recap/trend']) {
+        final uri = diminta.lastWhere((u) => u.path.endsWith('/student/progress-reports$akhiran'));
+        expect(uri.queryParameters.containsKey('student_id'), isFalse);
+      }
     }, server);
+  });
+
+  testWidgets('orang tua dengan dua anak bisa berganti', (tester) async {
+    final dua = [barisRekap, {...barisRekap, 'student_id': 'b', 'student_name': 'Bayu'}];
+    await http.runWithClient(() async {
+      await buka(tester);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Bayu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bayu • Kelas 5A'), findsOneWidget);
+      expect(diminta.lastWhere((u) => u.path.endsWith('/recap/detail')).queryParameters['student_id'], 'b');
+    }, () => server(baris: dua));
   });
 
   testWidgets('dari notifikasi langsung ke Rapor Semester beserta detailnya; Arsip muncul bila ada', (tester) async {

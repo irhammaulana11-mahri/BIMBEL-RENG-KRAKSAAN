@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useBlocker } from "react-router-dom";
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
 import { mergeDrafts, recordedSessions } from "@/utils/report";
+import { noteSummary, scoreChange, visibleNoteGroups } from "@/utils/progress";
 import { Save, Lock, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import RefreshButton from "../../components/ui/RefreshButton";
@@ -21,6 +22,7 @@ export default function TentorProgressNotePage() {
   const [drafts, setDrafts] = useState({});
   const [expanded, setExpanded] = useState(null);
   const [saving, setSaving] = useState(null);
+  const [onlyEmpty, setOnlyEmpty] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast, showSuccess, showError, hideToast } = useToast();
 
@@ -36,7 +38,8 @@ export default function TentorProgressNotePage() {
         : Object.fromEntries(data.map((g) => [groupKey(g), Object.fromEntries(g.students.map((s) => [s.student_id, s.note || ""]))])));
       setGroups(data);
       setPeriodLabel(res.data.period?.label || "");
-      setExpanded((current) => current ?? (data[0] ? groupKey(data[0]) : null));
+      const first = visibleNoteGroups(data, false)[0];
+      setExpanded((current) => current ?? (first ? groupKey(first) : null));
     } catch (err) {
       showError(getApiErrorMessage(err, "Gagal memuat data perkembangan."));
     } finally {
@@ -84,6 +87,9 @@ export default function TentorProgressNotePage() {
   const setDraft = (group, studentId, value) =>
     setDrafts((prev) => ({ ...prev, [groupKey(group)]: { ...prev[groupKey(group)], [studentId]: value } }));
 
+  const summary = noteSummary(groups);
+  const visible = visibleNoteGroups(groups, onlyEmpty);
+
   return (
     <div className="page-card space-y-6 animate-in fade-in">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
@@ -103,7 +109,7 @@ export default function TentorProgressNotePage() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Perkembangan Nilai</h1>
+          <h1 className="text-3xl font-black text-gray-950 tracking-tight">Catatan Perkembangan</h1>
           <p className="text-sm text-gray-500 mt-0.5">Tulis catatan perkembangan tiap siswa di mapel yang Anda ajar. Catatan langsung terlihat orang tua dan siswa di rekap bulanan, dan dirangkum di rapor semester.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -116,11 +122,29 @@ export default function TentorProgressNotePage() {
         <div className="space-y-4 animate-pulse">
           {[...Array(3)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
         </div>
-      ) : groups.length === 0 ? (
-        <EmptyState card title="Belum ada kelas" description={`Tidak ada kelas atau mapel yang Anda ajar pada ${periodLabel || "periode ini"}.`} />
+      ) : summary.total === 0 ? (
+        <EmptyState card title="Belum ada siswa" description={`Tidak ada siswa di kelas atau mapel yang Anda ajar pada ${periodLabel || "periode ini"}.`} />
       ) : (
         <div className="space-y-4">
-          {groups.map((group) => {
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex-1 min-w-[12rem] max-w-md">
+              <p className="text-sm font-bold text-gray-900">{summary.filled} dari {summary.total} catatan terisi</p>
+              <div className="mt-1 h-2 rounded-full bg-gray-200 overflow-hidden">
+                <div className="h-full bg-blue-600" style={{ width: `${(summary.filled / summary.total) * 100}%` }} />
+              </div>
+            </div>
+            <div role="group" aria-label="Saringan catatan" className="flex bg-slate-100 p-1 rounded-xl">
+              {[[false, "Semua"], [true, `Belum diisi (${summary.empty})`]].map(([value, label]) => (
+                <button key={label} type="button" aria-pressed={onlyEmpty === value}
+                  onClick={() => { setOnlyEmpty(value); const next = visibleNoteGroups(groups, value); if (next[0] && !next.some((g) => groupKey(g) === expanded)) setExpanded(groupKey(next[0])); }}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${onlyEmpty === value ? "bg-white text-blue-700 shadow-xs" : "text-gray-600"}`}>{label}</button>
+              ))}
+            </div>
+          </div>
+
+          {visible.length === 0 && <EmptyState card title="Semua catatan sudah terisi" description={`Tidak ada catatan yang tertinggal pada ${periodLabel || "periode ini"}.`} />}
+
+          {visible.map((group) => {
             const key = groupKey(group);
             const isOpen = expanded === key;
             const changed = changedStudents(group).length;
@@ -133,25 +157,31 @@ export default function TentorProgressNotePage() {
                     <p className="font-bold text-gray-900">{group.subject_name}</p>
                     <p className="text-xs text-gray-400">{group.class_name} • {group.students.length} siswa</p>
                   </div>
-                  <span className={`px-2 py-1 rounded-lg text-xs font-bold ${group.notes_filled >= group.students.length && group.students.length > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                  <span className={`px-2 py-1 rounded-lg text-xs font-bold ${group.notes_filled >= group.students.length ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
                     {group.notes_filled}/{group.students.length} catatan
                   </span>
                 </button>
 
                 {isOpen && (
                   <div className="px-4 pb-4 space-y-3">
-                    {group.students.length === 0 && <p className="text-sm text-gray-400 text-center py-4">Belum ada siswa di kelas ini.</p>}
-                    {group.students.map((s) => (
+                    {group.shown.map((s) => (
                       <div key={s.student_id} className="border border-gray-100 rounded-xl p-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                           <p className="font-semibold text-gray-900">{s.student_name}</p>
                           <div className="flex items-center gap-3 text-xs text-gray-500">
                             <span>Hadir <b className="text-gray-900">{s.hadir}/{recordedSessions(s)}</b></span>
                             <span>Nilai <b className="text-gray-900">{formatScore(s.exam_average)}</b> ({s.exam_count} ujian)</span>
+                            <ScoreChange value={scoreChange(s.exam_average, s.previous_average)} />
                             {s.locked && <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded font-bold flex items-center gap-1"><Lock size={11} /> Rapor terbit</span>}
                           </div>
                         </div>
+                        {s.previous_note && (
+                          <p className="mb-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-gray-600 whitespace-pre-line">
+                            <span className="font-bold">Bulan lalu: </span>{s.previous_note}
+                          </p>
+                        )}
                         <textarea
+                          aria-label={`Catatan untuk ${s.student_name}`}
                           rows={2}
                           maxLength={2000}
                           disabled={s.locked}
@@ -163,13 +193,11 @@ export default function TentorProgressNotePage() {
                         {s.note_by && <p className="text-[11px] text-gray-400 mt-1">Ditulis oleh {s.note_by}</p>}
                       </div>
                     ))}
-                    {group.students.length > 0 && (
-                      <div className="flex justify-end">
+                    <div className="flex justify-end">
                         <button onClick={() => handleSave(group)} disabled={changed === 0 || saving === key} className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold flex items-center gap-1.5 disabled:opacity-40">
                           <Save size={16} /> {saving === key ? "Menyimpan..." : changed > 0 ? `Simpan ${changed} Catatan` : "Tersimpan"}
                         </button>
-                      </div>
-                    )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -178,5 +206,14 @@ export default function TentorProgressNotePage() {
         </div>
       )}
     </div>
+  );
+}
+
+function ScoreChange({ value }) {
+  if (!value) return null;
+  return (
+    <span className={`font-bold ${value > 0 ? "text-emerald-700" : "text-rose-700"}`} aria-label={`${value > 0 ? "Naik" : "Turun"} dari bulan lalu`} title="Dibanding bulan lalu">
+      {value > 0 ? "▲" : "▼"} {formatScore(Math.abs(value))}
+    </span>
   );
 }

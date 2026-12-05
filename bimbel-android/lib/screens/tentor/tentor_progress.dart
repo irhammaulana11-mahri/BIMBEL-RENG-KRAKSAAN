@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
+import '../../utils/progress.dart';
 import '../../utils/report.dart';
 
 /// Catatan perkembangan siswa per kelas-mapel yang diajar (bahan rekap bulanan dan rapor semester), sama dengan versi web.
@@ -20,6 +21,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
   final _drafts = <String, Map<String, TextEditingController>>{};
   String? _saving;
   List _groups = [];
+  bool _onlyEmpty = false;
 
   String get _period => DateFormat('yyyy-MM').format(_month);
 
@@ -108,7 +110,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
         if (await _confirmDiscard() && mounted) navigator.pop();
       },
       child: Scaffold(
-        appBar: subPageAppBar(context, 'Perkembangan Nilai'),
+        appBar: subPageAppBar(context, 'Catatan Perkembangan'),
         body: Column(children: [
           Card(
             margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
@@ -139,10 +141,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
             child: AsyncView<List>(
               key: _key,
               load: () async => _groups = (await api.get('/tentor/progress-notes', query: {'period': _period}))['data'],
-              builder: (context, groups, _) => ListView(padding: const EdgeInsets.all(12), children: [
-                if (groups.isEmpty) const EmptyState('Tidak ada kelas atau mapel yang Anda ajar pada periode ini.'),
-                for (final g in groups) _groupCard(g),
-              ]),
+              builder: (context, groups, _) => _list(groups),
             ),
           ),
         ]),
@@ -150,14 +149,45 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
     );
   }
 
+  Widget _list(List groups) {
+    final summary = noteSummary(groups);
+    final visible = visibleNoteGroups(groups, _onlyEmpty);
+    return ListView(padding: const EdgeInsets.all(12), children: [
+      if (summary.total == 0)
+        const EmptyState('Tidak ada siswa di kelas atau mapel yang Anda ajar pada periode ini.')
+      else ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text('${summary.filled} dari ${summary.total} catatan terisi', style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(value: summary.filled / summary.total, minHeight: 8, borderRadius: BorderRadius.circular(8)),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, children: [
+              ChoiceChip(label: const Text('Semua'), selected: !_onlyEmpty, onSelected: (_) => setState(() => _onlyEmpty = false)),
+              ChoiceChip(
+                  label: Text('Belum diisi (${summary.empty})'),
+                  selected: _onlyEmpty,
+                  onSelected: (_) => setState(() => _onlyEmpty = true)),
+            ]),
+          ]),
+        ),
+        if (visible.isEmpty) const EmptyState('Semua catatan sudah terisi.', icon: Icons.check_circle_outline),
+        for (final g in visible) _groupCard(g),
+      ],
+    ]);
+  }
+
   Widget _groupCard(Map g) {
     final group = '${g['class_id']}|${g['subject_id']}';
     final students = g['students'] as List? ?? [];
+    final shown = g['shown'] as List;
     final filled = g['notes_filled'] ?? 0;
-    final complete = students.isNotEmpty && filled >= students.length;
+    final complete = filled >= students.length;
     final changed = _changed(group, students).length;
 
     return Card(
+      key: ValueKey(group),
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
@@ -186,12 +216,11 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
         ),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         children: [
-          if (students.isEmpty)
-            Text('Belum ada siswa di kelas ini.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          for (var i = 0; i < students.length; i++) ...[
+          for (var i = 0; i < shown.length; i++) ...[
             if (i > 0) Divider(height: 20, color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .5)),
-            Builder(builder: (context) {
-              final s = students[i];
+            Builder(key: ValueKey('${shown[i]['student_id']}'), builder: (context) {
+              final s = shown[i] as Map;
+              final change = scoreChange(s['exam_average'], s['previous_average']);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -200,8 +229,17 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
                     if (s['locked'] == true) const Chip(label: Text('Rapor terbit'), avatar: Icon(Icons.lock, size: 14)),
                   ]),
                   const SizedBox(height: 2),
-                  Text('Hadir ${s['hadir'] ?? 0}/${recordedSessions(s as Map)} • Nilai ${_score(s['exam_average'])} (${s['exam_count'] ?? 0} ujian)',
+                  Text('Hadir ${s['hadir'] ?? 0}/${recordedSessions(s)} • Nilai ${_score(s['exam_average'])} (${s['exam_count'] ?? 0} ujian)',
                       style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                  if (change != null && change != 0)
+                    Text('${change > 0 ? 'Naik' : 'Turun'} ${change.abs()} dari bulan lalu',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: change > 0 ? Colors.green : Colors.red)),
+                  if (s['previous_note'] != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text('Bulan lalu: ${s['previous_note']}',
+                          style: TextStyle(fontSize: 12.5, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                    ),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _controller(group, s),
@@ -225,8 +263,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
               );
             }),
           ],
-          if (students.isNotEmpty)
-            FilledButton.icon(
+          FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               onPressed: changed == 0 || _saving == group ? null : () => _save(group, g),
               icon: Icon(changed == 0 && filled > 0 ? Icons.check_circle_outline : Icons.save_outlined),

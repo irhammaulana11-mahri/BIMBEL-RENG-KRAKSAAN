@@ -35,6 +35,15 @@ class StudentProgressReportController extends Controller {
         ]);
     }
 
+    public function recapTrend(ProgressReportRequest $request) {
+        [$year, $month] = $request->period();
+
+        return response()->json([
+            'success' => true,
+            'data'    => $this->recaps->trend($this->student()->id, ClassRoom::findOrFail($request->class_id), $year, $month),
+        ]);
+    }
+
     public function semesterReports() {
         return response()->json(['success' => true, 'data' => $this->reports->publishedFor([$this->student()->id], 'SEMESTER')]);
     }

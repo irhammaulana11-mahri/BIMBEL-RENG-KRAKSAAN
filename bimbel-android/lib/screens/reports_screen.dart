@@ -4,10 +4,9 @@ import 'package:intl/intl.dart';
 import '../api/api_client.dart';
 import '../utils/report.dart';
 import '../widgets/common.dart';
+import '../widgets/recap.dart';
 
 const _tabs = {'recap': 'Rekap Bulanan', 'semester': 'Rapor Semester', 'archive': 'Arsip'};
-
-const _attendance = {'HADIR': 'Hadir', 'IZIN': 'Izin', 'SAKIT': 'Sakit', 'ALPA': 'Alpa'};
 
 /// Perkembangan untuk siswa & orang tua: rekap bulanan, rapor semester terbit, dan arsip rapor lama.
 class ReportsScreen extends StatefulWidget {
@@ -25,11 +24,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
   late String _tab = widget.initialTab;
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   bool _hasArchive = false;
+  // Anak dan kelas yang sedang dilihat pada rekap
+  String? _studentId;
+  String? _classId;
 
   String get _period => DateFormat('yyyy-MM').format(_month);
   String get _monthLabel => DateFormat('MMMM yyyy', 'id_ID').format(_month);
   bool get _isCurrent => _period == DateFormat('yyyy-MM').format(DateTime.now());
-  bool get _isParent => widget.basePath.startsWith('/parent');
 
   @override
   void initState() {
@@ -71,14 +72,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
             load: () async => _tab == 'recap'
                 ? (await api.get('${widget.basePath}/recap', query: {'period': _period}))['data']
                 : (await api.get('${widget.basePath}/$_tab'))['data'],
-            builder: (context, rows, _) => ListView(padding: const EdgeInsets.all(12), children: [
-              if (rows.isEmpty)
-                EmptyState(
-                  _tab == 'recap' ? 'Belum ada data belajar pada $_monthLabel.' : 'Belum ada rapor yang diterbitkan.',
-                  icon: Icons.description_outlined,
-                ),
-              for (final r in rows) _tab == 'recap' ? _recapCard(r) : _reportCard(r),
-            ]),
+            builder: (context, rows, _) => _tab == 'recap'
+                ? RecapBody(
+                    basePath: widget.basePath,
+                    month: _month,
+                    rows: rows,
+                    studentId: _studentId,
+                    classId: _classId,
+                    onChoose: (student, klass) => setState(() {
+                      _studentId = student;
+                      _classId = klass;
+                    }),
+                    onMonth: (month) => setState(() => _month = month),
+                  )
+                : ListView(padding: const EdgeInsets.all(12), children: [
+                    if (rows.isEmpty) const EmptyState('Belum ada rapor yang diterbitkan.', icon: Icons.description_outlined),
+                    for (final r in rows) _reportCard(r),
+                  ]),
           ),
         ),
       ]),
@@ -103,20 +113,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
               child: Text('Sementara: bulan masih berjalan', style: TextStyle(fontSize: 12, color: Colors.orange)),
             ),
         ]),
-      );
-
-  Widget _recapCard(Map r) => _SummaryCard(
-        title: '${text(r['student_name'])} • ${text(r['class_name'])}',
-        subtitle: r['has_data'] == false
-            ? 'Belum ada data bulan ini'
-            : '${r['held_sessions']} sesi, catatan tentor ${r['notes_filled']}/${r['subjects_count']}\nKehadiran ${percentText(r['attendance_percentage'])}',
-        score: r['exam_average'],
-        onTap: () => _open(_RecapDetailScreen('${widget.basePath}/recap/detail', {
-          'period': _period,
-          'class_id': r['class_id'],
-          // Siswa tidak mengirim student_id (rekap dirinya sendiri)
-          if (_isParent) 'student_id': r['student_id'],
-        }, '${text(r['class_name'])} • $_monthLabel')),
       );
 
   Widget _reportCard(Map r) => _SummaryCard(
@@ -148,34 +144,6 @@ class _SummaryCard extends StatelessWidget {
           onTap: onTap,
         ),
       );
-}
-
-class _RecapDetailScreen extends StatelessWidget {
-  final String path;
-  final Map<String, dynamic> query;
-  final String title;
-  const _RecapDetailScreen(this.path, this.query, this.title);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: subPageAppBar(context, 'Detail Rekap'),
-      body: AsyncView<Map>(
-        load: () async => (await api.get(path, query: query))['data'],
-        builder: (context, r, _) => ListView(padding: const EdgeInsets.all(12), children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-          if (r['provisional'] == true)
-            const Text('Sementara: bulan ini masih berjalan, angkanya masih bisa berubah.',
-                style: TextStyle(fontSize: 12, color: Colors.orange)),
-          const SizedBox(height: 8),
-          ..._summary(r),
-          const SectionTitle('Pembelajaran per mata pelajaran'),
-          ..._subjects(context, r),
-          ..._exams(r),
-        ]),
-      ),
-    );
-  }
 }
 
 class _ReportDetailScreen extends StatelessWidget {
@@ -210,7 +178,7 @@ class _ReportDetailScreen extends StatelessWidget {
             ],
             const SectionTitle('Per mata pelajaran'),
             ..._subjects(context, r),
-            ..._exams(r),
+            ...examCards(r),
             if (hasRecommendation(r['recommendation']))
               ..._recommendation(r['recommendation'] as Map, r['recommendation_from_ai'] == true),
             if (general != null && '$general'.isNotEmpty) ...[
@@ -263,7 +231,7 @@ List<Widget> _subjects(BuildContext context, Map r) {
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  '${tanggal(m['date'], withDay: false)} • ${_activities(m)} • ${_attendance[m['attendance_status']] ?? 'Belum diisi'}',
+                  '${tanggal(m['date'], withDay: false)} • ${meetingActivities(m)} • ${attendanceLabels[m['attendance_status']] ?? 'Belum diisi'}',
                   style: const TextStyle(fontSize: 13),
                 ),
               ),
@@ -271,29 +239,6 @@ List<Widget> _subjects(BuildContext context, Map r) {
             if (subjectNotes(s).isEmpty) Text('Belum ada catatan tentor.', style: muted),
             for (final note in subjectNotes(s)) Text(note),
           ]),
-        ),
-      ),
-  ];
-}
-
-String _activities(Map meeting) {
-  final titles = [for (final a in meeting['activities'] as List? ?? []) '${a['title']}'];
-  return titles.isEmpty ? 'Materi belum dicatat' : titles.join(', ');
-}
-
-List<Widget> _exams(Map r) {
-  final exams = r['exams'] as List? ?? [];
-  final pending = r['pending_exams'] ?? 0;
-  return [
-    const SectionTitle('Nilai ujian & quiz'),
-    if (pending is num && pending > 0) Text('$pending essay menunggu penilaian.', style: const TextStyle(color: Colors.orange)),
-    if (exams.isEmpty) const EmptyState('Belum ada ujian yang selesai dinilai.'),
-    for (final e in exams)
-      Card(
-        child: ListTile(
-          title: Text(text(e['title'])),
-          subtitle: Text('${text(e['subject_name'])} • ${tanggal(e['date'], withDay: false)} • skor ${text(e['raw_score'])}/${text(e['total_score'])}'),
-          trailing: e['score'] == null ? null : ScoreBadge(score: e['score']),
         ),
       ),
   ];

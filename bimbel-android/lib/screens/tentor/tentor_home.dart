@@ -782,7 +782,7 @@ class _ProfileTab extends StatelessWidget {
               child: Column(children: [
                 ProfileMenuTile(
                   icon: Icons.trending_up,
-                  title: 'Perkembangan Nilai',
+                  title: 'Catatan Perkembangan',
                   subtitle: 'Catatan perkembangan siswa untuk rapor',
                   accent: const Color(0xFF465FFF),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TentorProgressScreen())),

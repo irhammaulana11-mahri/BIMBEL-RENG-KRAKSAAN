@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Calendar,
   Clock,
@@ -69,10 +68,6 @@ export default function ExamPage() {
           <p className="text-base text-gray-500 mt-1">Ujian yang sudah dikerjakan anak. Nilai tampil setelah seluruh jawaban selesai dinilai.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl">
-            <span className="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs text-xs font-bold">Hasil Ujian</span>
-            <Link to="/parent/grades" className="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition-colors">Rekap &amp; Rapor</Link>
-          </div>
           {children.length > 1 && (
             <select value={childFilter} onChange={(e) => setChildFilter(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white">
               <option value="">Semua anak</option>

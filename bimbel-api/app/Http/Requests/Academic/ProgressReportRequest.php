@@ -43,7 +43,7 @@ class ProgressReportRequest extends FormRequest
                 'student_id' => ['nullable', 'uuid'],
                 'keyword'    => ['nullable', 'string', 'max:100'],
             ],
-            'recapShow' => [
+            'recapShow', 'recapTrend' => [
                 'period'     => $period,
                 'class_id'   => $class,
                 'student_id' => $own,

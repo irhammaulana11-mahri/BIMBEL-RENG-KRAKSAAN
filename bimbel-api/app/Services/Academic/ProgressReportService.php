@@ -91,6 +91,27 @@ class ProgressReportService {
     }
 
     // Rentang tanggal satu bulan
+    /** Ringkasan satu bulan dari hasil hitungan yang rentangnya mencakup bulan itu. */
+    public static function monthSummary(array $data, int $year, int $month): array {
+        $key = sprintf('%04d-%02d', $year, $month);
+        $held = collect($data['subjects'])->flatMap(fn($s) => $s['meetings'])->filter(fn($m) => str_starts_with($m['date'], $key));
+        $scores = collect($data['exams'])->filter(fn($e) => str_starts_with($e['date'], $key))->pluck('score');
+        $hadir = $held->where('attendance_status', 'HADIR')->count();
+        $recorded = $held->whereNotNull('attendance_status')->count();
+
+        return [
+            'year' => $year,
+            'month' => $month,
+            'label' => self::periodLabel($year, $month),
+            'held_sessions' => $held->count(),
+            'hadir' => $hadir,
+            'recorded_sessions' => $recorded,
+            'attendance_percentage' => self::percentage($hadir, $recorded),
+            'exam_average' => self::average($scores),
+            'exam_count' => $scores->count(),
+        ];
+    }
+
     public static function monthRange(int $year, int $month): array {
         $start = Carbon::create($year, $month, 1);
 
@@ -223,12 +244,17 @@ class ProgressReportService {
             if (!$class) continue;
 
             [$from, $to] = self::monthRange($year, $month);
-            $computed = $this->calculator->compute($class, $this->calculator->memberIds($class, $from, $to), $from, $to);
+            $ids = $this->calculator->memberIds($class, $from, $to);
+            $computed = $this->calculator->compute($class, $ids, $from, $to);
+            // Pembanding saat tentor menulis: catatan dan nilai mapel itu pada bulan sebelumnya
+            $before = Carbon::create($year, $month, 1)->subMonth();
+            $previous = $this->calculator->compute($class, $ids, $before, $before->copy()->endOfMonth());
             $locked = $this->lockedStudents($classId, $year, $month)->pluck('student_id')->flip();
 
             foreach ($classGroups as $group) {
-                $students = collect($computed)->map(function ($report) use ($group, $locked) {
+                $students = collect($computed)->map(function ($report) use ($group, $locked, $previous) {
                     $row = collect($report['subjects'])->firstWhere('subject_id', $group->subject_id);
+                    $last = collect($previous[$report['student']['id']]['subjects'] ?? [])->firstWhere('subject_id', $group->subject_id);
                     return [
                         'student_id'            => $report['student']['id'],
                         'student_name'          => $report['student']['name'],
@@ -241,6 +267,8 @@ class ProgressReportService {
                         'note'                  => $row['notes'][0]['note'] ?? null,
                         'note_by'               => $row['notes'][0]['note_by'] ?? null,
                         'locked'                => $locked->has($report['student']['id']),
+                        'previous_average'      => $last['exam_average'] ?? null,
+                        'previous_note'         => $last['notes'][0]['note'] ?? null,
                     ];
                 })->sortBy('student_name')->values();
 

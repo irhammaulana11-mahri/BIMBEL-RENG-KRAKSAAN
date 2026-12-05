@@ -1,4 +1,4 @@
-import { LayoutDashboard,CalendarDays,User,GraduationCap,BookCheck,} from "lucide-react";
+import { LayoutDashboard,CalendarDays,User,Users,NotebookPen,BookCheck,} from "lucide-react";
 import { FaChartLine, FaMoneyCheck } from "react-icons/fa";
 
 
@@ -11,8 +11,8 @@ export const tentorMenu = [
     category: "Akademik",
     menus: [
       { to: "/tentor/schedules", label: "Jadwal Mengajar", icon: <CalendarDays size={20} /> },
-      { to: "/tentor/progress", label: "Perkembangan Nilai", icon: <GraduationCap size={20} /> },
-      { to: "/tentor/students", label: "Murid", icon: <GraduationCap size={20} /> },
+      { to: "/tentor/progress", label: "Catatan Perkembangan", icon: <NotebookPen size={20} /> },
+      { to: "/tentor/students", label: "Murid", icon: <Users size={20} /> },
       { to: "/tentor/attendances", label: "Absensi", icon: <BookCheck size={20} /> },
       { to: "/tentor/evaluations", label: "Evaluasi Murid", icon: <FaChartLine size={20} /> },
     ]

@@ -13,6 +13,8 @@ use Illuminate\Support\Collection;
 /** Rekap pembelajaran bulanan: selalu dihitung langsung, tanpa draft dan tanpa terbit. */
 class MonthlyRecapService
 {
+    private const TREND_MONTHS = 6;
+
     public function __construct(private ReportCalculator $calculator) {}
 
     /** Daftar Admin satu bulan: satu baris per siswa per kelas. */
@@ -79,6 +81,23 @@ class MonthlyRecapService
             'period' => ['year' => $year, 'month' => $month, 'label' => ProgressReportService::periodLabel($year, $month)],
             'provisional' => $this->isRunning($year, $month),
         ] + $data + ['notes_filled' => collect($data['subjects'])->whereNotNull('note')->count()];
+    }
+
+    /** Enam bulan sampai periode yang diminta; bulan tanpa data tetap ada, nilainya null. */
+    public function trend(string $studentId, ClassRoom $class, int $year, int $month): array
+    {
+        $end = Carbon::create($year, $month, 1);
+        $start = $end->copy()->subMonths(self::TREND_MONTHS - 1);
+        $to = $end->copy()->endOfMonth();
+        abort_unless(in_array($studentId, $this->calculator->memberIds($class, $start, $to), true), 404, 'Rekap tidak ditemukan.');
+
+        $data = $this->calculator->compute($class, [$studentId], $start, $to)[$studentId];
+
+        return collect(range(0, self::TREND_MONTHS - 1))->map(function (int $offset) use ($data, $start) {
+            $at = $start->copy()->addMonths($offset);
+
+            return ['period' => $at->format('Y-m')] + ProgressReportService::monthSummary($data, $at->year, $at->month);
+        })->all();
     }
 
     private function rows(Collection $classes, int $year, int $month, ?array $onlyStudents = null, ?string $subjectId = null): Collection

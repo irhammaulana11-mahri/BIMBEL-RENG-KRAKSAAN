@@ -87,6 +87,41 @@ void main() {
     }, server);
   });
 
+  testWidgets('catatan bulan lalu, ringkasan, saringan, dan kelas tanpa siswa disembunyikan', (tester) async {
+    http.Client dua() => MockClient((request) async => http.Response(
+        jsonEncode({
+          'data': [
+            {
+              'class_id': 'c', 'class_name': 'Kelas 5A', 'subject_id': 'm', 'subject_name': 'Matematika', 'notes_filled': 1,
+              'students': [
+                {'student_id': 'a', 'student_name': 'Ani', 'note': 'Bagus', 'locked': false},
+                {'student_id': 'b', 'student_name': 'Bayu', 'note': null, 'locked': false,
+                  'previous_note': 'Latihan pecahan', 'previous_average': 60, 'exam_average': 74},
+              ],
+            },
+            {'class_id': 'k', 'class_name': 'Kelas Kosong', 'subject_id': 'm', 'subject_name': 'Matematika', 'notes_filled': 0, 'students': []},
+          ],
+        }),
+        200));
+
+    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await http.runWithClient(() async {
+      await buka(tester);
+      expect(find.text('Catatan Perkembangan'), findsOneWidget);
+      expect(find.text('1 dari 2 catatan terisi'), findsOneWidget);
+      expect(find.textContaining('Kelas Kosong'), findsNothing);
+      expect(find.textContaining('Latihan pecahan'), findsOneWidget);
+      expect(find.text('Naik 14 dari bulan lalu'), findsOneWidget);
+
+      await tester.tap(find.text('Belum diisi (1)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ani'), findsNothing);
+      expect(find.text('Bayu'), findsOneWidget);
+    }, dua);
+  });
+
   testWidgets('pesan terkunci dari server ditampilkan', (tester) async {
     http.Client terkunci() => MockClient((request) async => request.method == 'PUT'
         ? http.Response(jsonEncode({'message': 'Rapor sudah diterbitkan untuk: Ani.'}), 422)

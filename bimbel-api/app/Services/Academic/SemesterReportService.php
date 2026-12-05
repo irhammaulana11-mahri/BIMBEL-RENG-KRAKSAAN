@@ -6,6 +6,7 @@ use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ProgressReport;
 use App\Support\LocalTime;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -259,30 +260,11 @@ class SemesterReportService
     // Ringkasan tiap bulan yang punya pertemuan atau nilai
     private function months(array $data, int $academicYear, string $term): array
     {
-        $meetings = collect($data['subjects'])->flatMap(fn ($s) => $s['meetings']);
-        $exams = collect($data['exams']);
-
         return collect(ProgressReportService::termMonths($academicYear, $term))
-            ->map(function (array $period) use ($meetings, $exams) {
-                [$year, $month] = $period;
-                $key = sprintf('%04d-%02d', $year, $month);
-                $held = $meetings->filter(fn ($m) => str_starts_with($m['date'], $key));
-                $scores = $exams->filter(fn ($e) => str_starts_with($e['date'], $key))->pluck('score');
-
-                if ($held->isEmpty() && $scores->isEmpty()) {
-                    return null;
-                }
-
-                return [
-                    'year' => $year,
-                    'month' => $month,
-                    'label' => ProgressReportService::periodLabel($year, $month),
-                    'attendance_percentage' => ProgressReportService::percentage($held->where('attendance_status', 'HADIR')->count(), $held->whereNotNull('attendance_status')->count()),
-                    'exam_average' => ProgressReportService::average($scores),
-                    'exam_count' => $scores->count(),
-                ];
-            })
-            ->filter()->values()->all();
+            ->map(fn (array $period) => ProgressReportService::monthSummary($data, ...$period))
+            ->filter(fn (array $m) => $m['held_sessions'] > 0 || $m['exam_count'] > 0)
+            ->map(fn (array $m) => Arr::only($m, ['year', 'month', 'label', 'attendance_percentage', 'exam_average', 'exam_count']))
+            ->values()->all();
     }
 
     // Semua isian kosong = tidak ada rekomendasi, agar rapor tidak menampilkan kotak kosong

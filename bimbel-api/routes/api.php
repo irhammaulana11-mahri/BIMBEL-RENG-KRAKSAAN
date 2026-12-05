@@ -450,6 +450,7 @@ Route::prefix('parent')
         // Rapor anak (yang sudah diterbitkan)
         Route::get('/progress-reports/recap', [ParentProgressReportController::class, 'recap']);
         Route::get('/progress-reports/recap/detail', [ParentProgressReportController::class, 'recapShow']);
+        Route::get('/progress-reports/recap/trend', [ParentProgressReportController::class, 'recapTrend']);
         Route::get('/progress-reports/semester', [ParentProgressReportController::class, 'semesterReports']);
         Route::get('/progress-reports/archive', [ParentProgressReportController::class, 'archiveReports']);
         Route::get('/progress-reports/{id}', [ParentProgressReportController::class, 'showReport']);
@@ -545,6 +546,7 @@ Route::prefix('student')
         // Rapor (yang sudah diterbitkan)
         Route::get('/progress-reports/recap', [StudentProgressReportController::class, 'recap']);
         Route::get('/progress-reports/recap/detail', [StudentProgressReportController::class, 'recapShow']);
+        Route::get('/progress-reports/recap/trend', [StudentProgressReportController::class, 'recapTrend']);
         Route::get('/progress-reports/semester', [StudentProgressReportController::class, 'semesterReports']);
         Route::get('/progress-reports/archive', [StudentProgressReportController::class, 'archiveReports']);
         Route::get('/progress-reports/{id}', [StudentProgressReportController::class, 'showReport']);

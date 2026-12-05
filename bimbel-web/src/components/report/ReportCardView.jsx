@@ -102,13 +102,13 @@ export function ExamTable({ exams, pending = 0 }) {
       ) : (
         <div className="overflow-x-auto p-4">
           <table className="ui-table w-full text-xs">
-            <thead><tr className="text-gray-500 uppercase"><th className="py-1.5 text-left">Tanggal</th><th className="py-1.5 text-left">Ujian</th><th className="py-1.5 text-right">Skor</th><th className="py-1.5 text-right">Nilai</th></tr></thead>
+            <thead><tr className="text-gray-500 uppercase"><th className="py-1.5 pr-3 text-left">Tanggal</th><th className="py-1.5 pr-3 text-left">Ujian</th><th className="py-1.5 pr-3 text-right">Skor</th><th className="py-1.5 text-right">Nilai</th></tr></thead>
             <tbody className="divide-y divide-gray-100">
               {exams.map((e, i) => (
                 <tr key={i}>
-                  <td className="py-1.5 text-gray-600 whitespace-nowrap">{reportDate(e.date)}</td>
-                  <td className="py-1.5"><span className="font-semibold text-gray-900">{e.title}</span> <span className="text-gray-500">• {e.subject_name}</span></td>
-                  <td className="py-1.5 text-right text-gray-600">{formatScore(e.raw_score)}/{e.total_score}</td>
+                  <td className="py-1.5 pr-3 text-gray-600 whitespace-nowrap">{reportDate(e.date)}</td>
+                  <td className="py-1.5 pr-3"><span className="font-semibold text-gray-900">{e.title}</span> <span className="text-gray-500">• {e.subject_name}</span></td>
+                  <td className="py-1.5 pr-3 text-right text-gray-600">{formatScore(e.raw_score)}/{e.total_score}</td>
                   <td className="py-1.5 text-right font-bold text-gray-900">{formatScore(e.score)}</td>
                 </tr>
               ))}
