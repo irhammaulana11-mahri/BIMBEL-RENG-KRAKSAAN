@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityConfirmMessage, reviewNotice } from "./exam";
+import { activityConfirmMessage, isExamClosed, reviewNotice } from "./exam";
 
 describe("reviewNotice", () => {
   it("menyebut jam buka pembahasan untuk ujian terjadwal", () => {
@@ -35,5 +35,21 @@ describe("activityConfirmMessage", () => {
       .toBe("Anda yakin ingin menyelesaikan aktivitas ini?");
     expect(activityConfirmMessage({ type: "EXAM" }, "start", "memulai"))
       .toBe("Anda yakin ingin memulai aktivitas ini?");
+  });
+});
+
+describe("isExamClosed", () => {
+  const error = (status, message) => ({ response: { status, data: { errors: { answer: [message] } } } });
+
+  it("mengenali penolakan karena ujian sudah dikumpulkan", () => {
+    expect(isExamClosed(error(422, "Ujian sudah dikumpulkan."))).toBe(true);
+    expect(isExamClosed(error(422, "Waktu ujian sudah habis. Jawaban Anda telah dikumpulkan otomatis."))).toBe(true);
+    expect(isExamClosed(error(404, "tidak ada"))).toBe(true);
+  });
+
+  it("bukan untuk gangguan jaringan atau isian yang ditolak", () => {
+    expect(isExamClosed(new Error("Network Error"))).toBe(false);
+    expect(isExamClosed(error(500, "dikumpulkan"))).toBe(false);
+    expect(isExamClosed(error(422, "Pilihan jawaban tidak valid."))).toBe(false);
   });
 });

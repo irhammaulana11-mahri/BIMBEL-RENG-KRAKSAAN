@@ -22,6 +22,7 @@ class ExamResource extends JsonResource
             'duration'        => $this->duration,
             'total_score'     => $this->total_score ?? 100,
             'status'          => $this->status,
+            'shuffle_questions' => $this->shuffle_questions ?? true,
 
             // Jadwal buka-tutup dalam WIB (format input datetime-local)
             'opens_at'        => LocalTime::format($this->opens_at),

@@ -21,9 +21,11 @@ List<Map<String, dynamic>> buildGrades(List answers, Map<String, String> scores,
   return grades;
 }
 
-/// Server menolak jawaban karena ujian sudah dikumpulkan (waktu habis atau aktivitas ditutup tentor).
+/// Server tidak menerima jawaban lagi: sudah dikumpulkan, waktu habis, atau percobaannya diulang Admin.
 bool examClosed(Object error) =>
-    error is ApiException && error.status == 422 && RegExp('habis|dikumpulkan', caseSensitive: false).hasMatch(error.message);
+    error is ApiException &&
+    (error.status == 404 ||
+        (error.status == 422 && RegExp('habis|dikumpulkan', caseSensitive: false).hasMatch(error.message)));
 
 String reviewNotice(Map result) {
   if (result['review_locked'] != true) return 'Pembahasan tampil setelah tentor selesai menilai.';
@@ -38,3 +40,15 @@ String reviewNotice(Map result) {
 String? closeExamConfirm(Map activity) => activity['type'] == 'EXAM'
     ? 'Tutup ujian ini? Jawaban siswa yang masih mengerjakan akan langsung dikumpulkan.'
     : null;
+
+/// Sisa detik menurut batas waktu, sehingga tetap benar walau aplikasi sempat di latar belakang.
+int secondsLeft(DateTime deadline, DateTime now) {
+  final ms = deadline.difference(now).inMilliseconds;
+  return ms <= 0 ? 0 : (ms / 1000).ceil();
+}
+
+String clockText(int seconds) {
+  String pad(int n) => n.toString().padLeft(2, '0');
+  final h = seconds ~/ 3600, m = (seconds % 3600) ~/ 60, s = seconds % 60;
+  return h > 0 ? '$h:${pad(m)}:${pad(s)}' : '${pad(m)}:${pad(s)}';
+}

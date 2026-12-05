@@ -33,6 +33,7 @@ class ExamRequest extends FormRequest
             'exam_date'   => ['nullable', 'date'],
             'duration'    => ['required', 'integer', 'min:1', 'max:600'],
             'total_score' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'shuffle_questions' => ['sometimes', 'boolean'],
 
             // Ujian terjadwal (opsional) - waktu dalam WIB
             'opens_at'    => ['nullable', 'date'],

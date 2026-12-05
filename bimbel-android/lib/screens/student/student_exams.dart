@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../utils/answer_saver.dart';
 import '../../utils/exam.dart';
 import '../../widgets/common.dart';
 
@@ -135,16 +136,35 @@ class ExamAttemptScreen extends StatefulWidget {
 }
 
 class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
+  static const _typingDelay = Duration(milliseconds: 800);
+  static const _retryDelay = Duration(seconds: 5);
+  // Server masih menerima jawaban 30 detik setelah waktu habis; sisakan jeda untuk pengiriman
+  static const _lateSaveSeconds = 25;
+
   Map? _data;
   String? _error;
   final _answers = <String, String?>{};
-  final _debounce = <String, Timer>{};
-  final _saving = <String>{};
+  late final AnswerSaver _saver = AnswerSaver(
+    save: (id, value) => api.put('$_base/answers', {'question_id': id, 'answer': value}),
+    isClosed: examClosed,
+    onClosed: (e) => _showResult('$e'),
+    onError: (e) {
+      if (mounted) showSnack(context, 'Gagal menyimpan jawaban: $e Akan dicoba lagi otomatis.', error: true);
+    },
+    onChange: () {
+      if (mounted) setState(() {});
+    },
+    retry: _retryDelay,
+  );
   Timer? _ticker;
+  DateTime _deadline = DateTime.now();
+  DateTime _nextAutoTry = DateTime.fromMillisecondsSinceEpoch(0);
   int _remaining = 0;
   bool _submitting = false;
+  bool _finished = false;
 
   String get _base => '/student/exam-results/${widget.resultId}';
+  bool get _locked => _submitting || _remaining <= 0;
 
   @override
   void initState() {
@@ -155,9 +175,7 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    for (final t in _debounce.values) {
-      t.cancel();
-    }
+    _saver.dispose();
     super.dispose();
   }
 
@@ -167,59 +185,47 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
       if (!mounted) return;
       if (data['mode_view'] != 'ATTEMPT') {
         // Sudah dikumpulkan / waktu habis: tampilkan hasil
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => StudentExamResultScreen(widget.resultId)));
+        _showResult();
         return;
       }
       final saved = data['answers'];
       if (saved is Map) saved.forEach((k, v) => _answers['$k'] = v?.toString());
+      _deadline = DateTime.now().add(Duration(seconds: data['remaining_seconds'] ?? 0));
       setState(() {
         _data = data;
-        _remaining = data['remaining_seconds'] ?? 0;
+        _remaining = secondsLeft(_deadline, DateTime.now());
       });
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (_remaining <= 1) {
-          _ticker?.cancel();
-          _submit(auto: true);
-        }
-        if (mounted) setState(() => _remaining = (_remaining - 1).clamp(0, 1 << 30));
+        if (!mounted) return;
+        final now = DateTime.now();
+        setState(() => _remaining = secondsLeft(_deadline, now));
+        if (_remaining <= 0 && !now.isBefore(_nextAutoTry)) _submit(auto: true);
       });
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
   }
 
-  void _setAnswer(String questionId, String? value, {bool debounce = false}) {
-    setState(() => _answers[questionId] = value);
-    _debounce[questionId]?.cancel();
-    if (debounce) {
-      _debounce[questionId] = Timer(const Duration(milliseconds: 800), () => _save(questionId));
-    } else {
-      _save(questionId);
-    }
+  // Dialog yang masih terbuka ditutup dulu agar yang diganti halaman ujiannya
+  void _showResult([String? message]) {
+    if (_finished || !mounted) return;
+    _finished = true;
+    _ticker?.cancel();
+    if (message != null) showSnack(context, message);
+    final route = ModalRoute.of(context);
+    Navigator.of(context)
+      ..popUntil((r) => r == route)
+      ..pushReplacement(MaterialPageRoute(builder: (_) => StudentExamResultScreen(widget.resultId)));
   }
 
-  Future<void> _save(String questionId) async {
-    _debounce.remove(questionId);
-    setState(() => _saving.add(questionId));
-    try {
-      await api.put('$_base/answers', {'question_id': questionId, 'answer': _answers[questionId]});
-    } catch (e) {
-      if (mounted && examClosed(e) && !_submitting) {
-        // Ditutup tentor atau waktu habis: pindah ke hasil, sekali saja
-        _submitting = true;
-        _ticker?.cancel();
-        showSnack(context, '$e', error: true);
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => StudentExamResultScreen(widget.resultId)));
-      } else if (mounted && !examClosed(e)) {
-        showSnack(context, 'Gagal menyimpan jawaban: $e', error: true);
-      }
-    } finally {
-      if (mounted) setState(() => _saving.remove(questionId));
-    }
+  void _setAnswer(String questionId, String? value, {bool debounce = false}) {
+    if (_locked) return;
+    setState(() => _answers[questionId] = value);
+    _saver.set(questionId, value, delay: debounce ? _typingDelay : null);
   }
 
   Future<void> _submit({bool auto = false}) async {
-    if (_submitting) return;
+    if (_submitting || _finished) return;
     if (!auto) {
       final questions = _data!['questions'] as List;
       final empty = questions.where((q) => (_answers[q['id']] ?? '').isEmpty).length;
@@ -236,31 +242,30 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
           ],
         ),
       );
-      if (ok != true) return;
+      if (ok != true || _submitting || _finished || !mounted) return;
     }
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _submitting = true);
-    _ticker?.cancel();
     try {
-      // Simpan jawaban isian yang belum terkirim
-      for (final id in _debounce.keys.toList()) {
-        _debounce[id]?.cancel();
-        await _save(id);
+      final unsaved = await _saver.flush();
+      final secondsLate = DateTime.now().difference(_deadline).inSeconds;
+      if (unsaved.isNotEmpty && (!auto || secondsLate < _lateSaveSeconds)) {
+        throw ApiException('${unsaved.length} jawaban belum tersimpan. Periksa koneksi internet, lalu coba lagi.');
       }
       final res = await api.post('$_base/submit');
-      if (!mounted) return;
-      showSnack(context, text(res['message'], 'Ujian dikumpulkan.'));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => StudentExamResultScreen(widget.resultId)));
+      _showResult(text(res['message'], 'Ujian dikumpulkan.'));
     } catch (e) {
-      if (mounted) {
-        showSnack(context, '$e', error: true);
-        setState(() => _submitting = false);
+      if (!mounted) return;
+      if (examClosed(e)) {
+        _showResult('$e');
+        return;
       }
+      // Gagal (mis. koneksi): boleh dicoba lagi; saat waktu habis dicoba lagi otomatis
+      _nextAutoTry = DateTime.now().add(_retryDelay);
+      setState(() => _submitting = false);
+      showSnack(context, auto ? 'Waktu habis. Mencoba mengirim jawaban lagi, periksa koneksi internet.' : '$e',
+          error: true);
     }
-  }
-
-  String get _clock {
-    final m = _remaining ~/ 60, s = _remaining % 60;
-    return '${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -281,7 +286,9 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('Tinggalkan ujian?'),
-            content: const Text('Jawaban sudah tersimpan otomatis. Waktu tetap berjalan, dan ujian bisa dilanjutkan nanti.'),
+            content: Text(_saver.hasUnsaved
+                ? 'Ada jawaban yang belum tersimpan dan bisa hilang bila Anda keluar sekarang. Periksa koneksi internet.'
+                : 'Jawaban sudah tersimpan otomatis. Waktu tetap berjalan, dan ujian bisa dilanjutkan nanti.'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Tetap di sini')),
               TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Keluar')),
@@ -297,7 +304,7 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: Center(
-                child: Text(_clock,
+                child: Text(clockText(_remaining),
                     style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -314,7 +321,9 @@ class _ExamAttemptScreenState extends State<ExamAttemptScreen> {
             number: i + 1,
             question: questions[i],
             answer: _answers[questions[i]['id']],
-            saving: _saving.contains(questions[i]['id']),
+            saving: _saver.saving(questions[i]['id']),
+            failed: _saver.failed(questions[i]['id']),
+            locked: _locked,
             onChanged: (v, {debounce = false}) => _setAnswer(questions[i]['id'], v, debounce: debounce),
           ),
         ),
@@ -341,9 +350,17 @@ class _QuestionCard extends StatefulWidget {
   final Map question;
   final String? answer;
   final bool saving;
+  final bool failed;
+  final bool locked;
   final void Function(String? value, {bool debounce}) onChanged;
   const _QuestionCard(
-      {required this.number, required this.question, required this.answer, required this.saving, required this.onChanged});
+      {required this.number,
+      required this.question,
+      required this.answer,
+      required this.saving,
+      required this.failed,
+      required this.locked,
+      required this.onChanged});
 
   @override
   State<_QuestionCard> createState() => _QuestionCardState();
@@ -370,7 +387,10 @@ class _QuestionCardState extends State<_QuestionCard> {
           Row(children: [
             Text('Soal ${widget.number}', style: const TextStyle(fontWeight: FontWeight.bold)),
             const Spacer(),
-            if (widget.saving) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+            if (widget.saving)
+              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+            else if (widget.failed)
+              const Icon(Icons.cloud_off, size: 16, color: Colors.red, semanticLabel: 'Gagal disimpan'),
             const SizedBox(width: 8),
             Text('${q['score']} poin', style: const TextStyle(color: Colors.grey, fontSize: 12)),
           ]),
@@ -378,7 +398,7 @@ class _QuestionCardState extends State<_QuestionCard> {
           Text(text(q['question'])),
           const SizedBox(height: 8),
           if (type == 'MULTIPLE_CHOICE' || type == 'TRUE_FALSE')
-            RadioGroup<String>(
+            IgnorePointer(ignoring: widget.locked, child: RadioGroup<String>(
               groupValue: widget.answer,
               onChanged: (v) => widget.onChanged(v),
               child: Column(children: [
@@ -386,13 +406,14 @@ class _QuestionCardState extends State<_QuestionCard> {
                   RadioListTile<String>(
                     value: '${o['key']}',
                     contentPadding: EdgeInsets.zero,
-                    title: Text(type == 'MULTIPLE_CHOICE' ? '${o['key']}. ${o['text']}' : '${o['text']}'),
+                    title: Text(type == 'MULTIPLE_CHOICE' ? '${o['label'] ?? o['key']}. ${o['text']}' : '${o['text']}'),
                   ),
               ]),
-            )
+            ))
           else
             TextField(
               controller: _controller,
+              readOnly: widget.locked,
               minLines: type == 'ESSAY' ? 4 : 1,
               maxLines: type == 'ESSAY' ? 10 : 1,
               decoration: InputDecoration(hintText: type == 'ESSAY' ? 'Tulis jawaban essay...' : 'Jawaban singkat'),
@@ -498,7 +519,7 @@ class ExamResultView extends StatelessWidget {
   static String _optionText(Map a, dynamic key) {
     if (key == null || '$key'.isEmpty) return '(kosong)';
     for (final o in a['options'] as List? ?? []) {
-      if ('${o['key']}' == '$key') return a['question_type'] == 'MULTIPLE_CHOICE' ? '$key. ${o['text']}' : '${o['text']}';
+      if ('${o['key']}' == '$key') return a['question_type'] == 'MULTIPLE_CHOICE' ? '${o['label'] ?? key}. ${o['text']}' : '${o['text']}';
     }
     return '$key';
   }

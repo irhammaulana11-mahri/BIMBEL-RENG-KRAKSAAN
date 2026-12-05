@@ -3,6 +3,7 @@
 namespace App\Models\Exam;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\SessionActivity;
@@ -29,6 +30,7 @@ class Exam extends Model
         'status',
         'opens_at',
         'closes_at',
+        'shuffle_questions',
         'created_by',
     ];
 
@@ -38,6 +40,7 @@ class Exam extends Model
         'total_score' => 'integer',
         'opens_at'    => 'datetime',
         'closes_at'   => 'datetime',
+        'shuffle_questions' => 'boolean',
     ];
 
     // Relasi ke Mata Pelajaran (Subject)
@@ -95,6 +98,41 @@ class Exam extends Model
     public function sessionActivities()
     {
         return $this->morphMany(SessionActivity::class, 'activityable');
+    }
+
+    /**
+     * Urutan soal untuk satu percobaan. Acakan diturunkan dari id percobaan, jadi tetap sama saat halaman
+     * dimuat ulang maupun di pembahasan, tanpa perlu disimpan.
+     */
+    public function orderForAttempt(Collection $questions, string $resultId): Collection
+    {
+        return $this->shuffle_questions
+            ? $questions->sortBy(fn($question) => md5($resultId . $question->id))->values()
+            : $questions->values();
+    }
+
+    /**
+     * Pilihan jawaban satu soal: key = kunci asli (yang disimpan dan dinilai), label = huruf yang ditampilkan.
+     * Tanpa id percobaan (Admin/Tentor) urutannya asli. Pilihan ganda ikut diacak dan diberi huruf menurut
+     * posisinya, sehingga "jawaban nomor ini B" tidak berlaku bagi siswa lain.
+     */
+    public function optionsForAttempt(Question $question, ?string $resultId = null): array
+    {
+        $options = collect($question->options())->map(fn($text, $key) => ['key' => (string) $key, 'text' => $text])->values();
+
+        if ($question->question_type !== 'MULTIPLE_CHOICE') {
+            return $options->map(fn($o) => ['key' => $o['key'], 'label' => $o['key'], 'text' => $o['text']])->all();
+        }
+
+        if ($resultId && $this->shuffle_questions) {
+            $options = $options->sortBy(fn($o) => md5($resultId . $question->id . $o['key']))->values();
+        }
+
+        return $options->map(fn($o, $index) => [
+            'key'   => $o['key'],
+            'label' => $resultId ? Question::OPTION_KEYS[$index] : $o['key'],
+            'text'  => $o['text'],
+        ])->all();
     }
 
     public function isScheduled(): bool

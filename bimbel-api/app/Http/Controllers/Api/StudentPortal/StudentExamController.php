@@ -68,7 +68,10 @@ class StudentExamController extends Controller {
         }
 
         $exam = $result->exam->load('subject');
-        $questions = Question::where('exam_id', $exam->id)->where('is_active', true)->orderBy('order_no')->get();
+        $questions = $exam->orderForAttempt(
+            Question::where('exam_id', $exam->id)->where('is_active', true)->orderBy('order_no')->get(),
+            $result->id
+        );
         $answers = $result->answers()->pluck('answer', 'question_id');
 
         return response()->json([
@@ -82,7 +85,9 @@ class StudentExamController extends Controller {
                 'duration'          => $exam->duration,
                 'expires_at'        => LocalTime::format($result->expires_at, 'Y-m-d H:i:s'),
                 'remaining_seconds' => max(0, (int) now()->diffInSeconds($result->expires_at, false)),
-                'questions'         => StudentQuestionResource::collection($questions),
+                'questions'         => $questions->map(fn($question) => (new StudentQuestionResource($question))
+                                            ->additional(['exam' => $exam, 'result_id' => $result->id])
+                                            ->resolve()),
                 'answers'           => $answers,
             ],
         ]);

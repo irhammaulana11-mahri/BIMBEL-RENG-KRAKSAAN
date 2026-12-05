@@ -177,6 +177,102 @@ class ExamFlowTest extends TestCase
             ->assertJsonPath('data.can_retake', false);
     }
 
+    public function test_urutan_soal_diacak_per_siswa_dan_tetap_untuk_siswa_yang_sama(): void
+    {
+        [$exam, $original] = $this->examWithQuestions(8);
+        $a = $this->startExam('suA', $exam);
+        $b = $this->startExam('suB', $exam);
+
+        $orderA = $this->studentOrder('suA', $a);
+        $this->assertNotSame($original, $orderA);
+        $this->assertNotSame($orderA, $this->studentOrder('suB', $b));
+        $this->assertSame($orderA, $this->studentOrder('suA', $a));
+        $this->assertEqualsCanonicalizing($original, $orderA);
+
+        // Pembahasan siswa memakai urutan yang ia kerjakan; admin tetap urutan asli
+        $this->as_('suA', 'POST', "/student/exam-results/$a/submit")->assertOk();
+        $review = collect($this->as_('suA', 'GET', "/student/exam-results/$a")->json('data.answers'));
+        $this->assertSame($orderA, $review->pluck('question_id')->all());
+        $this->assertSame(range(1, 8), $review->pluck('order_no')->all());
+        $this->assertSame($original, collect($this->as_('admin', 'GET', "/admin/exam-results/$a")->json('data.answers'))->pluck('question_id')->all());
+    }
+
+    public function test_acak_soal_bisa_dimatikan_dan_terkunci_setelah_dikerjakan(): void
+    {
+        [$exam, $original] = $this->examWithQuestions(8, ['shuffle_questions' => false]);
+        $this->as_('admin', 'GET', "/admin/exams/$exam")->assertJsonPath('data.shuffle_questions', false);
+        $this->assertSame($original, $this->studentOrder('suA', $this->startExam('suA', $exam)));
+
+        $this->as_('admin', 'PUT', "/admin/exams/$exam", [
+            'subject_id' => $this->f['subject'], 'title' => 'Terjadwal', 'duration' => 30, 'shuffle_questions' => true,
+        ])->assertStatus(422);
+    }
+
+    public function test_pilihan_jawaban_diacak_dengan_huruf_menurut_posisi(): void
+    {
+        $options = ['option_a' => 'satu', 'option_b' => 'dua', 'option_c' => 'tiga', 'option_d' => 'empat', 'option_e' => 'lima'];
+        [$exam] = $this->examWithQuestions(8, questionExtra: $options + ['correct_answer' => 'C'], first: $options + ['correct_answer' => 'C']);
+        $result = $this->startExam('suA', $exam);
+        $questions = collect($this->as_('suA', 'GET', "/student/exam-results/$result")->json('data.questions'));
+
+        foreach ($questions as $question) {
+            // Huruf yang dilihat siswa berurutan, sedangkan key yang dikirim balik tetap milik isinya
+            $this->assertSame(['A', 'B', 'C', 'D', 'E'], array_column($question['options'], 'label'));
+            $this->assertEqualsCanonicalizing(
+                ['A:satu', 'B:dua', 'C:tiga', 'D:empat', 'E:lima'],
+                array_map(fn($o) => "{$o['key']}:{$o['text']}", $question['options'])
+            );
+        }
+        $this->assertTrue($questions->contains(fn($q) => array_column($q['options'], 'key') !== ['A', 'B', 'C', 'D', 'E']));
+
+        foreach ($questions as $question) {
+            $correct = collect($question['options'])->firstWhere('text', 'tiga');
+            $this->as_('suA', 'PUT', "/student/exam-results/$result/answers", ['question_id' => $question['id'], 'answer' => $correct['key']])->assertOk();
+        }
+        $this->as_('suA', 'POST', "/student/exam-results/$result/submit")->assertOk();
+        $this->at('2027-03-10 12:00');
+
+        $review = $this->as_('suA', 'GET', "/student/exam-results/$result")->assertJsonPath('data.score', 100)->json('data.answers');
+        $this->assertSame($questions->pluck('options')->all(), array_column($review, 'options'));
+
+        $admin = $this->as_('admin', 'GET', "/admin/exam-results/$result")->json('data.answers.0.options');
+        $this->assertSame(['A', 'B', 'C', 'D', 'E'], array_column($admin, 'key'));
+        $this->assertSame(['A', 'B', 'C', 'D', 'E'], array_column($admin, 'label'));
+    }
+
+    public function test_pilihan_tidak_diacak_bila_acak_dimatikan(): void
+    {
+        $options = ['option_a' => 'satu', 'option_b' => 'dua', 'option_c' => 'tiga', 'option_d' => 'empat'];
+        [$exam] = $this->examWithQuestions(8, ['shuffle_questions' => false], $options, $options);
+        $result = $this->startExam('suA', $exam);
+
+        foreach ($this->as_('suA', 'GET', "/student/exam-results/$result")->json('data.questions') as $question) {
+            $this->assertSame(['A', 'B', 'C', 'D'], array_column($question['options'], 'key'));
+        }
+    }
+
+    /** @return array{0: string, 1: list<string>} id ujian terjadwal & id soal sesuai urutan asli */
+    private function examWithQuestions(int $count, array $extra = [], array $questionExtra = [], array $first = []): array
+    {
+        [$exam, $firstId] = $this->publishedExam('Terjadwal', $extra + [
+            'opens_at' => '2027-03-10 07:00', 'closes_at' => '2027-03-10 12:00', 'class_ids' => [$this->f['cA']],
+        ]);
+        if ($first) {
+            $this->as_('admin', 'PUT', "/admin/exams/$exam/questions/$firstId", $this->questionData($first))->assertOk();
+        }
+        $ids = [$firstId];
+        for ($i = 1; $i < $count; $i++) {
+            $ids[] = $this->as_('admin', 'POST', "/admin/exams/$exam/questions", $this->questionData($questionExtra))->json('data.id');
+        }
+
+        return [$exam, $ids];
+    }
+
+    private function studentOrder(string $who, string $result): array
+    {
+        return collect($this->as_($who, 'GET', "/student/exam-results/$result")->json('data.questions'))->pluck('id')->all();
+    }
+
     private function at(string $wib): void
     {
         Carbon::setTestNow(Carbon::parse($wib, 'Asia/Jakarta'));

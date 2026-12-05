@@ -7,6 +7,8 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Soal untuk siswa yang sedang mengerjakan: TANPA kunci jawaban.
+ *
+ * additional: exam & result_id menentukan urutan pilihan jawaban percobaan ini.
  */
 class StudentQuestionResource extends JsonResource
 {
@@ -16,9 +18,7 @@ class StudentQuestionResource extends JsonResource
             'id'            => $this->id,
             'question_type' => $this->question_type,
             'question'      => $this->question,
-            'options'       => collect($this->options())
-                                ->map(fn($text, $key) => ['key' => (string) $key, 'text' => $text])
-                                ->values(),
+            'options'       => $this->additional['exam']->optionsForAttempt($this->resource, $this->additional['result_id']),
             'score'         => $this->score,
             'order_no'      => $this->order_no,
         ];

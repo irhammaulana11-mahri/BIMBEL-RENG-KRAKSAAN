@@ -6,7 +6,8 @@ import {
 import {
   getStudentExamResult, saveStudentAnswer, submitStudentExam, getApiErrorMessage,
 } from "@/services/exam/examService";
-import { reviewNotice } from "@/utils/exam";
+import { isExamClosed, reviewNotice } from "@/utils/exam";
+import { createAnswerSaver } from "@/utils/answerSaver";
 
 const TYPE_LABEL = {
   MULTIPLE_CHOICE: "Pilihan Ganda",
@@ -16,6 +17,9 @@ const TYPE_LABEL = {
 };
 
 const TEXT_SAVE_DELAY = 800;
+const RETRY_DELAY = 5000;
+// Server masih menerima jawaban 30 detik setelah waktu habis; sisakan jeda untuk pengiriman
+const LATE_SAVE_SECONDS = 25;
 
 const formatClock = (seconds) => {
   const s = Math.max(0, seconds);
@@ -75,53 +79,33 @@ function ExamAttempt({ data, onFinished }) {
   const [deadlineValue] = useState(() => Date.now() + data.remaining_seconds * 1000);
   const deadline = useRef(deadlineValue);
   const [remaining, setRemaining] = useState(data.remaining_seconds);
-  const timers = useRef({});
-  const pending = useRef({});
   const submittedRef = useRef(false);
+  const nextAutoTry = useRef(0);
+  const [saver] = useState(() => createAnswerSaver({
+    save: (questionId, value) => saveStudentAnswer(data.result_id, questionId, value),
+    onState: (questionId, state) => setSaveState(prev => {
+      const next = { ...prev, [questionId]: state };
+      if (state === "saved" && !Object.values(next).includes("error")) setMessage("");
+      return next;
+    }),
+    onError: (err) => setMessage(`${getApiErrorMessage(err, "Jawaban gagal disimpan. Periksa koneksi Anda.")} Akan dicoba lagi otomatis.`),
+    isClosed: isExamClosed,
+    onClosed: () => onFinished(),
+    retryMs: RETRY_DELAY,
+  }));
 
   const questions = data.questions;
   const question = questions[current];
   const answeredCount = questions.filter(q => isAnswered(answers[q.id])).length;
 
-  const persist = useCallback(async (questionId, value) => {
-    setSaveState(prev => ({ ...prev, [questionId]: "saving" }));
-    const request = saveStudentAnswer(data.result_id, questionId, value);
-    pending.current[questionId] = request;
-    try {
-      await request;
-      setSaveState(prev => ({ ...prev, [questionId]: "saved" }));
-    } catch (err) {
-      setSaveState(prev => ({ ...prev, [questionId]: "error" }));
-      const msg = getApiErrorMessage(err, "Jawaban gagal disimpan. Periksa koneksi Anda.");
-      setMessage(msg);
-      // Ujian sudah ditutup server (waktu habis / sudah dikumpulkan)
-      if (err.response?.status === 422 && /habis|dikumpulkan/i.test(msg)) onFinished();
-    } finally {
-      delete pending.current[questionId];
-    }
-  }, [data.result_id, onFinished]);
+  useEffect(() => {
+    saver.resume();
+    return () => { saver.dispose(); };
+  }, [saver]);
 
   const setAnswer = (questionId, value, isText) => {
     setAnswers(prev => ({ ...prev, [questionId]: value }));
-    clearTimeout(timers.current[questionId]);
-    if (isText) {
-      timers.current[questionId] = setTimeout(() => {
-        delete timers.current[questionId];
-        persist(questionId, value);
-      }, TEXT_SAVE_DELAY);
-    } else {
-      persist(questionId, value);
-    }
-  };
-
-  // Simpan jawaban isian/essay yang masih menunggu debounce, lalu tunggu semua request
-  const flushSaves = async () => {
-    Object.entries(timers.current).forEach(([questionId, timer]) => {
-      clearTimeout(timer);
-      delete timers.current[questionId];
-      persist(questionId, answers[questionId] ?? null);
-    });
-    await Promise.allSettled(Object.values(pending.current));
+    saver.set(questionId, value, isText ? TEXT_SAVE_DELAY : 0);
   };
 
   const submit = useCallback(async (auto = false) => {
@@ -130,30 +114,30 @@ function ExamAttempt({ data, onFinished }) {
     setSubmitting(true);
     setConfirmOpen(false);
     try {
-      await flushSaves();
+      const unsaved = await saver.flush();
+      const secondsLate = (Date.now() - deadline.current) / 1000;
+      if (unsaved.length && (!auto || secondsLate < LATE_SAVE_SECONDS)) {
+        throw new Error(`${unsaved.length} jawaban belum tersimpan. Periksa koneksi internet, lalu tekan Kumpulkan lagi.`);
+      }
       await submitStudentExam(data.result_id);
       onFinished();
     } catch (err) {
-      if (auto) {
-        // Waktu habis: server menutup ujian otomatis, cukup muat hasilnya
-        onFinished();
-        return;
-      }
-      // Gagal (mis. koneksi): izinkan siswa mencoba lagi
+      if (isExamClosed(err)) return onFinished();
+      // Gagal (mis. koneksi): boleh dicoba lagi; saat waktu habis dicoba lagi otomatis
       submittedRef.current = false;
       setSubmitting(false);
-      setMessage(getApiErrorMessage(err, "Gagal mengumpulkan ujian. Coba lagi."));
+      nextAutoTry.current = Date.now() + RETRY_DELAY;
+      setMessage(auto
+        ? "Waktu habis. Mencoba mengirim jawaban lagi, periksa koneksi internet Anda."
+        : err.response ? getApiErrorMessage(err, "Gagal mengumpulkan ujian. Coba lagi.") : err.message);
     }
-  }, [data.result_id, onFinished, answers]);
+  }, [data.result_id, onFinished, saver]);
 
   useEffect(() => {
     const interval = setInterval(() => {
       const left = Math.round((deadline.current - Date.now()) / 1000);
       setRemaining(left);
-      if (left <= 0) {
-        clearInterval(interval);
-        submit(true);
-      }
+      if (left <= 0 && Date.now() >= nextAutoTry.current) submit(true);
     }, 1000);
     return () => clearInterval(interval);
   }, [submit]);
@@ -161,15 +145,17 @@ function ExamAttempt({ data, onFinished }) {
   // Peringatan saat menutup tab selagi masih ada jawaban yang belum tersimpan
   useEffect(() => {
     const handler = (e) => {
-      if (Object.keys(timers.current).length || Object.keys(pending.current).length) {
+      if (saver.hasUnsaved()) {
         e.preventDefault();
         e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", handler);
     return () => window.removeEventListener("beforeunload", handler);
-  }, []);
+  }, [saver]);
 
+  const timeUp = remaining <= 0;
+  const locked = submitting || timeUp;
   const lowTime = remaining <= 60;
   const state = saveState[question.id];
 
@@ -221,25 +207,25 @@ function ExamAttempt({ data, onFinished }) {
                   <button
                     key={option.key}
                     onClick={() => setAnswer(question.id, option.key, false)}
-                    disabled={submitting}
+                    disabled={locked}
                     className={`w-full text-left p-4 rounded-xl border-2 flex items-center gap-3 transition-colors ${selected ? "border-indigo-500 bg-indigo-50" : "border-gray-200 hover:border-indigo-200"}`}
                   >
                     {question.question_type === "MULTIPLE_CHOICE" && (
-                      <span className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-sm font-black ${selected ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-500"}`}>{option.key}</span>
+                      <span className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-sm font-black ${selected ? "bg-indigo-600 text-white" : "bg-gray-100 text-gray-500"}`}>{option.label ?? option.key}</span>
                     )}
                     <span className={`text-sm ${selected ? "font-bold text-indigo-900" : "text-gray-800"}`}>{option.text}</span>
                   </button>
                 );
               })}
               {isAnswered(answers[question.id]) && (
-                <button onClick={() => setAnswer(question.id, null, false)} className="text-xs font-bold text-gray-400 hover:text-gray-600">Kosongkan jawaban</button>
+                <button onClick={() => setAnswer(question.id, null, false)} disabled={locked} className="text-xs font-bold text-gray-400 hover:text-gray-600">Kosongkan jawaban</button>
               )}
             </div>
           )}
 
           {question.question_type === "SHORT_ANSWER" && (
             <input
-              type="text" value={answers[question.id] || ""} disabled={submitting}
+              type="text" value={answers[question.id] || ""} disabled={locked}
               onChange={e => setAnswer(question.id, e.target.value, true)}
               className="w-full border-2 border-gray-200 focus:border-indigo-500 rounded-xl p-3 text-sm outline-none" placeholder="Ketik jawaban singkat..."
             />
@@ -247,7 +233,7 @@ function ExamAttempt({ data, onFinished }) {
 
           {question.question_type === "ESSAY" && (
             <textarea
-              rows={8} value={answers[question.id] || ""} disabled={submitting}
+              rows={8} value={answers[question.id] || ""} disabled={locked}
               onChange={e => setAnswer(question.id, e.target.value, true)}
               className="w-full border-2 border-gray-200 focus:border-indigo-500 rounded-xl p-3 text-sm outline-none" placeholder="Tulis jawaban Anda..."
             />
@@ -317,7 +303,7 @@ function ExamResultView({ data }) {
     if (item.question_type === "TRUE_FALSE") return value === "TRUE" ? "Benar" : "Salah";
     if (item.question_type === "MULTIPLE_CHOICE") {
       const option = item.options.find(o => o.key === value);
-      return option ? `${value}. ${option.text}` : value;
+      return option ? `${option.label ?? value}. ${option.text}` : value;
     }
     if (item.question_type === "SHORT_ANSWER") return value.split("|").join(" / ");
     return value;

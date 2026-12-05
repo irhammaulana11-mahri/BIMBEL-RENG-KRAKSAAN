@@ -29,6 +29,10 @@ class ExamService {
 
     public function update(Exam $exam, array $data): Exam {
         if ($this->hasResults($exam)) {
+            if (array_key_exists('shuffle_questions', $data) && (bool) $data['shuffle_questions'] !== $exam->shuffle_questions) {
+                throw ValidationException::withMessages(['shuffle_questions' => ['Acak soal tidak dapat diubah karena sudah ada siswa yang mengerjakan.']]);
+            }
+
             $locked = ['subject_id', 'total_score', 'duration'];
             foreach ($locked as $field) {
                 if (array_key_exists($field, $data) && (string) $data[$field] !== (string) $exam->{$field}) {
@@ -164,7 +168,7 @@ class ExamService {
 
     private function examAttributes(array $data): array {
         $attributes = collect($data)
-            ->only(['subject_id', 'tutor_id', 'title', 'description', 'exam_date', 'duration', 'total_score'])
+            ->only(['subject_id', 'tutor_id', 'title', 'description', 'exam_date', 'duration', 'total_score', 'shuffle_questions'])
             ->all();
 
         // Jadwal buka-tutup diinput dalam WIB

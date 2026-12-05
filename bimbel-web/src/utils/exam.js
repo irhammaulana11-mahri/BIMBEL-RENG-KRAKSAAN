@@ -18,3 +18,11 @@ export function activityConfirmMessage(activity, action, verb) {
   const closesExam = activity?.type === "EXAM" && (action === "complete" || action === "cancel");
   return closesExam ? `${message} Jawaban siswa yang masih mengerjakan ujian akan langsung dikumpulkan.` : message;
 }
+
+/** Server tidak menerima jawaban lagi: sudah dikumpulkan, waktu habis, atau percobaannya diulang Admin. */
+export function isExamClosed(error) {
+  const status = error?.response?.status;
+  if (status === 404) return true;
+  const message = Object.values(error?.response?.data?.errors || {}).flat().join(" ");
+  return status === 422 && /habis|dikumpulkan/i.test(message);
+}

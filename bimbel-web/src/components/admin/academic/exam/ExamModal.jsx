@@ -17,6 +17,7 @@ const emptyForm = {
   opens_at: "",
   closes_at: "",
   class_ids: [],
+  shuffle_questions: true,
 };
 
 export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjectId }) {
@@ -57,6 +58,7 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
         opens_at: data.opens_at || "",
         closes_at: data.closes_at || "",
         class_ids: data.class_ids || [],
+        shuffle_questions: data.shuffle_questions ?? true,
       });
       setIsScheduled(!!data.is_scheduled);
     } else {
@@ -201,9 +203,17 @@ export default function ExamModal({ open, onClose, data, onSubmit, defaultSubjec
 
           {isLocked && (
             <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-xl p-3">
-              Sudah ada siswa yang mengerjakan, sehingga mapel, durasi, dan skala nilai dikunci.
+              Sudah ada siswa yang mengerjakan, sehingga mapel, durasi, skala nilai, dan acak soal dikunci.
             </p>
           )}
+
+          <label className="flex items-start gap-2 text-sm font-bold text-gray-800 cursor-pointer">
+            <input type="checkbox" checked={formData.shuffle_questions} disabled={isLocked} onChange={(e) => setFormData({...formData, shuffle_questions: e.target.checked})} className="mt-1 rounded" />
+            <span>
+              Acak urutan soal dan pilihan jawaban untuk tiap siswa
+              <span className="block text-xs font-medium text-gray-500">Matikan bila soal saling berkaitan (satu bacaan untuk beberapa nomor) atau ada pilihan seperti "A dan B benar".</span>
+            </span>
+          </label>
 
           {/* Ujian terjadwal */}
           <div className="border border-gray-200 rounded-2xl p-4 space-y-3">

@@ -25,6 +25,12 @@ class ExamResultDetailResource extends JsonResource
         $questions = Question::where('exam_id', $this->exam_id)->where('is_active', true)->orderBy('order_no')->get();
         $answers = $this->answers->keyBy('question_id');
 
+        // Siswa melihat pembahasan dengan urutan dan nomor yang sama seperti saat mengerjakan
+        if ($forStudent) {
+            $questions = $this->exam->orderForAttempt($questions, $this->id)
+                ->each(fn($question, $index) => $question->order_no = $index + 1);
+        }
+
         $summary = (new ExamResultResource($this->resource))
             ->additional(['hide_ungraded' => $forStudent])
             ->toArray($request);
@@ -34,7 +40,7 @@ class ExamResultDetailResource extends JsonResource
             'review_locked' => $reviewLocked,
             'review_available_at' => $reviewLocked && $closesAt && now()->lessThan($closesAt)
                 ? LocalTime::format($closesAt, 'Y-m-d H:i') : null,
-            'answers'     => $questions->map(function ($question) use ($answers, $showReview) {
+            'answers'     => $questions->map(function ($question) use ($answers, $showReview, $forStudent) {
                 $answer = $answers->get($question->id);
 
                 $item = [
@@ -43,9 +49,7 @@ class ExamResultDetailResource extends JsonResource
                     'order_no'      => $question->order_no,
                     'question_type' => $question->question_type,
                     'question'      => $question->question,
-                    'options'       => collect($question->options())
-                                        ->map(fn($text, $key) => ['key' => (string) $key, 'text' => $text])
-                                        ->values(),
+                    'options'       => $this->exam->optionsForAttempt($question, $forStudent ? $this->id : null),
                     'max_score'     => $question->score,
                     'answer'        => $answer?->answer,
                     'needs_grading' => $answer !== null && $answer->graded_at === null,
