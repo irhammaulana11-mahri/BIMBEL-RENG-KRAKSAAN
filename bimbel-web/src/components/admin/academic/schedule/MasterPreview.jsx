@@ -3,7 +3,7 @@ import { addScheduleSessions, deleteSchedule, getPatternOverview } from "@/servi
 import { X, CalendarClock, Clock, User, MapPin, Edit2, PlayCircle, PauseCircle, CalendarPlus, Trash2 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirmation";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { deactivatePatternMessage, formatDay } from "@/utils/schedule";
+import { deactivatePatternMessage, deletePatternMessage, formatDay } from "@/utils/schedule";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // pastikan path sesuai
 
 export default function MasterPreview({ open, master, onClose, onEditPattern, onToggleStatus, onActionComplete }) {
@@ -67,7 +67,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
   const handleDelete = async () => {
     const ok = await confirm({
       title: "Hapus Pola",
-      message: `Pola ${master.subject_name} di ${master.class_name} beserta seluruh sesinya akan dihapus permanen.`,
+      message: deletePatternMessage(master, stats?.upcoming ?? 0),
       confirmText: "Ya, Hapus",
       variant: "danger",
     });

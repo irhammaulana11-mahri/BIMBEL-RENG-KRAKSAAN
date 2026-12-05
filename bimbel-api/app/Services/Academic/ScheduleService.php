@@ -94,6 +94,13 @@ class ScheduleService {
      * @return array
      */
     public function generateWizardSchedules(array $data): array {
+        // Satu pola per mapel per kelas, termasuk pola nonaktif (bisa diaktifkan lagi)
+        $taken = Schedule::with('subject')->where('class_id', $data['class_id'])
+            ->whereIn('subject_id', array_column($data['patterns'], 'subject_id'))->first();
+        if ($taken) {
+            return $this->rejected("{$taken->subject?->name} sudah punya pola di kelas ini. Gunakan Ubah Pola atau Tambah Pertemuan.");
+        }
+
         if ($problems = $this->wizardConflicts($data)) {
             return $this->rejected($this->summarize($problems));
         }
@@ -348,7 +355,13 @@ class ScheduleService {
         }
 
         try {
-            DB::transaction(fn () => $schedule->delete());
+            DB::transaction(function () use ($schedule) {
+                // Dicatat sebelum cascade: peserta perlu tahu sesi mendatang yang hilang
+                $upcoming = self::upcoming($schedule->id)->get();
+                $schedule->loadMissing(['classroom', 'subject']);
+                $schedule->delete();
+                app(ScheduleNotifier::class)->cancelled($schedule, $upcoming, 'Pola dihapus');
+            });
 
             return $this->buildSuccessResponse(
                 message: 'Jadwal berhasil dihapus.'

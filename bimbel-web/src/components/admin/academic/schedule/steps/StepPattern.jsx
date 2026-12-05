@@ -25,6 +25,9 @@ export default function StepPattern({ formData, setFormData, conflictError, setC
       )}
 
       <div className="space-y-3">
+        {formData.patterns.length === 0 && (
+          <p className="text-xs font-semibold text-gray-500">Kelas ini belum punya mata pelajaran. Tambahkan lewat menu Kelas.</p>
+        )}
         {formData.patterns.map((pat, idx) => (
           <div key={idx} className="p-4 border border-gray-200 rounded-2xl bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex-1">

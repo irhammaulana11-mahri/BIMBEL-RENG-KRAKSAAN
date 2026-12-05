@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Search, Users, BookOpen } from "lucide-react";
+import { wizardClassForm } from "@/utils/schedule";
 
 export default function StepClass({ formData, setFormData, classList }) {
   const [search, setSearch] = useState("");
@@ -8,26 +9,7 @@ export default function StepClass({ formData, setFormData, classList }) {
     return classList.filter(c => c.name?.toLowerCase().includes(search.toLowerCase()) || c.code?.toLowerCase().includes(search.toLowerCase()));
   }, [classList, search]);
 
-  const handleSelectClass = (cls) => {
-    // Siapkan Pola Awal dari relasi class_subjects
-    const initialPatterns = (cls.class_subjects || []).map((cs) => ({
-      subject_id: cs.subject_id,
-      subject_name: cs.subject_name,
-      tentor_id: cs.tentor_id,
-      tentor_name: cs.tentor_name,
-      meeting_target: cs.meeting_target || 16,
-      day_of_week: "",
-      start_time: "",
-      end_time: "",
-    }));
-
-    setFormData({
-      ...formData,
-      class_id: cls.id,
-      class_type: cls.class_type,
-      patterns: initialPatterns
-    });
-  };
+  const handleSelectClass = (cls) => setFormData({ ...formData, ...wizardClassForm(cls) });
 
   return (
     <div className="space-y-4 animate-in fade-in">
@@ -64,7 +46,7 @@ export default function StepClass({ formData, setFormData, classList }) {
               </div>
               <div className="flex items-center gap-3 text-xs text-gray-600 mt-3 pt-3 border-t border-gray-100">
                 <span className="flex items-center gap-1 font-bold"><Users size={12} className="text-blue-500"/> {cls.students_count || 0}/{cls.max_students}</span>
-                <span className="flex items-center gap-1 font-bold"><BookOpen size={12} className="text-purple-500"/> {cls.subject_count || 0} Mapel</span>
+                <span className="flex items-center gap-1 font-bold"><BookOpen size={12} className="text-purple-500"/> {cls.scheduled_subject_ids?.length ? `${wizardClassForm(cls).patterns.length} mapel belum berjadwal` : `${cls.subject_count || 0} Mapel`}</span>
               </div>
             </div>
           );

@@ -1,4 +1,5 @@
 import { Pencil } from "lucide-react";
+import { todayDate } from "@/utils/format";
 
 export default function StepSessions({ formData, setFormData }) {
   
@@ -40,6 +41,7 @@ export default function StepSessions({ formData, setFormData }) {
                     <div className="flex items-center gap-2">
                       <input 
                         type="date"
+                        min={todayDate()}
                         value={ses.session_date}
                         onChange={(e) => handleEditDate(ses.id, e.target.value)}
                         className="border border-gray-200 rounded-lg px-2 py-1 text-xs font-mono font-bold bg-white focus:border-blue-500"

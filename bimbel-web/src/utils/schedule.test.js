@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, deactivatePatternMessage, formatDay, generateSessions, periodParams, sessionsKey, statusInfo, toScheduleRow, weekDays } from "./schedule";
+import { addDays, deactivatePatternMessage, deletePatternMessage, formatDay, generateSessions, locationStepReady, periodParams, sessionsKey, sessionsReady, statusInfo, toScheduleRow, weekDays, wizardClassForm } from "./schedule";
 
 describe("toScheduleRow", () => {
   const session = {
@@ -109,5 +109,65 @@ describe("tanggal", () => {
     expect(periodParams("upcoming", "2027-03-03")).toEqual({ date_from: "2027-03-03" });
     expect(periodParams("history", "2027-03-03")).toEqual({ date_to: "2027-03-02", order: "desc" });
     expect(periodParams("all", "2027-03-03")).toEqual({});
+  });
+});
+
+describe("wizardClassForm", () => {
+  const cls = {
+    id: "c1", class_type: "REGULER", learning_location_id: "l1", scheduled_subject_ids: ["mtk"],
+    class_subjects: [
+      { subject_id: "mtk", subject_name: "Matematika", tentor_id: "t1", tentor_name: "Budi", meeting_target: 4 },
+      { subject_id: "ipa", subject_name: "IPA", tentor_id: "t2", tentor_name: "Sari", meeting_target: 8 },
+    ],
+  };
+
+  it("hanya memuat mapel yang belum berpola dan mengisi lokasi kelas", () => {
+    const form = wizardClassForm(cls);
+
+    expect(form.patterns.map((p) => p.subject_id)).toEqual(["ipa"]);
+    expect(form.patterns[0]).toMatchObject({ tentor_id: "t2", meeting_target: 8, day_of_week: "", start_time: "", end_time: "" });
+    expect(form).toMatchObject({ class_id: "c1", class_type: "REGULER", location_id: "l1" });
+  });
+
+  it("tidak membawa lokasi untuk kelas selain reguler", () => {
+    expect(wizardClassForm({ ...cls, class_type: "online" })).toMatchObject({ class_type: "ONLINE", location_id: "" });
+  });
+});
+
+describe("locationStepReady", () => {
+  const form = { class_type: "REGULER", start_date: "2026-12-07", location_id: "l1" };
+
+  it("meminta tanggal mulai yang belum lewat", () => {
+    expect(locationStepReady(form, "2026-12-05")).toBe(true);
+    expect(locationStepReady({ ...form, start_date: "" }, "2026-12-05")).toBe(false);
+    expect(locationStepReady({ ...form, start_date: "2026-12-04" }, "2026-12-05")).toBe(false);
+  });
+
+  it("mewajibkan lokasi hanya untuk kelas reguler", () => {
+    expect(locationStepReady({ ...form, location_id: "" }, "2026-12-05")).toBe(false);
+    expect(locationStepReady({ ...form, location_id: "", class_type: "PRIVATE" }, "2026-12-05")).toBe(true);
+  });
+});
+
+describe("sessionsReady", () => {
+  it("menolak daftar kosong, tanggal kosong, dan tanggal lewat", () => {
+    expect(sessionsReady([{ session_date: "2026-12-05" }], "2026-12-05")).toBe(true);
+    expect(sessionsReady([], "2026-12-05")).toBe(false);
+    expect(sessionsReady([{ session_date: "" }], "2026-12-05")).toBe(false);
+    expect(sessionsReady([{ session_date: "2026-12-04" }], "2026-12-05")).toBe(false);
+  });
+});
+
+describe("deletePatternMessage", () => {
+  const master = { subject_name: "IPA", class_name: "5A" };
+
+  it("menyebut sesi mendatang yang hilang dan pemberitahuannya", () => {
+    expect(deletePatternMessage(master, 3)).toBe(
+      "Pola IPA di 5A beserta seluruh sesinya akan dihapus permanen. 3 sesi mendatang hilang; siswa, orang tua, dan tentor akan diberi tahu.",
+    );
+  });
+
+  it("tidak menjanjikan notifikasi bila tidak ada sesi mendatang", () => {
+    expect(deletePatternMessage(master, 0)).toBe("Pola IPA di 5A beserta seluruh sesinya akan dihapus permanen.");
   });
 });

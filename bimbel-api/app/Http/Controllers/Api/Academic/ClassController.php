@@ -208,25 +208,21 @@ class ClassController extends Controller
         ]);
     }
 
+    /** Kelas aktif yang belum punya pola sama sekali, atau masih punya mapel tanpa pola. */
     public function unscheduled(Request $request) {
-        $query = ClassRoom::query() // Sesuaikan dengan nama Model Kelas Anda
+        $query = ClassRoom::query()
             ->where('is_active', true)
-            // 🟢 INI KUNCI FILTERNYA: Hanya ambil kelas yang belum punya relasi schedule
-            ->whereDoesntHave('schedules') 
-            ->with([
-                'location', 
-                'package', 
-                'educationLevel',
-                'classSubjects.subject', 
-                'classSubjects.tentor.user', 
-            ])
+            ->where(fn($q) => $q->whereDoesntHave('schedules')
+                ->orWhereHas('classSubjects', fn($cs) => $cs->whereNotExists(fn($pattern) => $pattern->selectRaw('1')
+                    ->from('academic.schedules')
+                    ->whereColumn('academic.schedules.class_id', 'academic.class_subjects.class_id')
+                    ->whereColumn('academic.schedules.subject_id', 'academic.class_subjects.subject_id'))))
+            ->with(['location', 'package', 'educationLevel', 'classSubjects.subject', 'classSubjects.tentor.user', 'schedules'])
             ->withCount(['students', 'schedules', 'classSubjects']);
 
-        // Tambahkan pencarian jika diperlukan dari frontend
         if ($request->filled('keyword')) {
-            $keyword = strtolower($request->keyword);
-            $query->where('name', 'ILIKE', "%{$keyword}%")
-                  ->orWhere('code', 'ILIKE', "%{$keyword}%");
+            $keyword = $request->keyword;
+            $query->where(fn($q) => $q->where('name', 'ILIKE', "%{$keyword}%")->orWhere('code', 'ILIKE', "%{$keyword}%"));
         }
 
         $classes = $query->latest()->get();

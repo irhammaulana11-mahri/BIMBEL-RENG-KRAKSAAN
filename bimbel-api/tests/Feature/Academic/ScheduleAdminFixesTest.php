@@ -40,10 +40,12 @@ class ScheduleAdminFixesTest extends TestCase
 
     private function wizard(array $values = [])
     {
-        $pattern = ['subject_id' => $this->f['subject'], 'tentor_id' => $this->f['tA'], 'day_of_week' => 2, 'start_time' => '03:00', 'end_time' => '04:00'];
-        $session = ['subject_id' => $this->f['subject'], 'tentor_id' => $this->f['tA'], 'meeting_no' => 1, 'session_date' => '2027-03-02', 'start_time' => '03:00', 'end_time' => '04:00'];
+        // Mapel baru: kelas A sudah punya pola untuk mapel fixture
+        $subject = $this->insert('master.subjects', ['code' => 'W' . uniqid(), 'name' => 'Mapel Wizard']);
+        $pattern = ['subject_id' => $subject, 'tentor_id' => $this->f['tA'], 'day_of_week' => 2, 'start_time' => '03:00', 'end_time' => '04:00'];
+        $session = ['subject_id' => $subject, 'tentor_id' => $this->f['tA'], 'meeting_no' => 1, 'session_date' => '2027-03-02', 'start_time' => '03:00', 'end_time' => '04:00'];
 
-        return $this->send('POST', '/admin/schedules/wizard', $values + ['class_id' => $this->f['cA'], 'patterns' => [$pattern], 'sessions' => [$session]]);
+        return $this->send('POST', '/admin/schedules/wizard', $values + ['class_id' => $this->f['cA'], 'location_id' => $this->location, 'patterns' => [$pattern], 'sessions' => [$session]]);
     }
 
     private function pattern(string $id, array $values = [])

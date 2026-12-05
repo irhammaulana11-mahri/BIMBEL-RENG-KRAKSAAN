@@ -1,4 +1,5 @@
 import { MapPin, Globe, Home, CalendarDays, Info } from "lucide-react";
+import { todayDate } from "@/utils/format";
 
 export default function StepLocation({ formData, setFormData, locationList = [] }) {
   const classType = formData.class_type?.toUpperCase() || "REGULER";
@@ -15,6 +16,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
             <label className="text-[10px] font-bold text-blue-700 uppercase block mb-1">Tanggal Mulai</label>
             <input
               type="date"
+              min={todayDate()}
               value={formData.start_date}
               onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
               className="w-full border border-blue-200 rounded-xl p-2.5 text-sm font-bold font-mono bg-white focus:border-blue-500 shadow-sm"
@@ -38,7 +40,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
         {classType === "REGULER" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Pilih Cabang Gedung</label>
+              <label className="text-[10px] font-bold text-gray-500 uppercase block mb-1">Pilih Cabang Gedung <span className="text-rose-500">*</span></label>
               <select
                 value={formData.location_id}
                 onChange={(e) => setFormData({ ...formData, location_id: e.target.value })}

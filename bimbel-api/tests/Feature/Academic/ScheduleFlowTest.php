@@ -60,7 +60,11 @@ class ScheduleFlowTest extends TestCase
         $pattern = ['subject_id' => $this->f['subject'], 'tentor_id' => $this->f['tB'], 'day_of_week' => 1, 'start_time' => '08:00', 'end_time' => '09:00'];
         $sessions = array_map(fn($s, $i) => $s + ['subject_id' => $this->f['subject'], 'tentor_id' => $this->f['tB'], 'meeting_no' => $i + 1, 'start_time' => '08:00', 'end_time' => '09:00'], $sessions, array_keys($sessions));
 
-        return $this->send('POST', '/admin/schedules/wizard', ['class_id' => $this->f['cB'], 'patterns' => $patterns ?? [$pattern], 'sessions' => $sessions]);
+        // Kelas baru tanpa pola: satu mapel hanya boleh punya satu pola per kelas
+        $class = $this->insert('academic.classes', ['name' => 'Kelas Baru', 'class_type' => 'REGULER', 'is_active' => true]);
+        $location = $this->insert('academic.learning_locations', ['code' => 'W' . substr($class, 0, 8), 'location_name' => 'Gedung', 'address' => 'x', 'latitude' => -7.7, 'longitude' => 113.4, 'radius_meter' => 100, 'is_active' => true]);
+
+        return $this->send('POST', '/admin/schedules/wizard', ['class_id' => $class, 'location_id' => $location, 'patterns' => $patterns ?? [$pattern], 'sessions' => $sessions]);
     }
 
     public function test_wizard_menolak_sesi_bentrok_dengan_sesi_yang_sudah_ada(): void

@@ -33,6 +33,9 @@ class ClassResource extends JsonResource {
             'students_count'       => $this->students_count ?? $this->classStudents()->count(),
             'schedules_count'      => $this->schedules_count ?? $this->schedules()->count(),
 
+            // Mapel yang sudah berpola jadwal (dipakai wizard jadwal)
+            'scheduled_subject_ids' => $this->whenLoaded('schedules', fn() => $this->schedules->pluck('subject_id')->unique()->values()),
+
             // List Relasi Kontrak Mengajar Class Subjects
             'class_subjects'       => $this->whenLoaded('classSubjects', function () {
                 return $this->classSubjects->map(function ($cs) {

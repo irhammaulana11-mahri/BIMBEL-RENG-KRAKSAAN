@@ -7,7 +7,8 @@ import { getUnscheduledClasses } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi
 import { getApiErrorMessage } from "@/utils/apiError";
-import { generateSessions, sessionsKey } from "@/utils/schedule";
+import { generateSessions, locationStepReady, sessionsKey, sessionsReady } from "@/utils/schedule";
+import { todayDate } from "@/utils/format";
 
 import StepClass from "./steps/StepClass";
 import StepPattern from "./steps/StepPattern";
@@ -125,9 +126,9 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
 
   const isNextDisabled = () => {
     if (step === 1 && !formData.class_id) return true;
-    if (step === 2) return formData.patterns.some((p) => p.day_of_week === "" || !p.start_time || !p.end_time);
-    if (step === 3 && !formData.start_date) return true;
-    if (step === 4 && formData.generated_sessions.length === 0) return true;
+    if (step === 2) return formData.patterns.length === 0 || formData.patterns.some((p) => p.day_of_week === "" || !p.start_time || !p.end_time);
+    if (step === 3) return !locationStepReady(formData, todayDate());
+    if (step === 4) return !sessionsReady(formData.generated_sessions, todayDate());
     return false;
   };
 

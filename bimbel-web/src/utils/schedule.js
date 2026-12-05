@@ -68,6 +68,45 @@ export function deactivatePatternMessage(master, upcoming) {
     : `${head}. Tidak ada sesi mendatang yang terdampak.`;
 }
 
+/** Isian wizard saat kelas dipilih: hanya mapel yang belum berpola; lokasi kelas reguler ikut terisi. */
+export function wizardClassForm(cls) {
+  const classType = (cls.class_type || "REGULER").toUpperCase();
+  const scheduled = new Set(cls.scheduled_subject_ids || []);
+
+  return {
+    class_id: cls.id,
+    class_type: classType,
+    location_id: classType === "REGULER" ? cls.learning_location_id || "" : "",
+    patterns: (cls.class_subjects || [])
+      .filter((cs) => !scheduled.has(cs.subject_id))
+      .map((cs) => ({
+        subject_id: cs.subject_id,
+        subject_name: cs.subject_name,
+        tentor_id: cs.tentor_id,
+        tentor_name: cs.tentor_name,
+        meeting_target: cs.meeting_target || 16,
+        day_of_week: "",
+        start_time: "",
+        end_time: "",
+      })),
+  };
+}
+
+/** Langkah lokasi & tanggal: tanggal mulai belum lewat, lokasi wajib untuk kelas reguler. */
+export function locationStepReady(form, today) {
+  return Boolean(form.start_date) && form.start_date >= today && (form.class_type !== "REGULER" || Boolean(form.location_id));
+}
+
+export function sessionsReady(sessions, today) {
+  return sessions.length > 0 && sessions.every((s) => s.session_date >= today);
+}
+
+export function deletePatternMessage(master, upcoming) {
+  const head = `Pola ${master.subject_name} di ${master.class_name} beserta seluruh sesinya akan dihapus permanen.`;
+
+  return upcoming ? `${head} ${upcoming} sesi mendatang hilang; siswa, orang tua, dan tentor akan diberi tahu.` : head;
+}
+
 const STATUSES = {
   SCHEDULED: ["Terjadwal", "bg-slate-100 text-slate-700 border-slate-200", "bg-slate-300"],
   PREPARING: ["Persiapan", "bg-sky-50 text-sky-700 border-sky-200", "bg-sky-400"],
