@@ -151,7 +151,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                   child: Text('${text(r['session']?['subject_name'])} • ${text(r['session']?['class_name'])}',
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
-                StatusChip(r['status']),
+                StatusChip(requestStatus(r)),
               ]),
               const SizedBox(height: 4),
               for (final l in lines(r as Map)) Text(l, style: const TextStyle(fontSize: 13)),

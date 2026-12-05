@@ -451,7 +451,7 @@ class _CheckInCardState extends State<_CheckInCard> {
                       '${request['review_note'] != null ? ' • ${request['review_note']}' : ''}',
                       style: const TextStyle(fontSize: 12)),
                 ),
-                StatusChip(request['status']),
+                StatusChip(requestStatus(request as Map)),
               ]),
             Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
               if (request?['status'] == 'PENDING' && request['requester_type'] == 'TENTOR')

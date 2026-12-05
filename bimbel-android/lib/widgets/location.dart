@@ -46,6 +46,8 @@ Future<bool?> showLocationRequestDialog(
   final reason = TextEditingController();
   var sending = false;
   var locating = false;
+  // Portal orang tua mengirim students_count, ruang kerja tentor total_students
+  final students = (session['students_count'] ?? session['total_students'] ?? 0) as num;
 
   return showDialog<bool>(
     context: context,
@@ -58,6 +60,18 @@ Future<bool?> showLocationRequestDialog(
             const SizedBox(height: 4),
             const Text('Berlaku untuk sesi ini setelah disetujui Admin. Tentor absen di titik ini (toleransi 100 m).',
                 style: TextStyle(fontSize: 12, color: Colors.grey)),
+            if (students > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.warning_amber_rounded, size: 18, color: Colors.orange.shade800),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text('Kelas ini berisi $students siswa. Semua akan les di tempat yang Anda ajukan.',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.orange.shade800)),
+                  ),
+                ]),
+              ),
             TextField(controller: name, decoration: const InputDecoration(labelText: 'Nama tempat (mis. Rumah nenek)')),
             TextField(controller: address, maxLines: 2, decoration: const InputDecoration(labelText: 'Alamat')),
             TextField(

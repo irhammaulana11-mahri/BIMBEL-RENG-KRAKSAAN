@@ -79,9 +79,14 @@ const _statusInfo = <String, (String, Color)>{
   'VERIFIED': ('Terverifikasi', Colors.green),
   'CONFIRMED': ('Diterima', Colors.green),
   'REJECTED': ('Ditolak', Colors.red),
+  // Tampilan saja: persetujuan lokasi yang dicabut Admin (di API tetap REJECTED, bertanda revoked)
+  'REVOKED': ('Dicabut', Colors.deepOrange),
   // Tampilan saja: pembayaran CONFIRMED yang dibatalkan lewat reversal
   'REVERSED': ('Dibatalkan', Colors.blueGrey),
 };
+
+/// Status pengajuan untuk ditampilkan: lokasi yang dicabut tidak boleh terbaca "Ditolak".
+String? requestStatus(Map request) => request['revoked'] == true ? 'REVOKED' : request['status'] as String?;
 
 class StatusChip extends StatelessWidget {
   final String? status;

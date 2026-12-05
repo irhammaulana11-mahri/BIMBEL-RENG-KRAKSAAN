@@ -197,7 +197,7 @@ class _ScheduleTabState extends State<_ScheduleTab> {
                                 '${s['my_location_request']['review_note'] != null ? ' • ${s['my_location_request']['review_note']}' : ''}',
                                 style: const TextStyle(fontSize: 13)),
                           ),
-                          StatusChip(s['my_location_request']['status']),
+                          StatusChip(requestStatus(s['my_location_request'] as Map)),
                         ]),
                       ),
                     if (s['my_location_request']?['status'] == 'PENDING')
