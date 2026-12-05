@@ -26,11 +26,6 @@ export const getSessions = async (params = {}) => {
     return response.data;
 };
 
-export const createSchedule = (payload) => {
-    return api.post("/admin/schedules", payload);
-};
-
-
 export const deleteSchedule = (id) => {
     return api.delete(`/admin/schedules/${id}`);
 };
@@ -40,9 +35,12 @@ export const createWizardSchedule = (payload) => {
   return api.post("/admin/schedules/wizard", payload);
 };
 
-export const validateWizardSchedule = (patterns) => {
-  return api.post("/admin/schedules/wizard/validate", { patterns });
+export const validateWizardSchedule = (patterns, classId) => {
+  return api.post("/admin/schedules/wizard/validate", { patterns, class_id: classId });
 };
+
+// data = { count: 4, start_date: "2027-01-04" | null }
+export const addScheduleSessions = (scheduleId, data) => api.post(`/admin/schedules/${scheduleId}/sessions`, data);
 
 export const cancelSession = (sessionId, data) => {
   // data = { reason: "..." }

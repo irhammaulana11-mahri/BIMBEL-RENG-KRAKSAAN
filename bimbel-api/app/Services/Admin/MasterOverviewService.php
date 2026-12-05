@@ -405,6 +405,8 @@ class MasterOverviewService {
                 'COMPLETED'   => (int) ($byStatus['COMPLETED'] ?? 0),
                 'CANCELLED'   => (int) ($byStatus['CANCELLED'] ?? 0),
             ],
+            // Jumlah yang ikut dibatalkan bila pola dinonaktifkan
+            'upcoming'  => \App\Services\Academic\ScheduleService::upcoming($schedule->id)->count(),
             'next'      => $sessions->first(fn($s) => $s->session_date >= LocalTime::today() && in_array($s->status, ['SCHEDULED', 'RESCHEDULED', 'PREPARING'])),
             'sessions'  => $sessions->map(fn($s) => ['meeting_no' => $s->meeting_no, 'session_date' => $s->session_date, 'start_time' => substr($s->start_time, 0, 5), 'status' => $s->status])->values(),
         ];

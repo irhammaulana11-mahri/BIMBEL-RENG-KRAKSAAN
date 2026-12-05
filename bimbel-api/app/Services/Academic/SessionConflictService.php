@@ -15,9 +15,11 @@ use Illuminate\Support\Collection;
 class SessionConflictService {
 
     /**
+     * $session boleh belum tersimpan (rencana sesi baru). $ignore: id sesi yang ikut dipindah.
+     *
      * @return list<string> pesan bentrok; kosong berarti aman
      */
-    public function find(ScheduleSession $session, string $date, string $start, string $end, ?string $tentorId = null): array {
+    public function find(ScheduleSession $session, string $date, string $start, string $end, ?string $tentorId = null, array $ignore = []): array {
         $session->loadMissing(['schedule.classroom']);
         $tentorId ??= $session->tentor_id;
         $classId = $session->schedule?->class_id;
@@ -28,6 +30,7 @@ class SessionConflictService {
         $overlapping = ScheduleSession::with(['schedule.classroom', 'subject', 'tentor.user'])
             ->whereDate('session_date', $date)
             ->where('id', '!=', $session->id)
+            ->whereNotIn('id', $ignore)
             ->where('status', '!=', 'CANCELLED')
             ->whereTime('start_time', '<', $end)
             ->whereTime('end_time', '>', $start)

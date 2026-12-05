@@ -106,39 +106,11 @@ class ScheduleController extends Controller {
     }
 
     /**
-     * Endpoint Buat Single Schedule + Generate Session
-     */
-    public function store(Request $request) {
-        $validatedData = $request->validate([
-            'class_id'             => ['required', 'uuid'],
-            'subject_id'           => ['required', 'uuid'],
-            'tentor_id'            => ['required', 'uuid'],
-            'learning_location_id' => ['nullable', 'uuid'],
-            'day_of_week'          => ['required', 'integer', 'between:0,6'],
-            'start_time'           => ['required', 'date_format:H:i'],
-            'end_time'             => ['required', 'date_format:H:i', 'after:start_time'],
-            'room_name'            => ['nullable', 'string'],
-            'meeting_url'          => ['nullable', 'string'],
-            'start_date'           => ['required', 'date'],
-            'meeting_target'       => ['required', 'integer', 'min:1'],
-        ]);
-
-        $result = $this->scheduleService->generateScheduleAndSessions($validatedData);
-
-        if (!$result['success']) {
-            return response()->json($result, 500);
-        }
-
-        return response()->json($result, 201);
-    }
-
-
-    /**
      * Endpoint Validasi Wizard Step 2
      */
     public function validateWizard(ScheduleRequest $request) {
         $data = $request->validated();
-        $result = $this->scheduleService->validateWizardPatterns($data['patterns']);
+        $result = $this->scheduleService->validateWizardPatterns($data['patterns'], $data['class_id'] ?? null);
 
         if (!$result['success']) {
             return response()->json($result, 422); // Unprocessable Entity untuk error validasi
@@ -156,7 +128,7 @@ class ScheduleController extends Controller {
         $result = $this->scheduleService->generateWizardSchedules($validatedData);
 
         if (!$result['success']) {
-            return response()->json($result, 500);
+            return response()->json($result, $result['code'] ?? 500);
         }
 
         return response()->json($result, 201);
@@ -198,6 +170,12 @@ class ScheduleController extends Controller {
     public function toggleStatus(ScheduleRequest $request, Schedule $schedule) {
         $result = $this->scheduleService->toggleScheduleStatus($schedule, $request->validated()['is_active']);
         return response()->json($result, 200);
+    }
+
+    public function addSessions(ScheduleRequest $request, Schedule $schedule) {
+        $data = $request->validated();
+        $result = $this->scheduleService->addSessions($schedule, (int) $data['count'], $data['start_date'] ?? null);
+        return response()->json($result, $result['success'] ? 201 : ($result['code'] ?? 500));
     }
 
     // GET: Detail sesi untuk drawer (absensi nyata, absen tentor, aktivitas, riwayat)

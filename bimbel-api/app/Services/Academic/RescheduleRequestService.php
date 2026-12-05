@@ -121,6 +121,7 @@ class RescheduleRequestService {
             $result = $this->scheduleService->rescheduleSession($session, $target + [
                 'reason' => $request->requester_type === 'PARENT' ? 'Permintaan orang tua' : 'Permintaan tentor',
                 'note'   => $request->reason,
+                'from_request' => true,
             ]);
             if (!$result['success']) {
                 throw ValidationException::withMessages(['session' => $result['message']]);

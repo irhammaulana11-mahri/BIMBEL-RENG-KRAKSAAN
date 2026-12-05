@@ -1,24 +1,82 @@
 import { useEffect, useState } from "react";
-import { getPatternOverview } from "@/services/academic/scheduleService";
-import { X, CalendarClock, Clock, User, MapPin, Edit2, PlayCircle, PauseCircle } from "lucide-react";
-import Toast from "../../../../components/ui/Toast";
-import { useToast } from "../../../../hooks/useToast";
+import { addScheduleSessions, deleteSchedule, getPatternOverview } from "@/services/academic/scheduleService";
+import { X, CalendarClock, Clock, User, MapPin, Edit2, PlayCircle, PauseCircle, CalendarPlus, Trash2 } from "lucide-react";
+import { useConfirm } from "@/components/ui/confirmation";
+import { getApiErrorMessage } from "@/utils/apiError";
+import { deactivatePatternMessage } from "@/utils/schedule";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // pastikan path sesuai
 
-export default function MasterPreview({ open, master, onClose, onEditPattern, onToggleStatus }) {
-  const { toast, hideToast } = useToast();
+export default function MasterPreview({ open, master, onClose, onEditPattern, onToggleStatus, onActionComplete }) {
+  const { confirm } = useConfirm();
   const [stats, setStats] = useState(null);
+  const [version, setVersion] = useState(0); // memuat ulang rekap setelah menambah pertemuan
+  const [extra, setExtra] = useState({ count: 4, start_date: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setError("");
+    setExtra({ count: 4, start_date: "" });
+  }, [open, master?.id]);
 
   // Rekap sesi hasil generate dari pola ini
   useEffect(() => {
     setStats(null);
     if (open && master?.id) getPatternOverview(master.id).then((res) => setStats(res.data.data)).catch(() => setStats(null));
-  }, [open, master?.id]);
+  }, [open, master?.id, master?.is_active, version]);
 
   if (!open || !master) return null;
 
-  // Pemetaan Index Hari ke String
   const isActive = master.is_active || master.status === "ACTIVE";
+
+  const run = async (action) => {
+    setBusy(true);
+    setError("");
+    try {
+      await action();
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Gagal memproses pola jadwal."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleToggle = async () => {
+    if (isActive) {
+      const ok = await confirm({
+        title: "Nonaktifkan Pola",
+        message: deactivatePatternMessage(master, stats?.upcoming ?? 0),
+        confirmText: "Ya, Nonaktifkan",
+        confirmButtonClass: "bg-red-600 hover:bg-red-700",
+      });
+      if (!ok) return;
+    }
+    onToggleStatus();
+  };
+
+  const handleAddSessions = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const res = await addScheduleSessions(master.id, { count: Number(extra.count), start_date: extra.start_date || null });
+      setVersion((v) => v + 1);
+      onActionComplete?.(res.data?.message);
+    });
+  };
+
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: "Hapus Pola",
+      message: `Pola ${master.subject_name} di ${master.class_name} beserta seluruh sesinya akan dihapus permanen.`,
+      confirmText: "Ya, Hapus",
+      confirmButtonClass: "bg-red-600 hover:bg-red-700",
+    });
+    if (!ok) return;
+    run(async () => {
+      const res = await deleteSchedule(master.id);
+      onClose();
+      onActionComplete?.(res.data?.message);
+    });
+  };
 
   return (
     <>
@@ -27,7 +85,6 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
         className="fixed inset-0 bg-black/30 backdrop-sm z-40 transition-opacity"
         onClick={onClose}
       />
-        <Toast {...toast} onClose={hideToast} />
 
       {/* Drawer Panel */}
       <div className="fixed inset-y-0 right-0 w-full md:w-[400px] bg-white shadow-2xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out">
@@ -123,6 +180,34 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
             </div>
           )}
 
+          {error && <p className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700" role="alert">{error}</p>}
+
+          {isActive && (
+            <form onSubmit={handleAddSessions} className="rounded-2xl border border-gray-100 p-4 space-y-3">
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Tambah Pertemuan</p>
+              <div className="grid grid-cols-[5rem_1fr] gap-2">
+                <label className="text-xs font-bold text-gray-600">
+                  Jumlah
+                  <input type="number" min="1" max="52" required value={extra.count} onChange={(e) => setExtra({ ...extra, count: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-gray-200 px-2.5 py-2 text-sm" />
+                </label>
+                <label className="text-xs font-bold text-gray-600">
+                  Mulai tanggal (opsional)
+                  <input type="date" value={extra.start_date} onChange={(e) => setExtra({ ...extra, start_date: e.target.value })}
+                    className="mt-1 w-full rounded-xl border border-gray-200 px-2.5 py-2 text-sm" />
+                </label>
+              </div>
+              <p className="text-xs text-gray-500">Mingguan sesuai hari pola. Tanpa tanggal, dilanjutkan setelah sesi terakhir.</p>
+              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+                <CalendarPlus size={16} /> Tambah Pertemuan
+              </button>
+            </form>
+          )}
+
+          <button type="button" onClick={handleDelete} disabled={busy} className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 hover:underline disabled:opacity-50">
+            <Trash2 size={14} /> Hapus pola
+          </button>
+
           <div className="p-4 bg-amber-50/50 border border-amber-100 rounded-xl">
              <p className="text-xs font-medium text-amber-800 text-center">
                {isActive
@@ -136,7 +221,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
         {/* FOOTER ACTION BUTTONS */}
         <div className="p-5 border-t border-gray-100 bg-white grid grid-cols-2 gap-3 shrink-0">
           <button 
-            onClick={onToggleStatus}
+            onClick={handleToggle}
             className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 font-bold text-xs rounded-xl shadow-sm transition-colors border ${
               isActive 
                 ? "bg-white border-gray-200 text-gray-700 hover:bg-gray-50" 

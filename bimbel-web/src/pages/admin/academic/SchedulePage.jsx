@@ -103,9 +103,8 @@ export default function SchedulePage() {
   // Fungsi Toggle Status Master
   const handleToggleStatus = async (id, currentStatus) => {
     try {
-      await toggleScheduleStatus(id, !currentStatus);
-      showSuccess(`Status Master berhasil diubah menjadi ${!currentStatus ? "Aktif" : "Nonaktif"}.`);
-      fetchData(); // Refresh tabel seketika
+      const res = await toggleScheduleStatus(id, !currentStatus);
+      handleDone(res.data?.message); // Refresh tabel seketika
     } catch (error) {
       showError(getApiErrorMessage(error, "Gagal mengubah status."));
     }
@@ -256,6 +255,7 @@ export default function SchedulePage() {
         onClose={() => setSelectedMaster(null)} 
         onEditPattern={() => setIsEditPatternOpen(true)}
         onToggleStatus={() => handleToggleStatus(selectedMaster.id, selectedMaster.is_active)}
+        onActionComplete={handleDone}
       />
 
       {/* Modal Edit Pola (Hanya dipanggil dari Master) */}

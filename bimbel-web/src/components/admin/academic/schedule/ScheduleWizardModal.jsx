@@ -4,6 +4,7 @@ import { getUnscheduledClasses } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi
 import { getApiErrorMessage } from "@/utils/apiError";
+import { generateSessions, sessionsKey } from "@/utils/schedule";
 
 import StepClass from "./steps/StepClass";
 import StepPattern from "./steps/StepPattern";
@@ -37,7 +38,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
       setFormData({
         class_id: "", class_type: "", start_date: "",
         location_id: "", room_name: "", meeting_url: "",
-        patterns: [], generated_sessions: []
+        patterns: [], generated_sessions: [], sessions_key: ""
       });
       fetchMasterData();
     }
@@ -63,7 +64,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
       try {
         setLoading(true);
         // Kirim array patterns ke backend untuk divalidasi
-        await validateWizardSchedule(formData.patterns);
+        await validateWizardSchedule(formData.patterns, formData.class_id);
         
         // Jika lolos (tidak ada exception 422 dari backend)
         setConflictError(null);
@@ -77,6 +78,15 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
       return;
     }
     
+    // Rencana sesi dibuat ulang hanya bila pola atau tanggal mulai berubah (suntingan tanggal tetap ada)
+    if (step === 3) {
+      const key = sessionsKey(formData.patterns, formData.start_date);
+      if (key !== formData.sessions_key) {
+        setFormData({ ...formData, sessions_key: key, generated_sessions: generateSessions(formData.patterns, formData.start_date) });
+      }
+    }
+
+    setConflictError(null);
     setStep((s) => s + 1);
   };
 

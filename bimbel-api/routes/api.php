@@ -273,9 +273,10 @@ Route::prefix('admin')
             Route::put('/sessions/{session}/details', [ScheduleController::class, 'updateSessionDetails']);
             Route::put('/{schedule}/pattern', [ScheduleController::class, 'updatePattern']);
             Route::put('/{schedule}/toggle-status', [ScheduleController::class, 'toggleStatus']);
+            Route::post('/{schedule}/sessions', [ScheduleController::class, 'addSessions']);
         });
-        // Jadwal diubah lewat /{schedule}/pattern; tidak ada update umum (BE-011)
-        Route::apiResource('schedules', ScheduleController::class)->except(['update']);
+        // Jadwal dibuat lewat wizard (dicek bentrok) dan diubah lewat /{schedule}/pattern (BE-011)
+        Route::apiResource('schedules', ScheduleController::class)->except(['store', 'update']);
 
         Route::prefix('session-activities')->group(function () {
             Route::get('/',[SessionActivityController::class, 'index']);

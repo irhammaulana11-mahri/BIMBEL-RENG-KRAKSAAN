@@ -1,51 +1,7 @@
-import { PlayCircle, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 export default function StepSessions({ formData, setFormData }) {
   
-  // Logic Engine Pembuat Tanggal KBM Otomatis
-  const generateSessions = () => {
-    if (!formData.start_date) return;
-
-    let allSessions = [];
-    
-    formData.patterns.forEach((pat) => {
-      let currentDate = new Date(formData.start_date);
-      const targetDay = parseInt(pat.day_of_week);
-
-      // 1. Cari tanggal pertama yang cocok dengan hari (0=Minggu, 1=Senin, dst) mulai dari start_date
-      while (currentDate.getDay() !== targetDay) {
-        currentDate.setDate(currentDate.getDate() + 1);
-      }
-
-      // 2. Lakukan looping penambahan +7 Hari (1 Minggu) sebanyak target KBM mapel tersebut
-      for (let i = 1; i <= pat.meeting_target; i++) {
-        allSessions.push({
-          id: `${pat.subject_id}_${i}`, // Temporary ID untuk react key
-          subject_id: pat.subject_id,
-          subject_name: pat.subject_name,
-          tentor_id: pat.tentor_id,
-          tentor_name: pat.tentor_name,
-          meeting_no: i,
-          session_date: currentDate.toISOString().split("T")[0],
-          start_time: pat.start_time,
-          end_time: pat.end_time,
-        });
-        
-        // Loncat ke minggu depan
-        currentDate.setDate(currentDate.getDate() + 7);
-      }
-    });
-
-    // 3. Urutkan secara kronologis (Tanggal & Jam)
-    allSessions.sort((a, b) => {
-      const dateA = new Date(`${a.session_date}T${a.start_time}`);
-      const dateB = new Date(`${b.session_date}T${b.start_time}`);
-      return dateA - dateB;
-    });
-
-    setFormData({ ...formData, generated_sessions: allSessions });
-  };
-
   // Handler jika admin ingin mengganti manual tanggal spesifik (misal jika tanggal merah)
   const handleEditDate = (id, newDate) => {
     const updated = formData.generated_sessions.map((s) => 
@@ -59,14 +15,8 @@ export default function StepSessions({ formData, setFormData }) {
       <div className="flex items-center justify-between p-4 bg-emerald-50 border border-emerald-100 rounded-2xl">
         <div>
           <h4 className="text-sm font-black text-emerald-900">Review Schedule Session</h4>
-          <p className="text-xs text-emerald-700 mt-0.5 font-medium">Sistem akan men-generate {formData.patterns.reduce((a, b) => a + (b.meeting_target || 0), 0)} sesi KBM berdasarkan pola hari yang ditetapkan.</p>
+          <p className="text-xs text-emerald-700 mt-0.5 font-medium">{formData.generated_sessions.length} sesi dibuat dari pola hari. Ubah tanggal tertentu bila perlu, misalnya hari libur.</p>
         </div>
-        <button 
-          onClick={generateSessions}
-          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-sm transition-all"
-        >
-          <PlayCircle size={16} /> Generate Preview
-        </button>
       </div>
 
       {formData.generated_sessions.length > 0 && (

@@ -6,7 +6,11 @@ use App\Models\Academic\Schedule;
 use App\Models\Academic\ScheduleSession;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\LearningLocation;
-use App\Models\Admin\Student;
+use App\Models\Academic\LocationChangeRequest;
+use App\Models\Academic\RescheduleRequest;
+use App\Support\LocalTime;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -18,13 +22,7 @@ use Throwable;
 
 
 class ScheduleService {
-    /**
-     * --------------------------------------------------------------------------
-     * Status Slot Constants
-     * --------------------------------------------------------------------------
-     */
     public const STATUS_FREE = 'FREE';
-    public const STATUS_OCCUPIED = 'OCCUPIED';
     public const STATUS_CONFLICT = 'CONFLICT';
 
     public const NOT_STARTED = ['SCHEDULED', 'RESCHEDULED', 'PREPARING'];
@@ -44,37 +42,6 @@ class ScheduleService {
     | PUBLIC METHODS (PUBLIC API)
     |--------------------------------------------------------------------------
     */
-
-    /**
-     * Mengambil kalender ketersediaan slot (Availability Calendar).
-     *
-     * @param Request $request
-     * @return array Response JSON-ready
-     */
-    public function availability(Request $request): array {
-        try {
-            $tentorId = $request->input('tentor_id');
-            $classroomId = $request->input('classroom_id');
-            $locationId = $request->input('location_id');
-            $excludeScheduleId = $request->input('exclude_schedule_id');
-
-            $schedules = $this->scheduleQuery()
-                ->when($excludeScheduleId, fn (Builder $q) => $q->where('id', '!=', $excludeScheduleId))
-                ->get();
-
-            $scheduleIndex = $this->buildScheduleIndex(
-                schedules: $schedules,
-                tentorId: $tentorId,
-                classroomId: $classroomId,
-                locationId: $locationId
-            );
-
-            return $this->generateCalendar($scheduleIndex);
-        } catch (Throwable $e) {
-            return $this->handleException('Gagal memuat ketersediaan jadwal.', $e);
-        }
-    }
-
 
     public function getSessions(array $filters, int $perPage = 15): LengthAwarePaginator {
         // Relasi lokasi lengkap agar label lokasi mengikuti jenis kelas (online / rumah siswa / gedung)
@@ -116,83 +83,16 @@ class ScheduleService {
     }
 
     /**
-     * Membuat jadwal Master (Single) sekaligus me-generate N sesi pertemuannya.
-     *
-     * @param array $data
-     * @return array
-     */
-    public function generateScheduleAndSessions(array $data): array {
-        try {
-            DB::beginTransaction();
-
-            // 1. Buat Master Schedule
-            $schedule = Schedule::create([
-                'class_id'             => $data['class_id'],
-                'subject_id'           => $data['subject_id'],
-                'tentor_id'            => $data['tentor_id'],
-                'learning_location_id' => $data['learning_location_id'] ?? null,
-                'day_of_week'          => $data['day_of_week'],
-                'start_time'           => $data['start_time'],
-                'end_time'             => $data['end_time'],
-                'room_name'            => $data['room_name'] ?? null,
-                'meeting_url'          => $data['meeting_url'] ?? null,
-                'is_active'            => true,
-            ]);
-
-            // 2. Insert Schedule Students
-            $class = ClassRoom::with('students')->find($data['class_id']);
-            $studentIds = $class ? $class->students->pluck('id')->toArray() : [];
-            if (!empty($studentIds)) {
-                $schedule->students()->sync($studentIds);
-            }
-
-            // 3. Generator Sessions (Looping)
-            $sessions = [];
-            $currentDate = Carbon::parse($data['start_date']);
-            
-            if ($currentDate->dayOfWeekIso % 7 != $data['day_of_week']) {
-                 $currentDate->next($data['day_of_week']);
-            }
-
-            $now = now();
-            for ($i = 1; $i <= $data['meeting_target']; $i++) {
-                $sessions[] = [
-                    'id'           => Str::uuid(),
-                    'schedule_id'  => $schedule->id,
-                    'subject_id'   => $data['subject_id'],
-                    'tentor_id'    => $data['tentor_id'],
-                    'location_id'  => $data['learning_location_id'] ?? null,
-                    'meeting_no'   => $i,
-                    'session_date' => $currentDate->format('Y-m-d'),
-                    'day_of_week'  => $data['day_of_week'],
-                    'start_time'   => $data['start_time'] . ':00',
-                    'end_time'     => $data['end_time'] . ':00',
-                    'room_name'    => $data['room_name'] ?? null,
-                    'meeting_url'  => $data['meeting_url'] ?? null,
-                    'status'       => 'SCHEDULED',
-                    'created_at'   => $now,
-                    'updated_at'   => $now,
-                ];
-                $currentDate->addWeek();
-            }
-
-            ScheduleSession::insert($sessions);
-            DB::commit();
-
-            return $this->buildSuccessResponse("Berhasil membuat jadwal dan {$data['meeting_target']} sesi pertemuan.");
-        } catch (Throwable $e) {
-            DB::rollBack();
-            return $this->handleException('Gagal memproses generator jadwal.', $e);
-        }
-    }
-
-    /**
      * Memproses data massal dari Wizard (Bulk Create Master & Sessions).
      *
      * @param array $data
      * @return array
      */
     public function generateWizardSchedules(array $data): array {
+        if ($problems = $this->wizardConflicts($data)) {
+            return $this->rejected($this->summarize($problems));
+        }
+
         try {
             DB::beginTransaction();
             
@@ -258,45 +158,6 @@ class ScheduleService {
 
 
     /**
-     * Membuat data jadwal baru dengan validasi bentrok.
-     *
-     * @param array $data
-     * @return array Response JSON-ready
-     */
-    public function createSchedule(array $data): array {
-        return $this->executeScheduleTransaction(
-            data: $data,
-            operation: function (array $payload) {
-                $schedule = Schedule::create($payload);
-                $schedule->load($this->relations);
-                return $schedule;
-            },
-            successMessage: 'Jadwal berhasil dibuat.'
-        );
-    }
-
-    /**
-     * Memperbarui data jadwal yang ada dengan validasi bentrok.
-     *
-     * @param Schedule $schedule
-     * @param array $data
-     * @return array Response JSON-ready
-     */
-    public function updateSchedule(Schedule $schedule, array $data): array {
-        $data['exclude_schedule_id'] = $schedule->id;
-
-        return $this->executeScheduleTransaction(
-            data: $data,
-            operation: function (array $payload) use ($schedule) {
-                $schedule->fill($payload);
-                $schedule->save();
-                return $schedule->fresh($this->relations);
-            },
-            successMessage: 'Jadwal berhasil diperbarui.'
-        );
-    }
-
-    /**
      * Memperbarui Master Pola Jadwal dan menerapkan efeknya ke Sesi
      */
     public function updateSchedulePattern(Schedule $schedule, array $data): array {
@@ -319,92 +180,123 @@ class ScheduleService {
             return $this->rejected($this->describeConflict($validation['conflicts'][0]));
         }
 
+        // 2. Sesi yang ikut berubah, dengan tanggal barunya
+        $newDay = (int) $data['day_of_week'];
+        $changes = ['day_of_week' => $newDay, 'start_time' => $data['start_time'], 'end_time' => $data['end_time'], 'tentor_id' => $data['tentor_id']]
+            + ($locationId ? ['location_id' => $locationId] : []) + $text;
+        $moves = $data['apply_method'] === 'none' ? collect() : $this->plannedMoves($schedule, $data, $newDay);
+
+        $schedule->loadMissing('classroom');
+        $slots = $moves->map(fn($move) => $this->slot($schedule, $move['session']->replicate()->fill($changes + ['session_date' => $move['date']])->getAttributes(), $move['session']->id));
+        if ($problems = $this->conflictsFor($slots, $moves->pluck('session.id')->all())) {
+            return $this->rejected($this->summarize($problems));
+        }
+
         try {
-            DB::beginTransaction();
+            DB::transaction(function () use ($schedule, $data, $newDay, $locationId, $text, $changes, $moves) {
+                $schedule->update([
+                    'day_of_week'          => $newDay,
+                    'start_time'           => $data['start_time'],
+                    'end_time'             => $data['end_time'],
+                    'tentor_id'            => $data['tentor_id'],
+                    'learning_location_id' => $locationId ?? $schedule->learning_location_id,
+                ] + $text);
 
-            // 2. Simpan hari lama untuk keperluan offset perpindahan tanggal session
-            $oldDayOfWeek = $schedule->day_of_week;
-            $newDayOfWeek = (int) $data['day_of_week'];
-
-            // 3. Update Master Schedule
-            $schedule->update([
-                'day_of_week'          => $newDayOfWeek,
-                'start_time'           => $data['start_time'],
-                'end_time'             => $data['end_time'],
-                'tentor_id'            => $data['tentor_id'],
-                'learning_location_id' => $locationId ?? $schedule->learning_location_id,
-            ] + $text);
-
-            // 4. Terapkan Perubahan ke Schedule Session (Berdasarkan apply_method)
-            if ($data['apply_method'] !== 'none') {
-                $query = $schedule->sessions()->where('status', 'SCHEDULED');
-                
-                if ($data['apply_method'] === 'uncompleted') {
-                    $query->whereDate('session_date', '>=', now()->toDateString());
-                } elseif ($data['apply_method'] === 'date') {
-                    $query->whereDate('session_date', '>=', $data['apply_date']);
+                foreach ($moves as $move) {
+                    $move['session']->update($changes + ['session_date' => $move['date']]);
                 }
+                $this->closePendingRequests($moves->pluck('session.id')->all(), 'Jadwal sesi diubah oleh admin.');
+            });
 
-                $sessionsToUpdate = $query->get();
-
-                foreach ($sessionsToUpdate as $session) {
-                    $currentDate = Carbon::parse($session->session_date);
-                    
-                    // Hitung tanggal baru: cari hari Minggu dari minggu tersebut, lalu tambah index hari baru
-                    $sundayOfWeek = $currentDate->copy()->startOfWeek(Carbon::SUNDAY);
-                    $newDate = $sundayOfWeek->copy()->addDays($newDayOfWeek);
-
-                    // Validasi internal: Pastikan tanggal baru tidak melompat mundur ke masa lalu jika uncompleted
-                    if ($data['apply_method'] === 'uncompleted' && $newDate->isBefore(now()->startOfDay())) {
-                        $newDate->addWeek();
-                    }
-
-                    $session->update([
-                        'session_date' => $newDate->toDateString(),
-                        'day_of_week'  => $newDayOfWeek,
-                        'start_time'   => $data['start_time'],
-                        'end_time'     => $data['end_time'],
-                        'tentor_id'    => $data['tentor_id'],
-                    ] + ($locationId ? ['location_id' => $locationId] : []) + $text);
-                }
-            }
-
-            DB::commit();
             return $this->buildSuccessResponse('Pola Jadwal Master berhasil diperbarui.');
         } catch (\Throwable $e) {
-            DB::rollBack();
             return $this->handleException('Gagal memperbarui Pola Jadwal.', $e);
         }
+    }
+
+    /**
+     * Tanggal baru tiap sesi yang belum dimulai: hari baru di minggu yang sama, tidak mundur melewati
+     * batas berlaku, dan tidak menumpuk dengan sesi sebelumnya (digeser sepekan).
+     */
+    private function plannedMoves(Schedule $schedule, array $data, int $newDay): \Illuminate\Support\Collection {
+        $from = $data['apply_method'] === 'date' ? Carbon::parse($data['apply_date'])->toDateString() : LocalTime::today();
+        $previous = null;
+
+        return $schedule->sessions()->where('status', 'SCHEDULED')->whereDate('session_date', '>=', $from)
+            ->reorder()->orderBy('session_date')->orderBy('meeting_no')->get()
+            ->map(function (ScheduleSession $session) use ($from, $newDay, &$previous) {
+                $date = Carbon::parse($session->session_date)->startOfWeek(Carbon::SUNDAY)->addDays($newDay);
+                if ($date->toDateString() < $from) $date->addWeek();
+                if ($previous && $date->lte($previous)) $date = $previous->copy()->addWeek();
+                $previous = $date->copy();
+
+                return ['session' => $session, 'date' => $date->toDateString()];
+            });
     }
 
     /**
      * Mengaktifkan/Menonaktifkan Master Jadwal
      */
     public function toggleScheduleStatus(Schedule $schedule, bool $isActive): array {
-        $schedule->update(['is_active' => $isActive]);
-        return $this->buildSuccessResponse($isActive ? 'Pola jadwal diaktifkan.' : 'Pola jadwal dinonaktifkan.');
+        if ($isActive) {
+            $schedule->update(['is_active' => true]);
+            return $this->buildSuccessResponse('Pola jadwal diaktifkan.');
+        }
+
+        // Sesi mendatang ikut dibatalkan; tidak dikembalikan otomatis saat diaktifkan lagi
+        $cancelled = DB::transaction(function () use ($schedule) {
+            $ids = self::upcoming($schedule->id)->pluck('id')->all();
+            ScheduleSession::whereIn('id', $ids)->update(['status' => 'CANCELLED', 'reason' => 'Pola dinonaktifkan', 'updated_at' => now()]);
+            $this->closePendingRequests($ids, 'Sesi dibatalkan: pola jadwal dinonaktifkan.', location: true);
+            $schedule->update(['is_active' => false]);
+
+            return count($ids);
+        });
+
+        return $this->buildSuccessResponse('Pola jadwal dinonaktifkan.' . ($cancelled ? " {$cancelled} sesi mendatang dibatalkan." : ''));
     }
 
-    /**
-     * Memindahkan jadwal ke slot baru (Reschedule).
-     *
-     * @param Schedule $schedule
-     * @param array $data
-     * @return array Response JSON-ready
-     */
-    public function reschedule(Schedule $schedule, array $data): array {
-        $data['exclude_schedule_id'] = $schedule->id;
+    /** Sesi pola yang belum dimulai, mulai hari ini. */
+    public static function upcoming(string $scheduleId): Builder {
+        return ScheduleSession::where('schedule_id', $scheduleId)
+            ->whereIn('status', self::NOT_STARTED)
+            ->whereDate('session_date', '>=', LocalTime::today());
+    }
 
-        return $this->executeScheduleTransaction(
-            data: $data,
-            operation: function (array $payload) use ($schedule) {
-                $schedule->fill($payload);
-                $schedule->save();
-                $schedule->loadMissing($this->relations);
-                return $schedule;
-            },
-            successMessage: 'Jadwal berhasil dipindahkan.'
-        );
+    /** Menambah pertemuan mingguan setelah sesi terakhir pola (atau mulai $startDate). */
+    public function addSessions(Schedule $schedule, int $count, ?string $startDate = null): array {
+        if (!$schedule->is_active) {
+            return $this->rejected('Aktifkan pola jadwal terlebih dahulu.');
+        }
+
+        $last = $schedule->sessions()->where('status', '!=', 'CANCELLED')->reorder()->max('session_date');
+        $date = Carbon::parse(max($startDate ?? LocalTime::today(), $last ? Carbon::parse($last)->addDay()->toDateString() : ''));
+        while ($date->dayOfWeek !== (int) $schedule->day_of_week) $date->addDay();
+
+        $schedule->loadMissing('classroom');
+        $number = (int) $schedule->sessions()->reorder()->max('meeting_no');
+        $slots = collect(range(1, $count))->map(fn($i) => $this->slot($schedule, [
+            'schedule_id'  => $schedule->id,
+            'subject_id'   => $schedule->subject_id,
+            'tentor_id'    => $schedule->tentor_id,
+            'location_id'  => $schedule->learning_location_id,
+            'room_name'    => $schedule->room_name,
+            'meeting_url'  => $schedule->meeting_url,
+            'meeting_no'   => $number + $i,
+            'session_date' => $date->copy()->addWeeks($i - 1)->toDateString(),
+            'day_of_week'  => (int) $schedule->day_of_week,
+            'start_time'   => substr($schedule->start_time, 0, 5),
+            'end_time'     => substr($schedule->end_time, 0, 5),
+            'status'       => 'SCHEDULED',
+        ]));
+
+        if ($problems = $this->conflictsFor($slots)) {
+            return $this->rejected($this->summarize($problems));
+        }
+
+        DB::transaction(fn() => $slots->each(fn(ScheduleSession $slot) => ScheduleSession::create($slot->getAttributes())));
+
+        return $this->buildSuccessResponse("{$count} pertemuan ditambahkan.");
     }
 
     /**
@@ -457,33 +349,7 @@ class ScheduleService {
             excludeScheduleId: $data['exclude_schedule_id'] ?? null
         );
 
-        $result['alternatives'] = !$result['available']
-            ? $this->findAlternativeSlots($data)
-            : [];
-
         return $result;
-    }
-
-    /**
-     * Mengecek ketersediaan membuat jadwal baru.
-     *
-     * @param array $data
-     * @return bool
-     */
-    public function canCreate(array $data): bool {
-        return $this->validateSchedule($data)['available'];
-    }
-
-    /**
-     * Mengecek ketersediaan melakukan update jadwal.
-     *
-     * @param Schedule $schedule
-     * @param array $data
-     * @return bool
-     */
-    public function canUpdate(Schedule $schedule, array $data): bool {
-        $data['exclude_schedule_id'] = $schedule->id;
-        return $this->validateSchedule($data)['available'];
     }
 
     /**
@@ -538,92 +404,11 @@ class ScheduleService {
         ];
     }
 
-    /**
-     * Mencari rekomendasi slot alternatif ketika terjadi bentrok.
-     *
-     * @param array $data
-     * @param int $limit
-     * @return array
-     */
-    public function findAlternativeSlots(array $data, int $limit = 5): array {
-        $alternatives = [];
-        $days = config('schedule.days', []);
-        $slots = config('schedule.time_slots', []);
-        $schedules = $this->scheduleQuery()->get();
-
-        foreach ($days as $dayNumber => $dayName) {
-            foreach ($slots as $slot) {
-                $validation = $this->checkConflict(
-                    schedules: $schedules,
-                    day: $dayNumber,
-                    startTime: $slot['start'],
-                    endTime: $slot['end'],
-                    tentorId: $data['tentor_id'] ?? null,
-                    classroomId: $data['class_id'] ?? null,
-                    locationId: $data['location_id'] ?? null,
-                    roomName: $data['room_name'] ?? null,
-                    excludeScheduleId: $data['exclude_schedule_id'] ?? null
-                );
-
-                if (!$validation['available']) {
-                    continue;
-                }
-
-                $alternatives[] = $this->buildAlternativeSlot(
-                    day: $dayNumber,
-                    dayName: $dayName,
-                    start: $slot['start'],
-                    end: $slot['end']
-                );
-
-                if (count($alternatives) >= $limit) {
-                    break 2;
-                }
-            }
-        }
-
-        return $alternatives;
-    }
-
     /*
     |--------------------------------------------------------------------------
     | PROTECTED CORE & PIPELINE METHODS
     |--------------------------------------------------------------------------
     */
-
-    /**
-     * Helper terpusat untuk mengeksekusi mutasi transaksi Schedule (Create, Update, Reschedule).
-     *
-     * @param array $data
-     * @param callable $operation
-     * @param string $successMessage
-     * @return array
-     */
-    protected function executeScheduleTransaction(array $data, callable $operation, string $successMessage): array {
-        try {
-            $validation = $this->validateSchedule($data);
-
-            if (!$validation['available']) {
-                return $this->buildErrorResponse(
-                    message: 'Jadwal bentrok dengan agenda lain.',
-                    conflicts: $validation['conflicts'],
-                    alternatives: $validation['alternatives'] ?? []
-                );
-            }
-
-            $schedule = DB::transaction(function () use ($data, $operation) {
-                $payload = $this->prepareUpdateData($data);
-                return $operation($payload);
-            });
-
-            return $this->buildSuccessResponse(
-                message: $successMessage,
-                schedule: $this->formatSchedule($schedule)
-            );
-        } catch (Throwable $e) {
-            return $this->handleException('Gagal memproses transaksi jadwal.', $e);
-        }
-    }
 
     /**
      * Eloquent Builder Query Dasar.
@@ -636,96 +421,6 @@ class ScheduleService {
             ->where('is_active', true)
             ->orderBy('day_of_week')
             ->orderBy('start_time');
-    }
-
-    /**
-     * Membangun array index jadwal.
-     *
-     * @param Collection $schedules
-     * @param string|null $tentorId
-     * @param string|null $classroomId
-     * @param string|null $locationId
-     * @return array
-     */
-    protected function buildScheduleIndex(
-        Collection $schedules,
-        ?string $tentorId,
-        ?string $classroomId,
-        ?string $locationId
-    ): array {
-        $index = [];
-
-        foreach ($schedules as $schedule) {
-            if ($tentorId && $schedule->tentor_id !== $tentorId) {
-                continue;
-            }
-
-            if ($classroomId && $schedule->class_id !== $classroomId) {
-                continue;
-            }
-
-            if ($locationId && $schedule->learning_location_id !== $locationId) {
-                continue;
-            }
-
-            $key = $this->buildKey(
-                day: $schedule->day_of_week,
-                start: $schedule->start_time,
-                end: $schedule->end_time
-            );
-
-            $index[$key][] = $schedule;
-        }
-
-        return $index;
-    }
-
-    /**
-     * Menyusun data array Kalender ketersediaan.
-     *
-     * @param array $scheduleIndex
-     * @return array
-     */
-    protected function generateCalendar(array $scheduleIndex): array {
-        $days = config('schedule.days', []);
-        $slots = config('schedule.time_slots', []);
-        $calendar = [];
-
-        foreach ($days as $dayNumber => $dayName) {
-            $daySlots = [];
-
-            foreach ($slots as $slot) {
-                $key = $this->buildKey(
-                    day: $dayNumber,
-                    start: $slot['start'],
-                    end: $slot['end']
-                );
-
-                $schedules = $scheduleIndex[$key] ?? [];
-                $available = empty($schedules);
-
-                $daySlots[] = [
-                    'start_time' => $slot['start'],
-                    'end_time'   => $slot['end'],
-                    'available'  => $available,
-                    'status'     => $available ? self::STATUS_FREE : self::STATUS_OCCUPIED,
-                    'schedule'   => $available ? null : $this->formatSchedule($schedules[0]),
-                    'schedules'  => collect($schedules)->map(fn (Schedule $s) => $this->formatSchedule($s))->values()->all(),
-                    'conflicts'  => [],
-                ];
-            }
-
-            $calendar[] = [
-                'day'      => $dayNumber,
-                'day_name' => $dayName,
-                'slots'    => $daySlots,
-            ];
-        }
-
-        return [
-            'success' => true,
-            'days'    => $calendar,
-        ];
     }
 
     /*
@@ -762,20 +457,6 @@ class ScheduleService {
         ];
     }
 
-    protected function buildAlternativeSlot(int $day, string $dayName, string $start, string $end): array {
-        return [
-            'day'        => $day,
-            'day_name'   => $dayName,
-            'start_time' => $start,
-            'end_time'   => $end,
-            'label'      => sprintf('%s (%s - %s)', $dayName, $start, $end),
-        ];
-    }
-
-    protected function buildKey(int $day, string $start, string $end): string {
-        return sprintf('%d|%s|%s', $day, substr($start, 0, 5), substr($end, 0, 5));
-    }
-
     protected function formatSchedule(Schedule $schedule): array {
         return [
             'id'            => $schedule->id,
@@ -797,18 +478,78 @@ class ScheduleService {
         ];
     }
 
-    protected function prepareUpdateData(array $data): array {
-        return [
-            'class_id'    => $data['class_id'],
-            'subject_id'  => $data['subject_id'],
-            'tentor_id'   => $data['tentor_id'],
-            'location_id' => $data['location_id'] ?? null,
-            'room_name'   => $data['room_name'] ?? null,
-            'meeting_url' => $data['meeting_url'] ?? null,
-            'day_of_week' => $data['day_of_week'],
-            'start_time'  => $data['start_time'],
-            'end_time'    => $data['end_time'],
-        ];
+    /** Pengajuan yang menunggu untuk sesi yang sudah diubah/dibatalkan tidak relevan lagi. */
+    private function closePendingRequests(array $sessionIds, string $note, bool $location = false): void {
+        if (!$sessionIds) return;
+
+        $values = ['status' => 'REJECTED', 'review_note' => $note, 'reviewed_by' => Auth::id(), 'reviewed_at' => now()];
+        RescheduleRequest::whereIn('session_id', $sessionIds)->where('status', 'PENDING')->update($values);
+        // Lokasi sementara tetap berlaku bila sesi hanya dipindah
+        if ($location) LocationChangeRequest::whereIn('session_id', $sessionIds)->where('status', 'PENDING')->update($values);
+    }
+
+    /** Sesi rencana (belum tentu tersimpan) untuk dicek bentrok. */
+    private function slot(Schedule $schedule, array $values, ?string $id = null): ScheduleSession {
+        $slot = new ScheduleSession(Arr::except($values, ['id', 'created_at', 'updated_at']));
+        if ($id) $slot->id = $id;
+
+        return $slot->setRelation('schedule', $schedule);
+    }
+
+    /**
+     * Satu aturan bentrok untuk semua jalur: tiap rencana dicek terhadap sesi tersimpan
+     * (tentor, kelas, siswa, ruang) dan terhadap rencana lain.
+     *
+     * @return list<string>
+     */
+    private function conflictsFor(\Illuminate\Support\Collection $slots, array $ignore = []): array {
+        $checker = app(SessionConflictService::class);
+        $problems = [];
+        $seen = [];
+
+        foreach ($slots as $slot) {
+            $start = substr($slot->start_time, 0, 5);
+            $end = substr($slot->end_time, 0, 5);
+            $date = Carbon::parse($slot->session_date)->toDateString();
+            $label = Carbon::parse($date)->locale('id')->translatedFormat('D, j M Y');
+
+            foreach ($checker->find($slot, $date, $start, $end, null, $ignore) as $message) {
+                $problems[] = "{$label}: {$message}";
+            }
+            foreach ($seen[$date] ?? [] as [$otherStart, $otherEnd]) {
+                if ($this->overlap($start, $end, $otherStart, $otherEnd)) {
+                    $problems[] = "{$label}: dua sesi kelas ini bertumpuk.";
+                }
+            }
+            $seen[$date][] = [$start, $end];
+        }
+
+        return $problems;
+    }
+
+    private function summarize(array $problems): string {
+        $more = count($problems) - 3;
+
+        return 'BENTROK. ' . implode(' ', array_slice($problems, 0, 3)) . ($more > 0 ? " Dan {$more} bentrok lainnya." : '');
+    }
+
+    private function wizardConflicts(array $data): array {
+        $class = ClassRoom::findOrFail($data['class_id']);
+        $schedule = (new Schedule([
+            'class_id'             => $class->id,
+            'learning_location_id' => $data['location_id'] ?? null,
+            'room_name'            => $data['room_name'] ?? null,
+        ]))->setRelation('classroom', $class);
+
+        return $this->conflictsFor(collect($data['sessions'])->map(fn($session) => $this->slot($schedule, [
+            'tentor_id'    => $session['tentor_id'],
+            'subject_id'   => $session['subject_id'],
+            'location_id'  => $data['location_id'] ?? null,
+            'room_name'    => $data['room_name'] ?? null,
+            'session_date' => $session['session_date'],
+            'start_time'   => $session['start_time'],
+            'end_time'     => $session['end_time'],
+        ])));
     }
 
     private function notStarted(ScheduleSession $session): bool {
@@ -879,9 +620,22 @@ class ScheduleService {
      * @param array $patterns
      * @return array
      */
-    public function validateWizardPatterns(array $patterns): array {
+    public function validateWizardPatterns(array $patterns, ?string $classId = null): array {
         $existingSchedules = $this->scheduleQuery()->get();
-        $conflicts = [];
+
+        // Satu kelas tidak bisa mengikuti dua pelajaran sekaligus, siapa pun tentornya
+        foreach ($patterns as $i => $a) {
+            foreach (array_slice($patterns, $i + 1) as $b) {
+                if ((int) $a['day_of_week'] === (int) $b['day_of_week'] && $this->overlap($a['start_time'], $a['end_time'], $b['start_time'], $b['end_time'])) {
+                    return ['success' => false, 'message' => 'BENTROK: dua mata pelajaran di kelas ini dijadwalkan pada hari dan jam yang bertumpuk.'];
+                }
+            }
+            $taken = $classId ? $existingSchedules->first(fn($s) => $s->class_id === $classId && $s->day_of_week == $a['day_of_week']
+                && $this->overlap($a['start_time'], $a['end_time'], $s->start_time, $s->end_time)) : null;
+            if ($taken) {
+                return ['success' => false, 'message' => "BENTROK: kelas ini sudah punya jadwal {$taken->subject?->name} pada hari dan jam tersebut."];
+            }
+        }
 
         foreach ($patterns as $index => $pattern) {
             $day = (int) $pattern['day_of_week'];
@@ -906,21 +660,6 @@ class ScheduleService {
                     return [
                         'success' => false,
                         'message' => "⚠️ BENTROK JADWAL: Tentor {$tentorName} sudah mengajar {$subName} di {$classNm} pada hari {$conflictDayName} jam {$timeA} - {$timeB}."
-                    ];
-                }
-            }
-
-            // 2. Validasi Bentrok Internal (Antar mapel dalam input wizard yang sama)
-            foreach ($patterns as $innerIndex => $innerPattern) {
-                if ($index === $innerIndex) continue;
-
-                if ((int)$innerPattern['day_of_week'] === $day && 
-                    $innerPattern['tentor_id'] === $tentorId && 
-                    $this->overlap($startTime, $endTime, $innerPattern['start_time'], $innerPattern['end_time'])) {
-                    
-                    return [
-                        'success' => false,
-                        'message' => "⚠️ BENTROK INTERNAL: Anda memplot Tentor {$tentorName} secara bersamaan untuk beberapa mapel pada hari dan jam yang bersinggungan."
                     ];
                 }
             }
@@ -949,6 +688,7 @@ class ScheduleService {
             $session->status = 'CANCELLED';
             $session->reason = $data['reason'] ?? 'Dibatalkan tanpa alasan spesifik';
             $session->save();
+            $this->closePendingRequests([$session->id], 'Sesi dibatalkan oleh admin.', location: true);
             DB::commit();
 
             return $this->buildSuccessResponse('Sesi berhasil dibatalkan.');
@@ -1027,6 +767,11 @@ class ScheduleService {
                 'reason'       => $data['reason'] ?? 'Reschedule operasional',
                 'note'         => $data['note'] ?? null,
             ]);
+
+            // Persetujuan pengajuan menutup pengajuan lainnya sendiri
+            if (empty($data['from_request'])) {
+                $this->closePendingRequests([$session->id], 'Sesi sudah dipindahkan oleh admin.');
+            }
 
             DB::commit();
             return $this->buildSuccessResponse('Sesi berhasil di-reschedule.');
