@@ -134,7 +134,7 @@ class StudentLearningService {
         ];
     }
 
-    private function presentActivity(SessionActivity $a): array {
+    public function presentActivity(SessionActivity $a): array {
         return [
             'id'          => $a->id,
             'type'        => $a->activity_type,
@@ -227,7 +227,7 @@ class StudentLearningService {
             ->pluck('covered_at', 'material_id');
     }
 
-    private function presentMaterial(Material $m, ?Curriculum $curriculum = null): array {
+    public function presentMaterial(Material $m, ?Curriculum $curriculum = null): array {
         $curriculum ??= $m->curriculum;
 
         return [

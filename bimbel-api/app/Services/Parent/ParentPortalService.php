@@ -1,6 +1,9 @@
 <?php
 namespace App\Services\Parent;
 
+use App\Services\StudentPortal\StudentLearningService;
+use App\Models\Academic\SessionActivity;
+use App\Models\Academic\Material;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ClassStudent;
 use App\Models\Academic\RescheduleRequest;
@@ -27,7 +30,11 @@ use Illuminate\Support\Str;
  */
 class ParentPortalService {
 
-    public function __construct(protected ProgressReportService $reportService, protected ReportCalculator $calculator) {}
+    public function __construct(
+        protected ProgressReportService $reportService,
+        protected ReportCalculator $calculator,
+        protected StudentLearningService $learning,
+    ) {}
 
     public function currentParent(): ParentModel {
         $parent = ParentModel::with('user')->where('user_id', Auth::id())->first();
@@ -164,7 +171,36 @@ class ParentPortalService {
         });
     }
 
-    // Sesi milik kelas salah satu anak (untuk pengajuan pindah jadwal)
+    /**
+     * Detail satu sesi kelas anak beserta aktivitas yang dibahas. Materi hanya disertakan bila bisa dibuka
+     * (aktif dan sesinya tidak batal), sama dengan aturan akses berkasnya.
+     */
+    public function sessionDetail(ParentModel $parent, string $sessionId): array {
+        $session = $this->findChildSession($parent, $sessionId, null);
+        $data = $this->sessions($parent, $session->session_date, $session->session_date)->firstWhere('id', $session->id);
+
+        $activities = SessionActivity::with('activityable')
+            ->where('schedule_session_id', $session->id)
+            ->whereIn('status', StudentLearningService::VISIBLE_ACTIVITY_STATUSES)
+            ->orderBy('display_order')
+            ->get();
+
+        $data['activities'] = $activities->map(function (SessionActivity $a) use ($session) {
+            $row = $this->learning->presentActivity($a);
+            $material = $a->activityable;
+            if ($session->status !== 'CANCELLED' && $material instanceof Material) {
+                $material->loadMissing('curriculum.subject', 'tentor.user');
+                if ($material->is_active && $material->curriculum?->is_active) {
+                    $row['material'] = $this->learning->presentMaterial($material);
+                }
+            }
+            return $row;
+        })->values();
+
+        return $data;
+    }
+
+    // Sesi milik kelas salah satu anak (untuk detail sesi & pengajuan pindah jadwal)
     public function findChildSession(ParentModel $parent, string $sessionId, ?string $studentId): ScheduleSession {
         abort_unless(Str::isUuid($sessionId), 404, 'Sesi tidak ditemukan.');
         $childIds = $this->childIds($parent);

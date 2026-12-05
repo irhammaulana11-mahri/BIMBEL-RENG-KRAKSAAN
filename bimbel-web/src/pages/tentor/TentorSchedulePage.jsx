@@ -1,31 +1,36 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, Clock, PlayCircle, Eye, ArrowRightCircle, X, CalendarClock } from "lucide-react";
+import { Search, PlayCircle, X, CalendarClock, ArrowRightCircle, AlertTriangle, Users } from "lucide-react";
 import ModalIcon from "@/components/ui/ModalIcon";
 import { useNavigate } from "react-router-dom";
 import { getTentorSchedules, requestReschedule, getTentorRescheduleRequests, cancelTentorRescheduleRequest, requestLocationChange, getTentorLocationRequests, cancelTentorLocationRequest } from "@/services/tentor/scheduleService";
 import LocationChangeModal from "../../components/shared/LocationChangeModal";
-import LocationRequestList from "../../components/shared/LocationRequestList";
-import { APP_ROUTES } from "../../components/constants/routes"; 
+import { APP_ROUTES } from "../../components/constants/routes";
 import SessionDetailDrawer from "../../components/tentor/SessionDetailDrawer"; // Komponen terpisah
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
 import Toast from "../../components/ui/Toast";
-import RefreshButton from "../../components/ui/RefreshButton";
 import { useToast } from "../../hooks/useToast";
-import { REQUEST_STATUS, formatSessionDate, dateOffset } from "@/services/parent/parentService";
+import { formatSessionDate, dateOffset } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
-import { statusInfo } from "@/utils/schedule";
 import DateField from "@/components/ui/DateField";
-import MonthField from "@/components/ui/MonthField";
 import TimeField from "@/components/ui/TimeField";
 import { fromIsoDate } from "@/utils/date";
-import { EmptyState } from "@/components/ui/StateViews";
+import AgendaHeader from "@/components/shared/agenda/AgendaHeader";
+import AgendaList from "@/components/shared/agenda/AgendaList";
+import AgendaRow from "@/components/shared/agenda/AgendaRow";
+import RequestsPanel from "@/components/shared/agenda/RequestsPanel";
+import { AGENDA_TABS, groupByDay } from "@/utils/agenda";
+
+const FILTER_MODE = { upcoming: "mendatang", history: "riwayat", month: "bulanan" };
 
 export default function TentorSchedulePage() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [schedules, setSchedules] = useState([]);
-  
+  const [tab, setTab] = useState("upcoming");
+  const [month, setMonth] = useState(currentPeriod()); // YYYY-MM (waktu lokal)
+  const [keyword, setKeyword] = useState("");
   const [selectedSession, setSelectedSession] = useState(null);
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [requests, setRequests] = useState([]);
@@ -34,27 +39,24 @@ export default function TentorSchedulePage() {
   const [confirm, setConfirm] = useState({ open: false });
   const { toast, showSuccess, showError, hideToast } = useToast();
   
-  const [filters, setFilters] = useState({
-    filter_mode: "mendatang",
-    month: currentPeriod(), // YYYY-MM (waktu lokal)
-    keyword: "",
-    status: "",
-    class_type: ""
-  });
 
   const fetchSchedules = useCallback(async () => {
+    if (tab === "requests") { setLoading(false); return; }
     setLoading(true);
     try {
-      const res = await getTentorSchedules(filters);
+      const res = await getTentorSchedules({ filter_mode: FILTER_MODE[tab], month, keyword });
       setSchedules(res.data?.data || []);
-    } catch (error) {
-      console.error("Gagal memuat jadwal:", error);
+      setError("");
+    } catch (err) {
+      setError(getApiErrorMessage(err, "Gagal memuat jadwal."));
     } finally {
       setLoading(false);
     }
-  }, [filters]);
+  }, [tab, month, keyword]);
 
+  // Jeda singkat agar tidak memuat di setiap ketikan pencarian
   useEffect(() => {
+    setLoading(true);
     const timer = setTimeout(() => fetchSchedules(), 300);
     return () => clearTimeout(timer);
   }, [fetchSchedules]);
@@ -125,149 +127,39 @@ export default function TentorSchedulePage() {
     },
   });
 
-  // --- UI Helpers (Badge & Button) ---
-  const getStatusBadge = (status) => {
-    const { label, badge } = statusInfo(status);
-    return <span className={`${badge} border px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider`}>{label}</span>;
-  };
-
-  const getCardCTAButton = (item) => {
-    if (['SCHEDULED', 'RESCHEDULED', 'PREPARING'].includes(item.status)) {
-      return (
-        <button onClick={() => setSelectedSession(item)} className="w-full md:w-auto px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-black shadow-sm flex justify-center items-center gap-2">
-          <PlayCircle size={16} /> Buka Sesi
-        </button>
-      );
-    } else if (item.status === 'IN_PROGRESS') {
-      return (
-        <button onClick={() => setSelectedSession(item)} className="w-full md:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black shadow-sm flex justify-center items-center gap-2">
-          <ArrowRightCircle size={16} /> Lanjutkan Sesi
-        </button>
-      );
-    }
-    return (
-      <button onClick={() => setSelectedSession(item)} className="w-full md:w-auto px-5 py-2.5 bg-gray-50 border border-gray-200 text-gray-700 hover:bg-gray-100 rounded-xl text-xs font-black flex justify-center items-center gap-2">
-        <Eye size={16} /> Detail Sesi
-      </button>
-    );
-  };
-
-  const groupedSchedules = schedules.reduce((acc, curr) => {
-    if (!acc[curr.formatted_date]) acc[curr.formatted_date] = [];
-    acc[curr.formatted_date].push(curr);
-    return acc;
-  }, {});
+  const refresh = () => { fetchSchedules(); fetchRequests(); };
+  const pending = [...requests, ...locationRequests].filter((r) => r.status === "PENDING").length;
 
   return (
-    <div className="bg-white rounded-xl shadow border border-gray-100">
+    <div className="page-card space-y-6 animate-in fade-in">
       <Toast show={toast.show} message={toast.message} type={toast.type} onClose={hideToast} />
-      <div className="p-6 md:p-8">
-        
-        {/* HEADER */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-black text-gray-950 tracking-tight">Jadwal Mengajar</h1>
-            <p className="text-sm text-gray-500 mt-1">Daftar sesi mengajar yang telah dijadwalkan untuk Anda.</p>
-          </div>
-          <RefreshButton onClick={fetchSchedules} loading={loading} className="self-start md:self-auto shrink-0" />
-        </div>
 
-        {/* 🟢 TOOLBAR: TABS & FILTERS */}
-        <div className="bg-slate-50 border border-gray-200 p-2 md:p-3 rounded-2xl flex flex-col lg:flex-row items-center justify-between gap-4 mb-6">
-          
-          <div className="flex bg-gray-200/80 p-1 rounded-xl border border-gray-200 w-full lg:w-auto">
-            <button onClick={() => setFilters({...filters, filter_mode: "mendatang"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "mendatang" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Mendatang</button>
-            <button onClick={() => setFilters({...filters, filter_mode: "hari_ini"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "hari_ini" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Hari Ini</button>
-            <button onClick={() => setFilters({...filters, filter_mode: "minggu_ini"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "minggu_ini" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Minggu Ini</button>
-            {/* 🟢 TAB BULANAN */}
-            <button onClick={() => setFilters({...filters, filter_mode: "bulanan"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "bulanan" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Bulanan</button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-            {/* 🟢 INPUT MONTH (Hanya muncul saat mode bulanan) */}
-            {filters.filter_mode === 'bulanan' && (
-               <div className="relative w-full md:w-44">
-                 <MonthField 
-                   value={filters.month} 
-                   onChange={(v) => setFilters({...filters, month: v})} 
-                   className="w-full px-3 py-2 text-xs font-bold border border-gray-300 rounded-xl outline-none focus:border-indigo-500 shadow-sm"
-                 />
-               </div>
-            )}
-            
-            <div className="relative w-full md:w-64">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type="text" placeholder="Cari kelas, mapel..." value={filters.keyword} onChange={(e) => setFilters({...filters, keyword: e.target.value})} className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-gray-300 rounded-xl outline-none focus:border-indigo-500 shadow-sm" />
-            </div>
-          </div>
-        </div>
-
-        {/* 🟢 LIST JADWAL */}
-        {loading ? (
-          <div className="p-12 text-center text-sm font-bold text-gray-400 border border-gray-200 rounded-2xl bg-white animate-pulse">Memuat jadwal...</div>
-        ) : schedules.length === 0 ? (
-          <EmptyState card title="Belum ada sesi mengajar" description={filters.filter_mode === "mendatang" ? "Tidak ada sesi mengajar dalam 30 hari ke depan." : "Tidak ada sesi mengajar."} />
-        ) : (
-          <div className="space-y-6">
-            {filters.filter_mode === 'hari_ini' ? (
-              <div className="space-y-4">
-                {schedules.map(item => (
-                  <div key={item.id} className="bg-white border border-gray-200 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-indigo-300 transition-colors shadow-sm">
-                    <div className="flex items-center gap-4">
-                      <div className="p-3 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-xl text-center min-w-[95px]">
-                        <Clock size={16} className="mx-auto mb-1 opacity-70"/>
-                        <p className="text-sm font-black">{item.start_time}</p>
-                      </div>
-                      <div>
-                        <div className="flex gap-2 mb-1.5 flex-wrap">
-                          <span className="text-[9px] font-black px-2 py-0.5 rounded border uppercase bg-slate-50 text-slate-600 border-slate-200">{item.class_type}</span>
-                          {getStatusBadge(item.status)}
-                        </div>
-                        <h3 className="text-base font-black text-gray-900 leading-tight">{item.subject_name}</h3>
-                        <p className="text-sm font-bold text-indigo-600 mt-1">{item.class_name}</p>
-                      </div>
-                    </div>
-                    {getCardCTAButton(item)}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              // Tampilan untuk 'minggu_ini' dan 'bulanan' di-grouping per tanggal
-              Object.keys(groupedSchedules).map(date => (
-                <div key={date}>
-                  <h2 className="text-xs font-black text-gray-900 uppercase tracking-widest border-b border-gray-200 pb-2 mb-3 mt-6 first:mt-0">{date}</h2>
-                  <div className="space-y-4">
-                    {groupedSchedules[date].map(item => (
-                      <div key={item.id} className="bg-white border border-gray-200 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-indigo-300 transition-colors shadow-sm">
-                         <div className="flex gap-4">
-                           <div className="p-3 bg-indigo-50 border border-indigo-100 text-indigo-700 rounded-xl text-center min-w-[95px]">
-                             <Clock size={16} className="mx-auto mb-1 opacity-70"/>
-                             <p className="text-sm font-black">{item.start_time}</p>
-                           </div>
-                           <div>
-                             <div className="flex gap-2 mb-1.5 flex-wrap">
-                               <span className="text-[9px] font-black px-2 py-0.5 rounded border uppercase bg-slate-50 text-slate-600 border-slate-200">{item.class_type}</span>
-                               {getStatusBadge(item.status)}
-                             </div>
-                             <h3 className="text-base font-black text-gray-900 leading-tight">{item.subject_name}</h3>
-                             <p className="text-sm font-bold text-indigo-600 mt-1">{item.class_name}</p>
-                           </div>
-                         </div>
-                         {getCardCTAButton(item)}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))
-            )}
+      <AgendaHeader
+        title="Jadwal Mengajar"
+        subtitle="Sesi mengajar Anda dan absensi yang masih perlu dilengkapi."
+        tabs={[...AGENDA_TABS, { value: "requests", label: "Pengajuan", badge: pending }]}
+        tab={tab} onTab={setTab} month={month} onMonth={setMonth}
+        onRefresh={refresh} loading={loading}
+      >
+        {tab !== "requests" && (
+          <div className="relative w-full sm:w-64 sm:ml-auto">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <input type="text" aria-label="Cari kelas atau mapel" placeholder="Cari kelas, mapel..." value={keyword} onChange={(e) => setKeyword(e.target.value)} className="w-full pl-9 pr-3 py-2 text-xs font-bold border border-gray-300 rounded-xl outline-none focus:border-blue-500" />
           </div>
         )}
-      </div>
+      </AgendaHeader>
 
-      <div className="px-6 md:px-8 pb-8 -mt-2">
-        <RescheduleRequestList requests={requests} onCancel={handleCancelRequest} />
-        <LocationRequestList requests={locationRequests} onCancel={handleCancelLocation} />
-      </div>
+      {tab === "requests" ? (
+        <RequestsPanel reschedules={requests} locations={locationRequests} onCancelReschedule={handleCancelRequest} onCancelLocation={handleCancelLocation} />
+      ) : (
+        <AgendaList
+          tab={tab} days={groupByDay(schedules, tab)} loading={loading} error={error} onRetry={fetchSchedules}
+          emptyTitle="Belum ada sesi mengajar"
+          renderRow={(item) => (
+            <TentorSessionRow key={item.id} session={item} onOpen={() => setSelectedSession(item)} onWorkspace={() => handleContinueSession(item.id)} />
+          )}
+        />
+      )}
 
       {/* Komponen Eksternal */}
       <SessionDetailDrawer 
@@ -282,6 +174,37 @@ export default function TentorSchedulePage() {
       <LocationChangeModal open={isLocationOpen} session={selectedSession} onClose={() => setIsLocationOpen(false)} onSubmit={submitLocation} />
       <ConfirmationModal open={confirm.open} title={confirm.title} message={confirm.message} variant={confirm.variant} onConfirm={confirm.onConfirm} onClose={() => setConfirm({ open: false })} />
     </div>
+  );
+}
+
+function TentorSessionRow({ session, onOpen, onWorkspace }) {
+  const running = session.status === "IN_PROGRESS";
+  const openable = running || ["SCHEDULED", "RESCHEDULED", "PREPARING"].includes(session.status);
+  const missing = session.attendance_missing > 0;
+  const button = "inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold";
+
+  return (
+    <AgendaRow
+      session={session}
+      onOpen={onOpen}
+      line={session.class_name}
+      actions={(openable || missing) && (
+        <>
+          {missing && (
+            <button type="button" onClick={onWorkspace} className={`${button} bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100`}>
+              <AlertTriangle size={14} /> Absensi belum lengkap ({session.attendance_missing})
+            </button>
+          )}
+          {openable && (
+            <button type="button" onClick={onOpen} className={`${button} text-white ${running ? "bg-emerald-600 hover:bg-emerald-700" : "bg-blue-600 hover:bg-blue-700"}`}>
+              {running ? <><ArrowRightCircle size={14} /> Lanjutkan Sesi</> : <><PlayCircle size={14} /> Buka Sesi</>}
+            </button>
+          )}
+        </>
+      )}
+    >
+      <span className="flex items-center gap-1 text-xs text-gray-500 mt-0.5"><Users size={12} className="shrink-0" /> {session.total_students} siswa • Pertemuan {session.meeting_no}</span>
+    </AgendaRow>
   );
 }
 
@@ -344,34 +267,6 @@ function RescheduleModal({ open, session, onClose, onSubmit }) {
             <button type="submit" disabled={saving} className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-xl text-sm font-black shadow-sm">{saving ? "Mengirim..." : "Kirim Pengajuan"}</button>
           </div>
         </form>
-      </div>
-    </div>
-  );
-}
-
-function RescheduleRequestList({ requests, onCancel }) {
-  if (requests.length === 0) return null;
-
-  return (
-    <div className="mt-8 border border-gray-200 rounded-2xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-gray-100 font-black text-gray-900 text-sm">Riwayat Pengajuan Pindah Jadwal</div>
-      <div className="divide-y divide-gray-100">
-        {requests.map((r) => (
-          <div key={r.id} className="p-4 flex flex-wrap items-start justify-between gap-3">
-            <div className="text-sm">
-              <p className="font-bold text-gray-900">{r.session?.subject_name} • {r.session?.class_name}</p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {formatSessionDate(r.original_date, { day: "numeric", month: "short" })} {r.original_start_time} → <b className="text-gray-800">{formatSessionDate(r.proposed_date, { weekday: "short", day: "numeric", month: "short" })} {r.proposed_start_time}-{r.proposed_end_time}</b>
-              </p>
-              <p className="text-xs text-gray-400 mt-0.5">Alasan: {r.reason}</p>
-              {r.review_note && <p className={`text-xs mt-0.5 ${r.status === "REJECTED" ? "text-rose-600" : "text-emerald-700"}`}>Catatan Admin: {r.review_note}</p>}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${REQUEST_STATUS[r.status]?.className}`}>{REQUEST_STATUS[r.status]?.label}</span>
-              {r.status === "PENDING" && <button onClick={() => onCancel(r)} className="text-xs font-bold text-gray-500 hover:text-rose-600">Batalkan</button>}
-            </div>
-          </div>
-        ))}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/agenda.dart';
 import '../../api/api_client.dart';
 import '../../utils/dashboard.dart';
 import '../../utils/exam.dart';
@@ -150,79 +151,50 @@ class _DashboardTab extends StatelessWidget {
   }
 }
 
-class _ScheduleTab extends StatefulWidget {
+class _ScheduleTab extends StatelessWidget {
   const _ScheduleTab();
 
-  @override
-  State<_ScheduleTab> createState() => _ScheduleTabState();
-}
-
-class _ScheduleTabState extends State<_ScheduleTab> {
-  String _mode = 'minggu_ini';
-  DateTime _month = DateTime.now();
+  static const _modes = {'upcoming': 'mendatang', 'history': 'riwayat', 'month': 'bulanan'};
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          child: SegmentedButton<String>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: 'hari_ini', label: Text('Hari ini', maxLines: 1, softWrap: false)),
-              ButtonSegment(value: 'minggu_ini', label: Text('Minggu ini', maxLines: 1, softWrap: false)),
-              ButtonSegment(value: 'bulanan', label: Text('Bulanan', maxLines: 1, softWrap: false)),
-            ],
-            selected: {_mode},
-            onSelectionChanged: (v) => setState(() => _mode = v.first),
-          ),
+    return AgendaView(
+      emptyText: 'Tidak ada sesi mengajar.',
+      load: (tab, month) async {
+        final res = await api.get('/tentor/schedules', query: {
+          'filter_mode': _modes[tab]!,
+          if (tab == 'month') 'month': '${month.year}-${month.month.toString().padLeft(2, '0')}',
+        });
+        final data = res['data'];
+        return data is Map ? (data['data'] as List? ?? []) : (data as List? ?? []);
+      },
+      header: Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          icon: const Icon(Icons.pending_actions_outlined, size: 18),
+          label: const Text('Pengajuan saya'),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen('/tentor'))),
         ),
-        if (_mode == 'bulanan')
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month - 1)),
-                icon: const Icon(Icons.chevron_left),
+      ),
+      card: (context, s, reload) {
+        final missing = (s['attendance_missing'] ?? 0) as num;
+        return SessionCard(
+          {...s, 'location_name': s['location']},
+          showDate: false,
+          onTap: () => _openWorkspace(context, s['id'], reload),
+          footer: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(height: 6),
+            Text('Pertemuan ${text(s['meeting_no'])} • ${s['total_students'] ?? 0} siswa', style: const TextStyle(fontSize: 13)),
+            if (missing > 0)
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.orange.shade800, padding: EdgeInsets.zero),
+                icon: const Icon(Icons.warning_amber, size: 18),
+                label: Text('Absensi belum lengkap ($missing)'),
+                onPressed: () => _openWorkspace(context, s['id'], reload),
               ),
-              Expanded(child: Text(periode(_month.month, _month.year), textAlign: TextAlign.center)),
-              IconButton(
-                onPressed: () => setState(() => _month = DateTime(_month.year, _month.month + 1)),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        Expanded(
-          child: AsyncView<List>(
-            key: ValueKey('$_mode${_month.year}-${_month.month}'),
-            load: () async {
-              final res = await api.get(
-                '/tentor/schedules',
-                query: {'filter_mode': _mode, if (_mode == 'bulanan') 'month': '${_month.year}-${_month.month.toString().padLeft(2, '0')}'},
-              );
-              final data = res['data'];
-              return data is Map ? (data['data'] as List? ?? []) : (data as List? ?? []);
-            },
-            builder: (context, sessions, reload) => ListView(
-              padding: const EdgeInsets.all(12),
-              children: [
-                const ScheduleLegend(),
-                if (sessions.isEmpty) const EmptyState('Tidak ada sesi.', icon: Icons.event_busy),
-                for (final s in sessions)
-                  SessionCard(
-                    {...s, 'location_name': s['location']},
-                    onTap: () => _openWorkspace(context, s['id'], reload),
-                    footer: Text(
-                      'Pertemuan ${text(s['meeting_no'])} • ${s['total_students'] ?? 0} siswa',
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
+          ]),
+        );
+      },
     );
   }
 }

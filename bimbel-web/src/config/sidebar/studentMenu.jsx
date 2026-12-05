@@ -8,7 +8,7 @@ export const studentMenu = [
   {
     category: "Akademik",
     menus: [
-      { to: "/student/learning", label: "Pembelajaran", icon: <CalendarDays size={20} /> },
+      { to: "/student/learning", label: "Jadwal Belajar", icon: <CalendarDays size={20} /> },
       { to: "/student/materials", label: "Materi Belajar", icon: <BookOpen size={20} /> },
       { to: "/student/exams", label: "Ujian & Hasil", icon: <ClipboardCheck size={20} /> },
       { to: "/student/reports", label: "Rapor Saya", icon: <GraduationCap size={20} /> },

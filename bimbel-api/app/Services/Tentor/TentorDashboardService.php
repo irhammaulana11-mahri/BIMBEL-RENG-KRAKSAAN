@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Tentor;
 
+use Illuminate\Support\Collection;
 use App\Http\Controllers\Api\TentorPortal\TentorExamResultController;
 use App\Models\Academic\ClassStudent;
 use App\Models\Academic\RescheduleRequest;
@@ -167,11 +168,9 @@ class TentorDashboardService {
             ->whereIn('status', ProgressReportService::HELD_SESSION_STATUSES)
             ->whereBetween('session_date', [$now->copy()->subDays(self::ATTENDANCE_LOOKBACK_DAYS)->toDateString(), $today])
             ->get();
-        $classSizes = ClassStudent::whereIn('class_id', $recent->pluck('schedule.class_id')->unique())
-            ->selectRaw('class_id, COUNT(*) as total')->groupBy('class_id')->pluck('total', 'class_id');
+        $unrecorded = self::missingAttendance($recent, $now);
         foreach ($recent as $s) {
-            $missing = ($classSizes[$s->schedule?->class_id] ?? 0) - $s->student_attendances_count;
-            if ($missing > 0) {
+            if ($missing = $unrecorded->get($s->id)) {
                 $alerts[] = ['session_id' => $s->id, 'type' => 'Absensi', 'link' => "/tentor/sessions/{$s->id}/workspace",
                     'message' => "Absensi {$s->subject?->name} ({$s->schedule?->classroom?->name}) {$s->session_date}: {$missing} siswa belum dicatat."];
             }
@@ -201,6 +200,27 @@ class TentorDashboardService {
         }
 
         return $alerts;
+    }
+
+    /**
+     * Sesi yang sudah berlangsung dalam jendela pengecekan dan absensi siswanya belum lengkap.
+     * Sesi harus dimuat dengan relasi schedule dan hitungan student_attendances_count.
+     *
+     * @return Collection<string, int> session_id => jumlah siswa belum dicatat
+     */
+    public static function missingAttendance(Collection $sessions, Carbon $now): Collection {
+        $from = $now->copy()->subDays(self::ATTENDANCE_LOOKBACK_DAYS)->toDateString();
+        $to = $now->toDateString();
+        $held = $sessions->filter(fn($s) => in_array($s->status, ProgressReportService::HELD_SESSION_STATUSES, true)
+            && $s->session_date >= $from && $s->session_date <= $to);
+        if ($held->isEmpty()) return collect();
+
+        $classSizes = ClassStudent::whereIn('class_id', $held->pluck('schedule.class_id')->unique())
+            ->selectRaw('class_id, COUNT(*) as total')->groupBy('class_id')->pluck('total', 'class_id');
+
+        return $held
+            ->mapWithKeys(fn($s) => [$s->id => max(0, ($classSizes[$s->schedule?->class_id] ?? 0) - $s->student_attendances_count)])
+            ->filter();
     }
 
     // Gabungan kejadian terbaru: sesi selesai, penilaian, keputusan pengajuan reschedule

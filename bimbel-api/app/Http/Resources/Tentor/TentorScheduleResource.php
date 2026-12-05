@@ -37,6 +37,7 @@ class TentorScheduleResource extends JsonResource {
             'location'       => $locationLabel,
             'meeting_url'    => $this->meeting_url,
             'status'         => strtoupper($this->status),
+            'attendance_missing' => $this->when(isset($this->attendance_missing), fn() => $this->attendance_missing),
             
             // Total siswa (Aman dipanggil tanpa meload seluruh relasi jika dikelola dengan baik)
             'total_students' => $this->schedule->classroom ? $this->schedule->classroom->students()->count() : 0,

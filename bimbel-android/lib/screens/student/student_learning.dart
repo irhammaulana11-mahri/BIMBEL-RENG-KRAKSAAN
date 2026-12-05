@@ -135,16 +135,18 @@ class _StudentMaterialsTabState extends State<StudentMaterialsTab> {
 
 const _activityLabels = {'MATERIAL': 'Materi', 'DISCUSSION': 'Diskusi', 'EXAM': 'Ujian', 'REVIEW': 'Review'};
 
+/// Detail sesi untuk siswa, dan untuk orang tua (basePath '/parent').
 class StudentSessionDetailScreen extends StatelessWidget {
   final String sessionId;
-  const StudentSessionDetailScreen(this.sessionId, {super.key});
+  final String basePath;
+  const StudentSessionDetailScreen(this.sessionId, {super.key, this.basePath = '/student'});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Sesi')),
       body: AsyncView<Map>(
-        load: () async => (await api.get('/student/sessions/$sessionId'))['data'],
+        load: () async => (await api.get('$basePath/sessions/$sessionId'))['data'],
         builder: (context, s, reload) {
           final activities = s['activities'] as List? ?? [];
           return ListView(padding: const EdgeInsets.all(12), children: [
@@ -154,10 +156,14 @@ class StudentSessionDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Column(children: [
                   InfoRow('Pertemuan ke', text(s['meeting_no'])),
-                  Row(children: [
-                    const SizedBox(width: 130, child: Text('Kehadiran', style: TextStyle(color: Colors.grey))),
-                    s['attendance_status'] == null ? const Text('Belum dicatat') : StatusChip(s['attendance_status']),
-                  ]),
+                  // Orang tua menerima kehadiran per anak, siswa hanya miliknya
+                  for (final (label, status) in s['children'] != null
+                      ? [for (final c in s['children'] as List) (text(c['name']), c['attendance_status'])]
+                      : [('Kehadiran', s['attendance_status'])])
+                    Row(children: [
+                      SizedBox(width: 130, child: Text(label, style: const TextStyle(color: Colors.grey))),
+                      status == null ? const Text('Belum dicatat') : StatusChip(status),
+                    ]),
                 ]),
               ),
             ),

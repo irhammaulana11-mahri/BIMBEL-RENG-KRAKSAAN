@@ -124,7 +124,7 @@ export default function ParentDashboardPage() {
   const actions = [
     { key: "overdue", label: "Tagihan lewat jatuh tempo", count: summary.overdue_count, link: "/parent/billing" },
     { key: "proof", label: "Bukti bayar sedang diperiksa", count: summary.pending_proof_count, link: "/parent/billing" },
-    { key: "requests", label: "Pengajuan menunggu Admin", count: summary.pending_requests, link: "/parent/schedule" },
+    { key: "requests", label: "Pengajuan menunggu Admin", count: summary.pending_requests, link: "/parent/schedule?tab=requests" },
   ];
   // Yang masih harus dibayar; tagihan yang buktinya sedang diperiksa tidak perlu tindakan
   const toPay = Math.max(0, summary.open_invoices_count - summary.pending_proof_count);

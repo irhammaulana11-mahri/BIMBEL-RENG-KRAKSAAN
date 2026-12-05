@@ -19,7 +19,7 @@ class TentorScheduleRequest extends FormRequest {
             
             // 1. Validasi saat memuat jadwal (Method: index / getSchedules)
             'index', 'getSchedules' => [
-                'filter_mode' => ['required', 'in:hari_ini,minggu_ini,bulanan,mendatang'], 
+                'filter_mode' => ['required', 'in:hari_ini,minggu_ini,bulanan,mendatang,riwayat'], 
                 'month'       => ['required_if:filter_mode,bulanan', 'nullable', 'date_format:Y-m'],
                 'keyword'     => ['nullable', 'string'],
                 'status'      => ['nullable', 'string'],

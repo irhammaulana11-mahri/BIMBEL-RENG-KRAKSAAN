@@ -70,6 +70,7 @@ rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK
   memerlukan `pg_dump/pg_restore/psql` dan cron `schedule:run`. Middleware `BlockDuringRestore` memblokir API saat pemulihan.
 - **Berkas**: gambar website di disk publik (`storage:link`); berkas materi di disk privat
   (`storage/app/private/materials`), hanya lewat `GET /api/materials/{id}/file` dengan otorisasi per peran.
+  Orang tua hanya bisa membuka materi aktif yang dibahas di sesi (tidak batal) kelas anaknya.
   Unggahan materi hanya PDF/gambar karena ditampilkan penampil terlindungi: web menggambarnya ke canvas
   (`pdfjs-dist`, `components/material-viewer`), Android di dalam aplikasi (`widgets/secure_viewer.dart` + `MainActivity.kt`,
   `FLAG_SECURE`). Jangan membuka berkas materi dengan penampil bawaan browser atau aplikasi lain.

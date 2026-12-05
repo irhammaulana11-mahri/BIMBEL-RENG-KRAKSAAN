@@ -56,7 +56,8 @@ class ReviewMaterialAccessTest extends TestCase
         $this->assertSame(200, $this->open('old'), 'siswa kelas sesi');
         $this->assertSame(403, $this->open('other'), 'materi jenjang lain yang tidak direview tetap tertutup');
         $this->assertSame(403, $this->open('old', 'suB'), 'siswa kelas lain tidak ikut terbuka');
-        $this->assertSame(403, $this->open('old', 'puA'), 'orang tua tetap tidak boleh');
+        $this->assertSame(200, $this->open('old', 'puA'), 'orang tua siswa kelas itu: materi yang dibahas di sesi anaknya');
+        $this->assertSame(403, $this->open('old', 'puB'), 'orang tua kelas lain tidak');
     }
 
     public function test_aktivitas_draf_batal_atau_bukan_review_tidak_membuka_akses(): void {

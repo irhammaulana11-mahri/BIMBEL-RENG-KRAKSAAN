@@ -45,6 +45,8 @@ class TentorScheduleService {
             $query->whereDate('session_date', $now->toDateString());
         } elseif ($mode === 'mendatang') {
             $query->whereBetween('session_date', [$now->toDateString(), $now->copy()->addDays(30)->toDateString()]);
+        } elseif ($mode === 'riwayat') {
+            $query->whereBetween('session_date', [$now->copy()->subDays(30)->toDateString(), $now->copy()->subDay()->toDateString()]);
         } elseif ($mode === 'minggu_ini') {
             $query->whereBetween('session_date', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()]);
         } elseif ($mode === 'bulanan' && !empty($filters['month'])) {
@@ -71,7 +73,14 @@ class TentorScheduleService {
             $query->whereHas('schedule.classroom', fn($q) => $q->where('class_type', $type));
         }
 
-        $sessions = $query->orderBy('session_date', 'asc')->orderBy('start_time', 'asc')->get();
+        $direction = $mode === 'riwayat' ? 'desc' : 'asc';
+        $sessions = $query->with('schedule')->withCount('studentAttendances')
+            ->orderBy('session_date', $direction)->orderBy('start_time', $direction)->get();
+
+        // Penanda yang sama dengan "Perlu Tindakan" di dashboard
+        $missing = TentorDashboardService::missingAttendance($sessions, $now);
+        $sessions->each(fn($s) => $s->attendance_missing = $missing->get($s->id, 0));
+
         return TentorScheduleResource::collection($sessions);
     }
 

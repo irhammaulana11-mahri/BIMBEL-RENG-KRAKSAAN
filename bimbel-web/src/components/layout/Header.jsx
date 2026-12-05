@@ -48,7 +48,7 @@ const SEGMENT_LABELS = {
   testimonials: "Testimoni",
   faqs: "FAQ",
   profile: "Profil",
-  learning: "Pembelajaran",
+  learning: "Jadwal",
   honor: "Honor",
   evaluation: "Evaluasi",
 };

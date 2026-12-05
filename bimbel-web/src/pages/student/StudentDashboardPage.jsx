@@ -3,12 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { ClipboardCheck, Award, Hourglass, PlayCircle, CheckCircle2 } from "lucide-react";
 import useAuth from "@/hooks/useAuth";
 import { getStudentExams } from "@/services/exam/examService";
-import { getStudentDashboard } from "@/services/student/learningService";
+import { getStudentDashboard, getStudentSession } from "@/services/student/learningService";
 import { formatPercent, formatScore } from "@/services/academic/progressReportService";
 import { formatExamTime } from "@/utils/exam";
 import HighlightPanel from "../../components/ui/dashboard/HighlightPanel";
 import MaterialItem from "@/components/student/MaterialItem";
-import { SessionRow, SessionDetailModal } from "./StudentLearningPage";
+import StudentSessionRow from "@/components/student/StudentSessionRow";
+import SessionDetailModal from "@/components/shared/agenda/SessionDetailModal";
 import DashboardHero from "../../components/ui/DashboardHero";
 import PremiumStatCard from "../../components/ui/StatCard";
 import Panel from "../../components/ui/DashboardPanel";
@@ -127,7 +128,7 @@ export default function StudentDashboardPage() {
             <Panel title="Jadwal Hari Ini & Mendatang" link={{ to: "/student/learning", label: "Semua jadwal" }} tone="blue">
               <div className="space-y-3">
                 {learning.today_sessions.length === 0 && learning.upcoming_sessions.length === 0 && <p className="text-sm text-slate-500 text-center py-6">Tidak ada sesi dalam 7 hari ke depan.</p>}
-                {[...learning.today_sessions, ...learning.upcoming_sessions].map(s => <SessionRow key={s.id} session={s} showDate onOpen={() => setSelectedSession(s.id)} />)}
+                {[...learning.today_sessions, ...learning.upcoming_sessions].map(s => <StudentSessionRow key={s.id} session={s} showDate onOpen={() => setSelectedSession(s.id)} />)}
               </div>
             </Panel>
           </div>
@@ -139,7 +140,7 @@ export default function StudentDashboardPage() {
           </Panel>
         </div>
       )}
-      <SessionDetailModal sessionId={selectedSession} onClose={() => setSelectedSession(null)} />
+      <SessionDetailModal fetchSession={getStudentSession} sessionId={selectedSession} onClose={() => setSelectedSession(null)} />
     </div>
   );
 }

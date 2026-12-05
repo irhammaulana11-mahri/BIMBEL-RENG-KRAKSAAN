@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\Academic;
 
+use App\Models\Admin\ParentModel;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ClassStudent;
 use App\Models\Academic\Material;
@@ -60,6 +61,7 @@ class MaterialFileService {
 
     /**
      * Admin: semua. Tentor: mapel yang dikuasai/diajar. Siswa: materi aktif mapel kelasnya yang sejenjang, atau yang dipakai REVIEW di kelasnya.
+     * Orang tua: hanya materi aktif yang dibahas di sesi kelas anaknya.
      */
     public function canAccess(User $user, Material $material): bool {
         $role = $user->role?->role_name;
@@ -90,18 +92,27 @@ class MaterialFileService {
             if (!$levelId || $classes->pluck('education_level_id')->push($student->education_level_id)->contains($levelId)) return true;
 
             // ...kecuali materi itu dipakai tentor untuk REVIEW di kelas siswa
-            return $this->usedForReview($material, $classIds->all());
+            return $this->usedInSession($material, $classIds->all(), 'REVIEW');
+        }
+
+        if ($role === 'orang_tua') {
+            if (!$material->is_active || !$material->curriculum->is_active) return false;
+            $parent = ParentModel::where('user_id', $user->id)->first();
+            if (!$parent) return false;
+
+            $childIds = $parent->students()->pluck('master.students.id');
+            return $this->usedInSession($material, ClassStudent::whereIn('student_id', $childIds)->pluck('class_id')->all());
         }
 
         return false;
     }
 
     /**
-     * Materi dipakai pada aktivitas REVIEW yang terlihat siswa (bukan draf/batal) di sesi tidak batal milik salah satu kelas itu.
+     * Materi dipakai pada aktivitas yang terlihat siswa (bukan draf/batal) di sesi tidak batal milik salah satu kelas itu.
      */
-    private function usedForReview(Material $material, array $classIds): bool {
+    private function usedInSession(Material $material, array $classIds, ?string $type = null): bool {
         return SessionActivity::query()
-            ->where('activity_type', 'REVIEW')
+            ->when($type, fn($q) => $q->where('activity_type', $type))
             ->where('activityable_type', 'material')
             ->where('activityable_id', $material->id)
             ->whereIn('status', StudentLearningService::VISIBLE_ACTIVITY_STATUSES)

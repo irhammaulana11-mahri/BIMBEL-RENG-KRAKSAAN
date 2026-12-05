@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../student/student_learning.dart';
+import '../../widgets/agenda.dart';
+import '../../utils/agenda.dart';
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
 import '../../widgets/dashboard.dart';
@@ -197,137 +200,147 @@ class _ScheduleTab extends StatefulWidget {
 }
 
 class _ScheduleTabState extends State<_ScheduleTab> {
-  DateTime _from = startOfWeek(DateTime.now());
   String? _studentId;
   List _children = [];
 
+  Future<List> _load(String tab, DateTime month) async {
+    final (from, to) = agendaRange(tab, month, DateTime.now());
+    final res = await api.get('/parent/schedules', query: {'from': from, 'to': to, 'student_id': _studentId});
+    final children = res['children'] as List? ?? [];
+    if (children.length != _children.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _children = children);
+      });
+    }
+    return res['data'];
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      WeekNavigator(from: _from, onChanged: (d) => setState(() => _from = d)),
-      if (_children.length > 1)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(children: [
-            for (final c in [{'id': null, 'name': 'Semua anak'}, ..._children])
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(text(c['name'])),
-                  selected: _studentId == c['id'],
-                  onSelected: (_) => setState(() => _studentId = c['id']),
+    return AgendaView(
+      load: _load,
+      filter: _studentId,
+      header: Column(children: [
+        if (_children.length > 1)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(children: [
+              for (final c in [{'id': null, 'name': 'Semua anak'}, ..._children])
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(
+                    label: Text(text(c['name'])),
+                    selected: _studentId == c['id'],
+                    onSelected: (_) => setState(() => _studentId = c['id']),
+                  ),
                 ),
-              ),
-          ]),
+            ]),
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            icon: const Icon(Icons.pending_actions_outlined, size: 18),
+            label: const Text('Pengajuan saya'),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen('/parent'))),
+          ),
         ),
-      Expanded(
-        child: AsyncView<List>(
-          key: ValueKey('$_from$_studentId'),
-          load: () async {
-            final res = await api.get('/parent/schedules', query: {
-              'from': ymd(_from),
-              'to': ymd(_from.add(const Duration(days: 6))),
-              'student_id': _studentId,
-            });
-            final children = res['children'] as List? ?? [];
-            if (children.length != _children.length) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted) setState(() => _children = children);
-              });
-            }
-            return res['data'];
-          },
-          builder: (context, sessions, reload) => ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-            const ScheduleLegend(),
-            if (sessions.isEmpty) const EmptyState('Tidak ada sesi pada minggu ini.', icon: Icons.event_busy),
-            for (final s in sessions)
-              SessionCard(s,
-                  footer: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const SizedBox(height: 8),
-                    for (final c in s['children'] as List? ?? [])
-                      Row(children: [
-                        Expanded(child: Text(text(c['name']), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
-                        StatusChip(c['attendance_status'] ?? 'BELUM', prefix: 'Absen: '),
-                      ]),
-                    if (s['note'] != null) Text('Catatan: ${s['note']}', style: const TextStyle(fontSize: 13)),
-                    if (s['my_request'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(children: [
-                          Expanded(
-                            child: Text(
-                              'Pindah ke ${tanggal(s['my_request']['proposed_date'], withDay: false)} '
-                              '${text(s['my_request']['proposed_start_time'])}',
-                              style: const TextStyle(fontSize: 13),
-                            ),
-                          ),
-                          StatusChip(s['my_request']['status']),
-                        ]),
-                      ),
-                    if (s['can_request'] == true)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.edit_calendar, size: 18),
-                          label: const Text('Ajukan pindah jadwal'),
-                          onPressed: () async {
-                            if (await _requestReschedule(context, s) == true) reload();
-                          },
-                        ),
-                      ),
-                    if (s['my_location_request'] != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(children: [
-                          Expanded(
-                            child: Text('Lokasi sementara: ${text(s['my_location_request']['location_name'])}'
-                                '${s['my_location_request']['review_note'] != null ? ' • ${s['my_location_request']['review_note']}' : ''}',
-                                style: const TextStyle(fontSize: 13)),
-                          ),
-                          StatusChip(requestStatus(s['my_location_request'] as Map)),
-                        ]),
-                      ),
-                    if (s['my_location_request']?['status'] == 'PENDING')
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          style: TextButton.styleFrom(foregroundColor: Colors.red),
-                          onPressed: () async {
-                            try {
-                              final res = await api.patch('/parent/location-requests/${s['my_location_request']['id']}/cancel');
-                              if (context.mounted) showSnack(context, text(res['message'], 'Pengajuan dibatalkan.'));
-                              reload();
-                            } catch (e) {
-                              if (context.mounted) showSnack(context, '$e', error: true);
-                            }
-                          },
-                          child: const Text('Batalkan pengajuan lokasi'),
-                        ),
-                      ),
-                    if (s['can_request_location'] == true)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
-                          label: const Text('Ajukan lokasi les sementara'),
-                          onPressed: () async {
-                            final children = s['children'] as List? ?? [];
-                            final ok = await showLocationRequestDialog(
-                                context,
-                                s,
-                                (body) async => (await api.post('/parent/sessions/${s['id']}/location-requests', {
-                                      ...body,
-                                      if (children.isNotEmpty) 'student_id': children.first['id'],
-                                    }))['message']);
-                            if (ok == true) reload();
-                          },
-                        ),
-                      ),
-                  ])),
-          ]),
-        ),
+      ]),
+      card: (context, s, reload) => SessionCard(
+        s,
+        showDate: false,
+        onTap: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => StudentSessionDetailScreen(s['id'], basePath: '/parent'))),
+        footer: _ScheduleFooter(s, reload),
       ),
+    );
+  }
+}
+
+/// Isi tambahan sesi anak: kehadiran, status pengajuan, dan menu pilihan.
+class _ScheduleFooter extends StatelessWidget {
+  final Map s;
+  final Future<void> Function() reload;
+  const _ScheduleFooter(this.s, this.reload);
+
+  Future<void> _choose(BuildContext context, String action) async {
+    if (action == 'move') {
+      if (await _requestReschedule(context, s) == true) reload();
+    } else if (action == 'location') {
+      final children = s['children'] as List? ?? [];
+      final ok = await showLocationRequestDialog(
+          context,
+          s,
+          (body) async => (await api.post('/parent/sessions/${s['id']}/location-requests', {
+                ...body,
+                if (children.isNotEmpty) 'student_id': children.first['id'],
+              }))['message']);
+      if (ok == true) reload();
+    } else {
+      try {
+        final res = await api.patch('/parent/location-requests/${s['my_location_request']['id']}/cancel');
+        if (context.mounted) showSnack(context, text(res['message'], 'Pengajuan dibatalkan.'));
+        reload();
+      } catch (e) {
+        if (context.mounted) showSnack(context, '$e', error: true);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final location = s['my_location_request'] as Map?;
+    final options = [
+      if (s['can_request'] == true) ('move', 'Ajukan pindah jadwal'),
+      if (s['can_request_location'] == true) ('location', 'Ajukan lokasi les sementara'),
+      if (location?['status'] == 'PENDING') ('cancel', 'Batalkan pengajuan lokasi'),
+    ];
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 8),
+      for (final c in s['children'] as List? ?? [])
+        Row(children: [
+          Expanded(child: Text(text(c['name']), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          StatusChip(c['attendance_status'] ?? 'BELUM', prefix: 'Absen: '),
+        ]),
+      if (s['note'] != null) Text('Catatan: ${s['note']}', style: const TextStyle(fontSize: 13)),
+      if (s['my_request'] != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                'Pindah ke ${tanggal(s['my_request']['proposed_date'], withDay: false)} '
+                '${text(s['my_request']['proposed_start_time'])}',
+                style: const TextStyle(fontSize: 13),
+              ),
+            ),
+            StatusChip(s['my_request']['status']),
+          ]),
+        ),
+      if (location != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                  'Lokasi sementara: ${text(location['location_name'])}'
+                  '${location['review_note'] != null ? ' • ${location['review_note']}' : ''}',
+                  style: const TextStyle(fontSize: 13)),
+            ),
+            StatusChip(requestStatus(location)),
+          ]),
+        ),
+      if (options.isNotEmpty)
+        Align(
+          alignment: Alignment.centerRight,
+          child: PopupMenuButton<String>(
+            tooltip: 'Pilihan sesi',
+            icon: const Icon(Icons.more_horiz),
+            onSelected: (v) => _choose(context, v),
+            itemBuilder: (_) => [for (final (value, label) in options) PopupMenuItem(value: value, child: Text(label))],
+          ),
+        ),
     ]);
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/agenda.dart';
+import '../../utils/agenda.dart';
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
 import '../../utils/exam.dart';
@@ -147,43 +149,28 @@ class _DashboardTab extends StatelessWidget {
   }
 }
 
-class _ScheduleTab extends StatefulWidget {
+class _ScheduleTab extends StatelessWidget {
   const _ScheduleTab();
 
   @override
-  State<_ScheduleTab> createState() => _ScheduleTabState();
-}
-
-class _ScheduleTabState extends State<_ScheduleTab> {
-  DateTime _from = startOfWeek(DateTime.now());
-
-  @override
   Widget build(BuildContext context) {
-    return Column(children: [
-      WeekNavigator(from: _from, onChanged: (d) => setState(() => _from = d)),
-      Expanded(
-        child: AsyncView<List>(
-          key: ValueKey(_from),
-          load: () async => (await api.get('/student/sessions',
-              query: {'from': ymd(_from), 'to': ymd(_from.add(const Duration(days: 6)))}))['data'],
-          builder: (context, sessions, _) => ListView(padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-            const ScheduleLegend(),
-            if (sessions.isEmpty) const EmptyState('Tidak ada sesi pada minggu ini.', icon: Icons.event_busy),
-            for (final s in sessions)
-              SessionCard(
-                s,
-                onTap: () => _openSession(context, s),
-                footer: s['attendance_status'] == null
-                    ? null
-                    : Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Row(children: [const Text('Kehadiran: '), StatusChip(s['attendance_status'])]),
-                      ),
+    return AgendaView(
+      load: (tab, month) async {
+        final (from, to) = agendaRange(tab, month, DateTime.now());
+        return (await api.get('/student/sessions', query: {'from': from, 'to': to}))['data'];
+      },
+      card: (context, s, _) => SessionCard(
+        s,
+        showDate: false,
+        onTap: () => _openSession(context, s),
+        footer: s['attendance_status'] == null
+            ? null
+            : Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(children: [const Text('Kehadiran: '), StatusChip(s['attendance_status'])]),
               ),
-          ]),
-        ),
       ),
-    ]);
+    );
   }
 }
 

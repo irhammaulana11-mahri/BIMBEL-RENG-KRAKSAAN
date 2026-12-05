@@ -682,65 +682,6 @@ class ScheduleLegend extends StatelessWidget {
   }
 }
 
-/// Pilih rentang tanggal jadwal (maks. 62 hari, sesuai batas API).
-class WeekNavigator extends StatelessWidget {
-  final DateTime from;
-  final ValueChanged<DateTime> onChanged;
-  const WeekNavigator({super.key, required this.from, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    final to = from.add(const Duration(days: 6));
-    final currentWeek = startOfWeek(DateTime.now());
-    final isCurrentWeek = from.year == currentWeek.year && from.month == currentWeek.month && from.day == currentWeek.day;
-    final scheme = Theme.of(context).colorScheme;
-
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Row(children: [
-          IconButton(
-            tooltip: 'Minggu sebelumnya',
-            onPressed: () => onChanged(from.subtract(const Duration(days: 7))),
-            icon: const Icon(Icons.chevron_left_rounded),
-          ),
-          Expanded(
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.date_range_outlined, size: 15, color: scheme.primary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  '${tanggal(ymd(from), withDay: false)} - ${tanggal(ymd(to), withDay: false)}',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (!isCurrentWeek) ...[
-                const SizedBox(width: 8),
-                ActionChip(
-                  label: const Text('Minggu ini', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  onPressed: () => onChanged(currentWeek),
-                ),
-              ],
-            ]),
-          ),
-          IconButton(
-            tooltip: 'Minggu berikutnya',
-            onPressed: () => onChanged(from.add(const Duration(days: 7))),
-            icon: const Icon(Icons.chevron_right_rounded),
-          ),
-        ]),
-      ),
-    );
-  }
-}
-
-DateTime startOfWeek(DateTime d) => DateTime(d.year, d.month, d.day).subtract(Duration(days: d.weekday - 1));
-
 /// Dialog ganti password (endpoint per portal).
 Future<void> showChangePassword(BuildContext context, Future<void> Function(Map<String, dynamic> body) submit) {
   final current = TextEditingController();

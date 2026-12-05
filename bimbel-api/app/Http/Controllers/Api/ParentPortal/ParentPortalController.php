@@ -61,6 +61,10 @@ class ParentPortalController extends Controller {
         ]);
     }
 
+    public function showSession($sessionId) {
+        return response()->json(['success' => true, 'data' => $this->portal->sessionDetail($this->portal->currentParent(), $sessionId)]);
+    }
+
     public function requestReschedule(ParentPortalRequest $request, $sessionId) {
         $parent = $this->portal->currentParent();
         $session = $this->portal->findChildSession($parent, $sessionId, $request->student_id);

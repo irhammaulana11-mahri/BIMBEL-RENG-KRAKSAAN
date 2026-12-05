@@ -4,6 +4,7 @@ import api from "@/api/axios";
 
 export const getParentDashboard = () => api.get("/parent/dashboard");
 export const getParentSchedules = (params) => api.get("/parent/schedules", { params });
+export const getParentSession = (id) => api.get(`/parent/sessions/${id}`);
 export const requestParentReschedule = (sessionId, data) => api.post(`/parent/sessions/${sessionId}/reschedule-requests`, data);
 export const getParentRescheduleRequests = () => api.get("/parent/reschedule-requests");
 export const cancelParentRescheduleRequest = (id) => api.patch(`/parent/reschedule-requests/${id}/cancel`);

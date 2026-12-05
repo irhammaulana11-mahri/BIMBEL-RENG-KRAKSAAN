@@ -429,6 +429,7 @@ Route::prefix('parent')
         // Dashboard, jadwal & pindah jadwal, hasil ujian
         Route::get('/dashboard', [ParentPortalController::class, 'dashboard']);
         Route::get('/schedules', [ParentPortalController::class, 'schedules']);
+        Route::get('/sessions/{session}', [ParentPortalController::class, 'showSession']);
         Route::post('/sessions/{session}/reschedule-requests', [ParentPortalController::class, 'requestReschedule']);
         Route::get('/reschedule-requests', [ParentPortalController::class, 'rescheduleRequests']);
         Route::patch('/reschedule-requests/{id}/cancel', [ParentPortalController::class, 'cancelReschedule']);
