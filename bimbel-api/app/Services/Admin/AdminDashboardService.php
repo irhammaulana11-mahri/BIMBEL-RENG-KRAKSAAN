@@ -11,6 +11,7 @@ use App\Models\Admin\Student;
 use App\Models\Admin\StudentRegistrationRequest;
 use App\Models\Admin\Tentor;
 use App\Models\Exam\ExamResult;
+use App\Models\Finance\Invoice;
 use App\Models\Finance\Payment;
 use App\Models\Finance\Payroll;
 use App\Models\Website\Lead;
@@ -87,14 +88,14 @@ class AdminDashboardService {
             ],
             // Pekerjaan yang menunggu tindakan Admin
             'inbox' => [
-                ['key' => 'payments',      'label' => 'Bukti bayar menunggu verifikasi', 'count' => Payment::where('status', 'PENDING')->count(), 'link' => '/admin/finance?tab=payment'],
-                ['key' => 'reschedule',    'label' => 'Pengajuan pindah jadwal', 'count' => RescheduleRequest::where('status', 'PENDING')->count(), 'link' => '/admin/reschedule-requests'],
-                ['key' => 'locations',     'label' => 'Pengajuan lokasi les sementara', 'count' => LocationChangeRequest::where('status', 'PENDING')->count(), 'link' => '/admin/location-requests'],
-                ['key' => 'registrations', 'label' => 'Pendaftaran anak dari orang tua', 'count' => StudentRegistrationRequest::where('status', 'PENDING')->count(), 'link' => '/admin/enrollments'],
-                ['key' => 'leads',         'label' => 'Lead baru belum dihubungi', 'count' => Lead::where('status', 'NEW')->count(), 'link' => '/admin/leads'],
-                ['key' => 'essays',        'label' => 'Jawaban ujian menunggu penilaian', 'count' => ExamResult::where('status', 'SUBMITTED')->count(), 'link' => '/admin/exam?perlu=nilai'],
-                ['key' => 'stuck',         'label' => 'Sesi lewat belum diselesaikan', 'count' => app(AttendanceService::class)->needingAction()['unfinished']->count(), 'link' => '/admin/attandances?perlu=unfinished'],
-                ['key' => 'overdue',       'label' => 'Tagihan lewat jatuh tempo', 'count' => $cash['receivables']['overdue_count'], 'link' => '/admin/finance?tab=invoice&overdue=1'],
+                ['key' => 'payments',      'label' => 'Bukti bayar menunggu verifikasi', 'count' => Payment::where('status', 'PENDING')->count(), 'amount' => (float) Payment::where('status', 'PENDING')->sum('total_amount'), 'link' => '/admin/finance?tab=payment'],
+                ['key' => 'reschedule',    'label' => 'Pengajuan pindah jadwal', 'count' => RescheduleRequest::where('status', 'PENDING')->count(), 'amount' => null, 'link' => '/admin/reschedule-requests'],
+                ['key' => 'locations',     'label' => 'Pengajuan lokasi les sementara', 'count' => LocationChangeRequest::where('status', 'PENDING')->count(), 'amount' => null, 'link' => '/admin/location-requests'],
+                ['key' => 'registrations', 'label' => 'Pendaftaran anak dari orang tua', 'count' => StudentRegistrationRequest::where('status', 'PENDING')->count(), 'amount' => null, 'link' => '/admin/enrollments'],
+                ['key' => 'leads',         'label' => 'Lead baru belum dihubungi', 'count' => Lead::where('status', 'NEW')->count(), 'amount' => null, 'link' => '/admin/leads'],
+                ['key' => 'essays',        'label' => 'Jawaban ujian menunggu penilaian', 'count' => ExamResult::where('status', 'SUBMITTED')->count(), 'amount' => null, 'link' => '/admin/exam?perlu=nilai'],
+                ['key' => 'stuck',         'label' => 'Sesi lewat belum diselesaikan', 'count' => app(AttendanceService::class)->needingAction()['unfinished']->count(), 'amount' => null, 'link' => '/admin/attandances?perlu=unfinished'],
+                ['key' => 'overdue',       'label' => 'Tagihan lewat jatuh tempo', 'count' => $cash['receivables']['overdue_count'], 'amount' => $cash['receivables']['overdue_total'], 'link' => '/admin/finance?tab=invoice&overdue=1'],
             ],
             'month_close' => [
                 'previous_period'     => ProgressReportService::periodLabel($previous->year, $previous->month),
@@ -104,6 +105,10 @@ class AdminDashboardService {
                 'payroll_status'      => $payroll?->status,
             ],
             'today_sessions' => $todaySessions->values(),
+            'next_session' => $todaySessions->isEmpty() ? $this->nextSession($today) : null,
+            'billing' => $this->billing($now),
+            'new_students' => $this->newStudents($now),
+            'class_attendance' => $this->classAttendance($now),
             'package_distribution' => DB::table('academic.class_students')
                 ->join('academic.classes', 'academic.classes.id', '=', 'academic.class_students.class_id')
                 ->leftJoin('website.packages', 'website.packages.id', '=', 'academic.classes.package_id')
@@ -122,5 +127,65 @@ class AdminDashboardService {
                 'created_at'      => LocalTime::format($l->created_at, 'Y-m-d H:i'),
             ]),
         ];
+    }
+
+    // Sesi terdekat setelah hari ini, agar kotak sesi tidak kosong
+    private function nextSession(string $today): ?array {
+        $s = ScheduleSession::with(['schedule.classroom', 'subject', 'tentor.user'])
+            ->whereDate('session_date', '>', $today)
+            ->where('status', '!=', 'CANCELLED')
+            ->orderBy('session_date')->orderBy('start_time')
+            ->first();
+
+        return $s ? [
+            'session_date' => substr((string) $s->session_date, 0, 10),
+            'start_time'   => substr($s->start_time, 0, 5),
+            'class_name'   => $s->schedule?->classroom?->name,
+            'subject_name' => $s->subject?->name,
+            'tentor_name'  => $s->tentor?->user?->name,
+        ] : null;
+    }
+
+    // Berapa bagian tagihan periode bulan ini yang sudah terbayar
+    private function billing(Carbon $now): array {
+        $invoices = Invoice::where('period_year', $now->year)->where('period_month', $now->month)->where('status', '!=', 'CANCELLED');
+        $total = (float) (clone $invoices)->sum('total_amount');
+        $paid = (float) (clone $invoices)->sum('paid_amount');
+
+        return ['total' => $total, 'paid' => $paid, 'percentage' => $total > 0 ? (int) round($paid / $total * 100) : null];
+    }
+
+    // Siswa yang didaftarkan per bulan WIB; siswa keluar tidak tercatat sehingga tidak digambar
+    private function newStudents(Carbon $now): array {
+        return collect(range(5, 0))->map(function (int $back) use ($now) {
+            $month = $now->copy()->startOfMonth()->subMonths($back);
+
+            return [
+                'label' => $month->locale('id')->translatedFormat('M Y'),
+                'total' => Student::whereBetween('created_at', LocalTime::monthRangeUtc($month->year, $month->month))->count(),
+            ];
+        })->all();
+    }
+
+    // Kehadiran 30 hari terakhir per kelas aktif; hanya absensi yang tercatat, terendah di atas
+    private function classAttendance(Carbon $now): array {
+        return DB::table('academic.student_attendances as a')
+            ->join('academic.schedule_sessions as s', 's.id', '=', 'a.session_id')
+            ->join('academic.schedules as j', 'j.id', '=', 's.schedule_id')
+            ->join('academic.classes as c', 'c.id', '=', 'j.class_id')
+            ->where('c.is_active', true)
+            ->whereIn('s.status', ProgressReportService::HELD_SESSION_STATUSES)
+            ->whereBetween('s.session_date', [$now->copy()->subDays(29)->toDateString(), $now->toDateString()])
+            ->groupBy('c.id', 'c.name')
+            ->selectRaw("c.name as class_name, COUNT(*) as recorded, COUNT(*) FILTER (WHERE a.attendance_status = 'HADIR') as hadir")
+            ->get()
+            ->map(fn($r) => [
+                'class_name' => $r->class_name,
+                'recorded'   => (int) $r->recorded,
+                'percentage' => ProgressReportService::percentage((int) $r->hadir, (int) $r->recorded),
+            ])
+            ->sortBy([['percentage', 'asc'], ['class_name', 'asc']])
+            ->values()
+            ->all();
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueNote, openActions, sessionWhen } from "./dashboard";
+import { actionLabel, dueNote, openActions, sessionWhen, shortRupiah } from "./dashboard";
 
 describe("dashboard", () => {
   it("perlu tindakan hanya yang jumlahnya lebih dari nol", () => {
@@ -21,5 +21,20 @@ describe("dashboard", () => {
     expect(at("2026-12-05")).toBe("Hari ini 15:00");
     expect(at("2026-12-06")).toBe("Besok 15:00");
     expect(at("2026-12-07")).toBe("Sen, 7 Des 15:00");
+  });
+
+  it("tombol sesuai jenis pekerjaan", () => {
+    expect(actionLabel("payments")).toBe("Verifikasi");
+    expect(actionLabel("essays")).toBe("Nilai");
+    expect(actionLabel("reschedule")).toBe("Tinjau");
+    expect(actionLabel("overdue")).toBe("Lihat");
+  });
+
+  it("rupiah ringkas untuk sumbu grafik", () => {
+    expect(shortRupiah(0)).toBe("Rp0");
+    expect(shortRupiah(750)).toBe("Rp750");
+    expect(shortRupiah(100000)).toBe("Rp100rb");
+    expect(shortRupiah(1500000)).toBe("Rp1,5jt");
+    expect(shortRupiah(-200000)).toBe("-Rp200rb");
   });
 });

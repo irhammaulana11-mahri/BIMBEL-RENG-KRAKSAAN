@@ -134,6 +134,7 @@
 .dark .divide-amber-100 > :not(:last-child) { border-color: rgb(245 158 11 / 0.35); }
 .dark .divide-gray-100 > :not(:last-child) { border-color: var(--dk-border); }
 .dark .divide-gray-50 > :not(:last-child) { border-color: var(--dk-border); }
+.dark .divide-slate-100 > :not(:last-child) { border-color: var(--dk-border); }
 .dark .focus\:bg-white:focus { background-color: var(--dk-surface); }
 .dark .group:hover .group-hover\:text-amber-600 { color: #fbbf24; }
 .dark .group:hover .group-hover\:text-blue-600 { color: #60a5fa; }
