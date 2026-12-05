@@ -4,12 +4,13 @@ import VerificationModal from "./VerificationModal";
 import { getPayments, paymentBadge } from "@/services/finance/financeService";
 import ReversalPanel from "./ReversalPanel";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatRupiah } from "@/utils/format";
+import { formatRupiah, formatDateId, formatPeriod } from "@/utils/format";
+import { nextInQueue } from "@/utils/billing";
 import TablePagination from "@/components/ui/table/TablePagination";
 import TableEmpty from "@/components/ui/table/TableEmpty";
 import TableLoading from "@/components/ui/table/TableLoading";
 
-export default function PaymentTab({ period, onNotify, onPendingChange }) {
+export default function PaymentTab({ period, onNotify, onPendingChange, queueSignal }) {
   const [payments, setPayments] = useState([]);
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1 });
   const [loading, setLoading] = useState(true);
@@ -39,6 +40,28 @@ export default function PaymentTab({ period, onNotify, onPendingChange }) {
     return () => clearTimeout(timer);
   }, [status, keyword, period, page, perPage]);
 
+  // Kartu "Perlu diverifikasi" selalu membuka antrian
+  useEffect(() => {
+    if (!queueSignal) return;
+    setStatus("PENDING");
+    setKeyword("");
+    setPage(1);
+  }, [queueSignal]);
+
+  const next = selected?.status === "PENDING" ? nextInQueue(payments, selected.id) : null;
+  const methodLabel = (p) => (p.payment_method === "CASH" ? "Tunai (dicatat Admin)" : `Transfer ${p.payment_channel || ""}`);
+  const rowAction = (p) => (
+    <button onClick={() => setSelected(p)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${p.status === "PENDING" ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
+      {p.status === "PENDING" ? "Verifikasi" : "Detail"}
+    </button>
+  );
+  const rowStatus = (p) => (
+    <>
+      <span className={`px-2 py-1 rounded-lg text-xs font-bold ${paymentBadge(p)?.className}`}>{paymentBadge(p)?.label}</span>
+      {p.reversal?.status === "PENDING" && <p className="mt-1 text-[10px] font-bold text-amber-700">Reversal diajukan</p>}
+    </>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -51,12 +74,37 @@ export default function PaymentTab({ period, onNotify, onPendingChange }) {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input value={keyword} onChange={e => { setKeyword(e.target.value); setPage(1); }} placeholder="No. bayar / referensi / siswa..." className="w-full rounded-xl border pl-9 pr-3 py-2 text-sm" />
         </div>
-        {status !== "PENDING" && status !== "REVERSAL" && <span className="text-xs text-gray-400">Periode tanggal bayar: {period}</span>}
+        {status !== "PENDING" && status !== "REVERSAL" && <span className="text-xs text-gray-400">Periode tanggal bayar: {formatPeriod(period)}</span>}
       </div>
 
       {status === "REVERSAL" ? <ReversalPanel onNotify={onNotify} onChanged={fetchPayments} /> : (<>
 
-      <div className="overflow-x-auto border border-gray-200 rounded-2xl">
+      {/* Ponsel: kartu, agar tombol Verifikasi tidak tersembunyi di luar layar */}
+      <ul className="md:hidden space-y-3">
+        {!loading && payments.map(p => (
+          <li key={p.id} className="border border-gray-200 rounded-2xl p-4 space-y-2">
+            <div className="flex justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-bold text-gray-900">{p.student_name}</p>
+                <p className="text-xs text-gray-500">{formatDateId(p.payment_date)} • {methodLabel(p)}</p>
+                <p className="text-xs text-gray-500">{p.invoices?.map(i => i.invoice_no).join(", ")}</p>
+              </div>
+              <p className="font-black text-gray-900 shrink-0">{formatRupiah(p.total_amount)}</p>
+            </div>
+            <div className="flex items-end justify-between gap-3">
+              <div>{rowStatus(p)}</div>
+              {rowAction(p)}
+            </div>
+          </li>
+        ))}
+        {(loading || payments.length === 0) && (
+          <li className="border border-gray-200 rounded-2xl p-6 text-center text-sm text-gray-500">
+            {loading ? "Memuat pembayaran..." : status === "PENDING" ? "Tidak ada bukti pembayaran yang menunggu verifikasi." : "Belum ada data pembayaran pada periode ini."}
+          </li>
+        )}
+      </ul>
+
+      <div className="hidden md:block overflow-x-auto border border-gray-200 rounded-2xl">
         <table className="ui-table w-full text-left text-sm min-w-[760px]">
           <thead className="bg-gray-50/50 text-xs font-semibold text-gray-500 uppercase border-b border-gray-100">
             <tr><th className="p-4">Pembayaran</th><th className="p-4">Siswa</th><th className="p-4">Metode</th><th className="p-4 text-right">Nominal</th><th className="p-4 text-center">Status</th><th className="p-4 text-right">Aksi</th></tr>
@@ -75,23 +123,16 @@ export default function PaymentTab({ period, onNotify, onPendingChange }) {
               <tr key={p.id} className="hover:bg-gray-50/50">
                 <td className="p-4">
                   <p className="font-bold text-gray-900">{p.payment_no}</p>
-                  <p className="text-xs text-gray-400">{p.payment_date} • {p.invoices?.map(i => i.invoice_no).join(", ")}</p>
+                  <p className="text-xs text-gray-400">{formatDateId(p.payment_date)} • {p.invoices?.map(i => i.invoice_no).join(", ")}</p>
                 </td>
                 <td className="p-4 font-semibold text-gray-800">{p.student_name}</td>
                 <td className="p-4 text-xs text-gray-600">
-                  {p.payment_method === "CASH" ? "Tunai (dicatat Admin)" : `Transfer ${p.payment_channel || ""}`}
+                  {methodLabel(p)}
                   {p.has_proof && <Paperclip className="inline w-3.5 h-3.5 ml-1 text-gray-400" />}
                 </td>
                 <td className="p-4 text-right font-bold">{formatRupiah(p.total_amount)}</td>
-                <td className="p-4 text-center">
-                  <span className={`px-2 py-1 rounded-lg text-xs font-bold ${paymentBadge(p)?.className}`}>{paymentBadge(p)?.label}</span>
-                  {p.reversal?.status === "PENDING" && <p className="mt-1 text-[10px] font-bold text-amber-700">Reversal diajukan</p>}
-                </td>
-                <td className="p-4 text-right">
-                  <button onClick={() => setSelected(p)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${p.status === "PENDING" ? "bg-blue-600 text-white hover:bg-blue-700" : "bg-gray-100 text-gray-700 hover:bg-gray-200"}`}>
-                    {p.status === "PENDING" ? "Verifikasi" : "Detail"}
-                  </button>
-                </td>
+                <td className="p-4 text-center">{rowStatus(p)}</td>
+                <td className="p-4 text-right">{rowAction(p)}</td>
               </tr>
             ))}
             </tbody>
@@ -107,10 +148,12 @@ export default function PaymentTab({ period, onNotify, onPendingChange }) {
       </>)}
 
       <VerificationModal
+        key={selected?.id ?? "tutup"}
+        hasNext={!!next}
         open={!!selected}
         payment={selected}
         onClose={() => setSelected(null)}
-        onDone={(message) => { setSelected(null); onNotify(message); fetchPayments(); }}
+        onDone={(message) => { setSelected(next); onNotify(message); fetchPayments(); }}
       />
     </div>
   );

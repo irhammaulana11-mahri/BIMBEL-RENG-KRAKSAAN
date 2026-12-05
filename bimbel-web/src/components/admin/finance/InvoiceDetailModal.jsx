@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { X, Banknote, Ban, AlertTriangle, FileDown } from "lucide-react";
 import { downloadFile } from "@/utils/download";
 import { getInvoice, cancelInvoice, INVOICE_STATUS, paymentBadge } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatRupiah, formatPeriod } from "@/utils/format";
+import { formatRupiah, formatPeriod, formatDateId } from "@/utils/format";
 
 export default function InvoiceDetailModal({ open, invoiceId, onClose, onRecordPayment, onChanged }) {
   const [invoice, setInvoice] = useState(null);
@@ -69,7 +70,7 @@ export default function InvoiceDetailModal({ open, invoiceId, onClose, onRecordP
             <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${status?.className}`}>{status?.label}</span>
               {invoice.is_overdue && <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 text-white flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> Lewat jatuh tempo</span>}
-              <span className="text-xs text-gray-500">Terbit {invoice.issue_date} • Jatuh tempo {invoice.due_date}</span>
+              <span className="text-xs text-gray-500">Terbit {formatDateId(invoice.issue_date)} • Jatuh tempo {formatDateId(invoice.due_date)}</span>
               <button onClick={() => downloadFile(`/admin/finance/invoices/${invoice.id}/pdf`, `Invoice-${invoice.invoice_no}.pdf`)} className="ml-auto px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center gap-1"><FileDown className="w-3.5 h-3.5" /> PDF</button>
             </div>
 
@@ -102,7 +103,7 @@ export default function InvoiceDetailModal({ open, invoiceId, onClose, onRecordP
                     <div key={p.payment_id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                       <div>
                         <p className="font-semibold text-gray-800">{p.payment_no} • {p.payment_method === "CASH" ? "Tunai" : "Transfer"}</p>
-                        <p className="text-xs text-gray-400">{p.payment_date}{p.reject_reason ? ` • Ditolak: ${p.reject_reason}` : ""}</p>
+                        <p className="text-xs text-gray-400">{formatDateId(p.payment_date)}{p.reject_reason ? ` • Ditolak: ${p.reject_reason}` : ""}</p>
                       </div>
                       <div className="text-right">
                         <p className="font-bold">{formatRupiah(p.amount)}</p>
@@ -132,7 +133,15 @@ export default function InvoiceDetailModal({ open, invoiceId, onClose, onRecordP
           </div>
         )}
 
-        {isOpen && !cancelMode && (
+        {/* Selama ada bukti menunggu, catat tunai dan pembatalan ditolak API */}
+        {isOpen && invoice.has_pending_payment && (
+          <div className="p-4 border-t border-amber-100 bg-amber-50 rounded-b-3xl flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm font-medium text-amber-900">Ada bukti bayar menunggu verifikasi. Terima atau tolak dulu sebelum mencatat pembayaran atau membatalkan tagihan.</p>
+            <Link to="/admin/finance?tab=payment" onClick={onClose} className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold rounded-xl">Buka verifikasi</Link>
+          </div>
+        )}
+
+        {isOpen && !invoice.has_pending_payment && !cancelMode && (
           <div className="p-4 border-t border-gray-100 flex flex-wrap justify-end gap-2">
             {invoice.paid_amount === 0 && (
               <button onClick={() => setCancelMode(true)} className="px-4 py-2.5 text-sm font-bold text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-1.5"><Ban className="w-4 h-4" /> Batalkan</button>

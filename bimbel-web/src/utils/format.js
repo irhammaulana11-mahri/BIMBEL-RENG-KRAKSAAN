@@ -28,3 +28,10 @@ export const formatDateId = (value) => {
   if (isNaN(d.getTime())) return "";
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 };
+
+/** "2026-12-04 08:15" (sudah WIB dari API) → "4 Des 2026 08:15". */
+export const formatDateTimeId = (value) => {
+  if (!value) return "-";
+  const [date, time = ""] = String(value).split(" ");
+  return `${formatDateId(date)} ${time}`.trim();
+};

@@ -1,5 +1,4 @@
 import { LayoutDashboard, Calendar, FileText, User, GraduationCap, ClipboardCheck } from "lucide-react";
-import { FaMoneyBill } from "react-icons/fa";
 
 export const parentMenu = [
   {
@@ -17,8 +16,7 @@ export const parentMenu = [
   {
     category: "Administrasi",
     menus: [
-      { to: "/parent/billing", label: "Tagihan & Riwayat", icon: <FileText size={20} /> },
-      { to: "/parent/finance", label: "Keuangan", icon: <FaMoneyBill size={20} /> }
+      { to: "/parent/billing", label: "Tagihan & Pembayaran", icon: <FileText size={20} /> }
     ]
   },
   {

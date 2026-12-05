@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { currentPeriod, formatDateId, formatPeriod, formatRupiah, todayDate } from "./format";
+import { currentPeriod, formatDateId, formatDateTimeId, formatPeriod, formatRupiah, todayDate } from "./format";
 
 afterEach(() => vi.useRealTimers());
 
@@ -9,6 +9,11 @@ describe("format", () => {
     expect(formatRupiah("1500.6")).toBe("Rp 1.501");
     expect(formatRupiah(null)).toBe("Rp 0");
     expect(formatRupiah("abc")).toBe("Rp 0");
+  });
+
+  it("tanggal beserta jam, tanpa mengubah jam kiriman API", () => {
+    expect(formatDateTimeId("2026-12-04 08:15")).toBe("4 Des 2026 08:15");
+    expect(formatDateTimeId(null)).toBe("-");
   });
 
   it("periode dan tanggal berbahasa Indonesia", () => {

@@ -2,6 +2,8 @@ import api from "@/api/axios";
 
 /* ===================== ADMIN: TAGIHAN ===================== */
 
+// Ringkasan pekerjaan: bukti menunggu, tunggakan semua periode, terkumpul bulan ini
+export const getFinanceOverview = () => api.get("/admin/finance/overview");
 export const getInvoices = (params = {}) => api.get("/admin/finance/invoices", { params });
 export const getInvoice = (id) => api.get(`/admin/finance/invoices/${id}`);
 export const createInvoice = (data) => api.post("/admin/finance/invoices", data);

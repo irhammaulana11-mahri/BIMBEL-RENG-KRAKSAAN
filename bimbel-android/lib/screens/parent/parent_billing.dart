@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
+import '../../utils/billing.dart';
 import '../../widgets/common.dart';
 import '../../widgets/file_opener.dart';
 import '../../widgets/transfer_account.dart';
@@ -61,9 +62,9 @@ class _ParentBillingTabState extends State<ParentBillingTab> {
               if (k != null) counts[k] = (counts[k] ?? 0) + 1;
             }
             final months = counts.keys.toList()..sort((a, b) => b.compareTo(a));
-            final filtered = _selectedPeriod == null
+            final filtered = sortBills(_selectedPeriod == null
                 ? invoices
-                : invoices.where((i) => invoiceMonth(i as Map) == _selectedPeriod).toList();
+                : invoices.where((i) => invoiceMonth(i as Map) == _selectedPeriod).toList());
             return ListView(padding: const EdgeInsets.all(12), children: [
               StatGrid([
                 StatCard(
@@ -118,38 +119,65 @@ class _ParentBillingTabState extends State<ParentBillingTab> {
                 const SizedBox(height: 8),
               if (filtered.isEmpty) const EmptyState('Tidak ada tagihan.', icon: Icons.receipt_long_outlined),
               for (final i in filtered)
-                Card(
-                  child: ListTile(
-                    title: Text('${text(i['student_name'])} • '
-                        '${i['invoice_type'] == 'ADJUSTMENT' ? 'Penyesuaian (koreksi absensi)' : periode(i['period_month'], i['period_year'])}',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    subtitle: Text([
-                      '${text(i['invoice_no'])} • ${text(i['class_name'])}',
-                      'Jatuh tempo ${tanggal(i['due_date'], withDay: false)}${i['is_overdue'] == true ? ' (lewat)' : ''}',
-                      if (i['has_pending_payment'] == true) 'Pembayaran sedang diverifikasi',
-                    ].join('\n')),
-                    isThreeLine: true,
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text(rupiah(i['status'] == 'PAID' ? i['total_amount'] : i['remaining_amount']),
-                            style: const TextStyle(fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 4),
-                        StatusChip(i['status']),
-                      ]),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey),
-                    ]),
-                    onTap: () async {
-                      await Navigator.push(context, MaterialPageRoute(builder: (_) => InvoiceDetailScreen(i['id'])));
-                      reload();
-                    },
-                  ),
+                _BillCard(
+                  i as Map,
+                  onTap: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => InvoiceDetailScreen(i['id'])));
+                    reload();
+                  },
                 ),
             ]);
           },
         ),
       ),
     ]);
+  }
+}
+
+/// Satu tagihan: yang lewat jatuh tempo, sedang diperiksa, atau ditolak langsung terlihat.
+class _BillCard extends StatelessWidget {
+  final Map bill;
+  final VoidCallback onTap;
+  const _BillCard(this.bill, {required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final due = dueLabel(bill, DateTime.now());
+    final rejection = lastRejection(bill);
+    final color = switch (due.tone) {
+      DueTone.overdue => Colors.red.shade800,
+      DueTone.soon => Colors.orange.shade900,
+      DueTone.normal => Colors.grey.shade700,
+    };
+    return Card(
+      child: ListTile(
+        title: Text(
+            '${text(bill['student_name'])} • '
+            '${bill['invoice_type'] == 'ADJUSTMENT' ? 'Penyesuaian (koreksi absensi)' : periode(bill['period_month'], bill['period_year'])}',
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('${text(bill['invoice_no'])} • ${text(bill['class_name'])}'),
+          Text(due.text, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+          if (bill['has_pending_payment'] == true)
+            Text('Terkirim • sedang diperiksa admin',
+                style: TextStyle(color: Colors.orange.shade900, fontWeight: FontWeight.w600)),
+          if (rejection != null)
+            Text('Bukti ditolak: $rejection. Ketuk untuk unggah ulang.',
+                style: TextStyle(color: Colors.red.shade800, fontWeight: FontWeight.w600)),
+        ]),
+        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+          Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text(rupiah(bill['status'] == 'PAID' ? bill['total_amount'] : bill['remaining_amount']),
+                style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            StatusChip(bill['status']),
+          ]),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right_rounded, size: 20, color: Colors.grey),
+        ]),
+        onTap: onTap,
+      ),
+    );
   }
 }
 

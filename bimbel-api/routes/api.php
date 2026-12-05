@@ -334,6 +334,7 @@ Route::prefix('admin')
 
         // --- KEUANGAN: TAGIHAN, PEMBAYARAN, HONOR, PENGELUARAN ---
         Route::prefix('finance')->group(function () {
+            Route::get('/overview', [InvoiceController::class, 'overview']);
             Route::get('/invoices', [InvoiceController::class, 'index']);
             Route::post('/invoices', [InvoiceController::class, 'store']);
             Route::post('/invoices/preview', [InvoiceController::class, 'preview']);

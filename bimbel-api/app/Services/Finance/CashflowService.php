@@ -76,6 +76,22 @@ class CashflowService {
         })->all();
     }
 
+    /** Pekerjaan keuangan saat ini: bukti menunggu & tunggakan (semua periode), kas masuk bulan berjalan (WIB). */
+    public function overview(): array {
+        $month = Carbon::parse(LocalTime::today());
+        $pending = Payment::where('status', 'PENDING');
+        $overdue = Invoice::whereIn('status', ['UNPAID', 'PARTIAL'])->whereDate('due_date', '<', LocalTime::today());
+
+        return [
+            'pending_count'  => (clone $pending)->count(),
+            'pending_amount' => (float) (clone $pending)->sum('total_amount'),
+            'overdue_count'  => (clone $overdue)->count(),
+            'overdue_amount' => (float) (clone $overdue)->sum('remaining_amount'),
+            'collected'      => $this->income($month->year, $month->month),
+            'period_label'   => $month->locale('id')->translatedFormat('F Y'),
+        ];
+    }
+
     private function income(int $year, int $month): float {
         $received = $this->sumByMonth(Payment::where('status', 'CONFIRMED'), 'payment_date', 'total_amount', $year, $month);
         $reversed = (float) PaymentReversal::where('status', 'APPROVED')

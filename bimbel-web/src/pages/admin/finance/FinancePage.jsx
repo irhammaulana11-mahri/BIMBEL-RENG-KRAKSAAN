@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Wallet, Users, ShieldCheck, Scale } from "lucide-react";
 import InvoiceTab from "../../../components/admin/finance/InvoiceTab";
 import PaymentTab from "../../../components/admin/finance/PaymentTab";
 import PayrollTab from "../../../components/admin/finance/PayrollTab";
 import FeeRuleTab from "../../../components/admin/finance/FeeRuleTab";
+import FinanceSummary from "../../../components/admin/finance/FinanceSummary";
+import { getFinanceOverview } from "@/services/finance/financeService";
+import { getApiErrorMessage } from "@/utils/apiError";
 import Toast from "../../../components/ui/Toast";
 import { useToast } from "../../../hooks/useToast";
 import { currentPeriod } from "@/utils/format";
@@ -27,7 +30,22 @@ export default function FinancePage() {
   const [pendingCount, setPendingCount] = useState(0);
   const { toast, showSuccess, showError, hideToast } = useToast();
 
-  const notify = (message, type = "success") => (type === "error" ? showError(message) : showSuccess(message));
+  // Ringkasan dimuat ulang setiap kali ada tindakan berhasil
+  const [overview, setOverview] = useState(null);
+  const [version, setVersion] = useState(0);
+  const [queueSignal, setQueueSignal] = useState(0);
+
+  useEffect(() => {
+    getFinanceOverview()
+      .then((res) => setOverview(res.data.data))
+      .catch((err) => showError(getApiErrorMessage(err, "Gagal memuat ringkasan keuangan.")));
+  }, [version]);
+
+  const notify = (message, type = "success") => {
+    if (type === "error") return showError(message);
+    setVersion((v) => v + 1);
+    return showSuccess(message);
+  };
 
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
@@ -36,6 +54,12 @@ export default function FinancePage() {
         <PageHeader
           title="Manajemen Keuangan"
           description="Kelola tagihan bulanan siswa, verifikasi pembayaran orang tua, dan honor mengajar tentor."
+        />
+
+        <FinanceSummary
+          data={overview}
+          onVerify={() => { setActiveTab("payment"); setQueueSignal((n) => n + 1); }}
+          onOverdue={() => setSearchParams({ tab: "invoice", overdue: "1" }, { replace: true })}
         />
 
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
@@ -60,8 +84,8 @@ export default function FinancePage() {
               ))}
             </div>
 
-            {/* Filter Periode Bulan */}
-            <div className="flex items-center gap-2">
+            {/* Filter Periode Bulan (aturan tarif tidak per periode) */}
+            <div className="flex items-center gap-2" style={activeTab === "rules" ? { display: "none" } : undefined}>
               <span className="text-xs font-bold text-slate-500 uppercase">Periode</span>
               <input
                 type="month"
@@ -72,11 +96,11 @@ export default function FinancePage() {
             </div>
           </div>
 
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {activeTab === "invoice" && <InvoiceTab period={period} onPeriodChange={setPeriod} onNotify={notify} />}
             {/* Tetap dirender agar badge jumlah verifikasi selalu terbarui */}
             <div hidden={activeTab !== "payment"}>
-              <PaymentTab period={period} onNotify={notify} onPendingChange={setPendingCount} />
+              <PaymentTab period={period} onNotify={notify} onPendingChange={setPendingCount} queueSignal={queueSignal} />
             </div>
             {activeTab === "payroll" && <PayrollTab period={period} onNotify={notify} />}
             {activeTab === "rules" && <FeeRuleTab onNotify={notify} />}

@@ -8,7 +8,7 @@ import InvoiceDetailModal from "./InvoiceDetailModal";
 import RecordPaymentModal from "./RecordPaymentModal";
 import { getInvoices, INVOICE_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatRupiah, formatPeriod } from "@/utils/format";
+import { formatRupiah, formatPeriod, formatDateId } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";
 import TableEmpty from "@/components/ui/table/TableEmpty";
 import TableLoading from "@/components/ui/table/TableLoading";
@@ -18,9 +18,10 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
   const [summary, setSummary] = useState({});
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1 });
   const [loading, setLoading] = useState(true);
-  // ?overdue=1 dari pintasan dashboard langsung menyaring tunggakan semua periode
-  const [searchParams] = useSearchParams();
-  const [filters, setFilters] = useState({ status: "", keyword: "", overdue: searchParams.get("overdue") === "1" });
+  // ?overdue=1 (pintasan dashboard / ringkasan) menyaring tunggakan semua periode
+  const [searchParams, setSearchParams] = useSearchParams();
+  const overdue = searchParams.get("overdue") === "1";
+  const [filters, setFilters] = useState({ status: "", keyword: "" });
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(15);
   const [modal, setModal] = useState(null); // generate | manual
@@ -30,10 +31,10 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
   const fetchInvoices = async () => {
     try {
       const res = await getInvoices({
-        period: filters.overdue ? "" : period,
+        period: overdue ? "" : period,
         status: filters.status,
         keyword: filters.keyword,
-        overdue: filters.overdue ? 1 : "",
+        overdue: overdue ? 1 : "",
         page,
         per_page: perPage,
       });
@@ -50,7 +51,9 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
   useEffect(() => {
     const timer = setTimeout(fetchInvoices, 300);
     return () => clearTimeout(timer);
-  }, [period, filters, page, perPage]);
+  }, [period, filters, overdue, page, perPage]);
+
+  useEffect(() => { setPage(1); }, [overdue]);
 
   const handleDone = (message, newPeriod) => {
     setModal(null);
@@ -64,7 +67,7 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <PremiumStatCard title={`Total Tagihan ${filters.overdue ? "Jatuh Tempo" : formatPeriod(period)}`} value={formatRupiah(summary.total_amount)} desc={`${summary.count || 0} tagihan • ${summary.paid_count || 0} lunas`} icon={Receipt} tone="indigo" />
+        <PremiumStatCard title={`Total Tagihan ${overdue ? "Jatuh Tempo" : formatPeriod(period)}`} value={formatRupiah(summary.total_amount)} desc={`${summary.count || 0} tagihan • ${summary.paid_count || 0} lunas`} icon={Receipt} tone="indigo" />
         <PremiumStatCard title="Sudah Terbayar" value={formatRupiah(summary.paid_amount)} desc={`${collectedPercent}% dari total tagihan`} icon={Wallet} tone="emerald" />
         <PremiumStatCard title="Sisa Piutang" value={formatRupiah(summary.remaining_amount)} desc="Belum dibayar orang tua" icon={Hourglass} tone="rose" />
       </div>
@@ -81,7 +84,7 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
             {Object.entries(INVOICE_STATUS).map(([key, s]) => <option key={key} value={key}>{s.label}</option>)}
           </select>
           <label className="flex items-center gap-2 text-sm text-gray-600 px-2 cursor-pointer">
-            <input type="checkbox" checked={filters.overdue} onChange={e => { setFilters({ ...filters, overdue: e.target.checked }); setPage(1); }} className="rounded" />
+            <input type="checkbox" checked={overdue} onChange={e => setSearchParams(e.target.checked ? { tab: "invoice", overdue: "1" } : { tab: "invoice" }, { replace: true })} className="rounded" />
             Lewat jatuh tempo (semua periode)
           </label>
         </div>
@@ -110,7 +113,7 @@ export default function InvoiceTab({ period, onPeriodChange, onNotify }) {
               <tr key={inv.id} onClick={() => setDetailId(inv.id)} className="hover:bg-blue-50/40 cursor-pointer">
                 <td className="p-4">
                   <p className="font-bold text-gray-900">{inv.invoice_no}</p>
-                  <p className="text-xs text-gray-400">Jatuh tempo {inv.due_date}</p>
+                  <p className="text-xs text-gray-400">Jatuh tempo {formatDateId(inv.due_date)}</p>
                 </td>
                 <td className="p-4">
                   <p className="font-semibold text-gray-800">{inv.student_name}</p>

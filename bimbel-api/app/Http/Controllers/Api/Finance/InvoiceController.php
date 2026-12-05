@@ -8,6 +8,7 @@ use App\Http\Requests\Finance\GenerateInvoiceRequest;
 use App\Http\Requests\Finance\InvoiceRequest;
 use App\Http\Resources\Finance\InvoiceResource;
 use App\Models\Finance\Invoice;
+use App\Services\Finance\CashflowService;
 use App\Services\Finance\InvoiceService;
 use App\Support\LocalTime;
 use Illuminate\Http\Request;
@@ -73,6 +74,12 @@ class InvoiceController extends Controller
         return InvoiceResource::collection($invoices)->additional(['summary' => $summary]);
     }
 
+    // GET: Ringkasan pekerjaan keuangan di atas halaman Pembayaran
+    public function overview(CashflowService $cashflow)
+    {
+        return response()->json(['data' => $cashflow->overview()]);
+    }
+
     public function pdf(Invoice $invoice)
     {
         $invoice->load(['student.parents', 'classroom', 'items', 'paymentDetails.payment.approvedReversal', 'adjustedInvoice', 'creditApplications', 'refunds']);
@@ -81,6 +88,8 @@ class InvoiceController extends Controller
 
     public function show(Invoice $invoice)
     {
+        $invoice->loadCount(['paymentDetails as pending_payments_count' => fn($q) => $q->whereHas('payment', fn($p) => $p->where('status', 'PENDING'))]);
+
         return new InvoiceResource($invoice->load(['student.parents', 'classroom', 'package', 'items', 'paymentDetails.payment.approvedReversal', 'adjustedInvoice', 'creditApplications', 'refunds']));
     }
 
