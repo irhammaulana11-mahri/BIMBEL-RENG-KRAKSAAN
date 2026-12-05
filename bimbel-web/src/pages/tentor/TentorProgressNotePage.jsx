@@ -6,6 +6,7 @@ import { useToast } from "../../hooks/useToast";
 import { getTentorProgressNotes, saveTentorProgressNotes, formatScore } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
+import MonthField from "@/components/ui/MonthField";
 
 const groupKey = (g) => `${g.class_id}|${g.subject_id}`;
 
@@ -73,7 +74,7 @@ export default function TentorProgressNotePage() {
           <p className="text-sm text-gray-500 mt-0.5">Tulis catatan perkembangan tiap siswa di mapel yang Anda ajar. Catatan masuk ke rapor bulanan yang diterbitkan Admin.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-white font-semibold text-gray-700" />
+          <div className="w-48"><MonthField value={period} onChange={setPeriod} className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm bg-white font-semibold text-gray-700" /></div>
           <RefreshButton onClick={load} loading={loading} />
         </div>
       </div>

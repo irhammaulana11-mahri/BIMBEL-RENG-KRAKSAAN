@@ -9,6 +9,10 @@ import { REQUEST_STATUS, formatSessionDate } from "@/services/parent/parentServi
 import { getApiErrorMessage } from "@/utils/apiError";
 import PremiumStatCard from "../../../components/ui/StatCard";
 import { Hourglass, CheckCircle2, XCircle, Users2 } from "lucide-react";
+import DateField from "@/components/ui/DateField";
+import TimeField from "@/components/ui/TimeField";
+import { fromIsoDate } from "@/utils/date";
+import { todayDate } from "@/utils/format";
 
 const STATUS_TABS = [
   { value: "PENDING", label: "Menunggu" },
@@ -167,16 +171,16 @@ function DecisionModal({ decision, onClose, onDone }) {
               <p className="text-xs text-gray-500">Jadwal di bawah sudah terisi sesuai usulan. Ubah bila perlu; sistem memeriksa bentrok jadwal tentor dan siswa.</p>
               <div>
                 <label className="text-xs font-bold text-gray-400 uppercase">Tanggal</label>
-                <input type="date" required value={form.session_date} onChange={(e) => setForm({ ...form, session_date: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm" />
+                <DateField required minDate={fromIsoDate(todayDate())} value={form.session_date} onChange={(v) => setForm({ ...form, session_date: v })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-gray-400 uppercase">Mulai</label>
-                  <input type="time" required value={form.start_time} onChange={(e) => setForm({ ...form, start_time: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm font-mono" />
+                  <TimeField required value={form.start_time} onChange={(v) => setForm({ ...form, start_time: v })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm font-mono" />
                 </div>
                 <div>
                   <label className="text-xs font-bold text-gray-400 uppercase">Selesai</label>
-                  <input type="time" required value={form.end_time} onChange={(e) => setForm({ ...form, end_time: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm font-mono" />
+                  <TimeField required value={form.end_time} onChange={(v) => setForm({ ...form, end_time: v })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm font-mono" />
                 </div>
               </div>
             </>

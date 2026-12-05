@@ -9,6 +9,10 @@ import { getApiErrorMessage } from "@/utils/apiError";
 // 🟢 Import fungsi dari Service Frontend (Tidak ada API Hardcode)
 import { validateRescheduleSession, rescheduleSession } from "@/services/academic/scheduleService";
 import { getTentors } from "@/services/admin/tentorService"; // Sesuaikan path ini
+import DateField from "@/components/ui/DateField";
+import TimeField from "@/components/ui/TimeField";
+import { fromIsoDate } from "@/utils/date";
+import { todayDate } from "@/utils/format";
 
 export default function RescheduleModal({ open, session, onClose, onSuccess }) {
   const [step, setStep] = useState(1);
@@ -40,7 +44,8 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
       const safeTentorId = session.tentor_id || session.tentor?.id || "";
 
       setFormData({
-        session_date: session.session_date || "",
+        // Sesi yang sudah lewat harus dipilihkan tanggal baru
+        session_date: session.session_date >= todayDate() ? session.session_date : "",
         start_time: session.start_time?.substring(0, 5) || "",
         end_time: session.end_time?.substring(0, 5) || "",
         tentor_id: safeTentorId,
@@ -253,10 +258,9 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
               
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-2">Tanggal Baru</label>
-                <input 
-                  type="date" 
-                  value={formData.session_date}
-                  onChange={(e) => setFormData({...formData, session_date: e.target.value})}
+                <DateField 
+                  minDate={fromIsoDate(todayDate())} value={formData.session_date}
+                  onChange={(v) => setFormData({...formData, session_date: v})}
                   className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-bold"
                 />
               </div>
@@ -264,19 +268,17 @@ export default function RescheduleModal({ open, session, onClose, onSuccess }) {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-2">Jam Mulai</label>
-                  <input 
-                    type="time" 
+                  <TimeField 
                     value={formData.start_time}
-                    onChange={(e) => setFormData({...formData, start_time: e.target.value})}
+                    onChange={(v) => setFormData({...formData, start_time: v})}
                     className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-bold font-mono"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-2">Jam Selesai</label>
-                  <input 
-                    type="time" 
+                  <TimeField 
                     value={formData.end_time}
-                    onChange={(e) => setFormData({...formData, end_time: e.target.value})}
+                    onChange={(v) => setFormData({...formData, end_time: v})}
                     className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none font-bold font-mono"
                   />
                 </div>

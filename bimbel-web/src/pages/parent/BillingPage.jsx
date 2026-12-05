@@ -11,6 +11,8 @@ import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
 import { downloadFile } from "@/utils/download";
+import DateField from "@/components/ui/DateField";
+import { fromIsoDate } from "@/utils/date";
 
 const MAX_PROOF_SIZE = 5 * 1024 * 1024;
 
@@ -245,7 +247,7 @@ function PaymentProofModal({ invoice, onClose, onDone }) {
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">Tanggal Transfer</label>
-              <input type="date" required max={todayDate()} value={form.payment_date} onChange={e => setForm({ ...form, payment_date: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-sm" />
+              <DateField required maxDate={fromIsoDate(todayDate())} value={form.payment_date} onChange={(v) => setForm({ ...form, payment_date: v })} className="w-full rounded-xl border px-3 py-2 text-sm" />
             </div>
           </div>
           <input required placeholder="Bank / e-wallet pengirim (mis. BCA, DANA)" value={form.payment_channel} onChange={e => setForm({ ...form, payment_channel: e.target.value })} className="w-full rounded-xl border px-3 py-2 text-sm" />

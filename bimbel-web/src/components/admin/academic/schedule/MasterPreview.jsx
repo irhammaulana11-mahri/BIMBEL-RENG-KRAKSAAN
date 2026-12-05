@@ -5,6 +5,9 @@ import { useConfirm } from "@/components/ui/confirmation";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { deactivatePatternMessage, deletePatternMessage, formatDay } from "@/utils/schedule";
 import { DAY_MAP } from "@/components/constants/schedule.constants"; // pastikan path sesuai
+import DateField from "@/components/ui/DateField";
+import { fromIsoDate } from "@/utils/date";
+import { todayDate } from "@/utils/format";
 
 export default function MasterPreview({ open, master, onClose, onEditPattern, onToggleStatus, onActionComplete }) {
   const { confirm } = useConfirm();
@@ -194,7 +197,7 @@ export default function MasterPreview({ open, master, onClose, onEditPattern, on
                 </label>
                 <label className="text-xs font-bold text-gray-600">
                   Mulai tanggal (opsional)
-                  <input type="date" value={extra.start_date} onChange={(e) => setExtra({ ...extra, start_date: e.target.value })}
+                  <DateField minDate={fromIsoDate(todayDate())} value={extra.start_date} onChange={(v) => setExtra({ ...extra, start_date: v })}
                     className="mt-1 w-full rounded-xl border border-gray-200 px-2.5 py-2 text-sm" />
                 </label>
               </div>

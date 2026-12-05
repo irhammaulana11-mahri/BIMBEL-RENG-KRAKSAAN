@@ -40,6 +40,8 @@ class ScheduleRequest extends FormRequest
             'count.between'                  => 'Jumlah pertemuan 1 sampai 52.',
             'start_date.after_or_equal'      => 'Tanggal mulai tidak boleh sudah lewat.',
             'sessions.*.session_date.after_or_equal' => 'Tanggal sesi tidak boleh sudah lewat.',
+            'apply_date.required'       => 'Tanggal berlaku wajib diisi.',
+            'apply_date.after_or_equal' => 'Tanggal berlaku tidak boleh sudah lewat.',
             'location_id.required'           => 'Lokasi wajib dipilih untuk kelas Reguler.',
         ];
     }
@@ -60,7 +62,7 @@ class ScheduleRequest extends FormRequest
                 'meeting_url'  => ['nullable', 'url'],
                 // 🟢 Pilihan penerapan perubahan pola ke session
                 'apply_method' => ['required', 'in:none,uncompleted,date'], 
-                'apply_date'   => ['required_if:apply_method,date', 'nullable', 'date'],
+                'apply_date'   => ['exclude_unless:apply_method,date', 'required', 'date_format:Y-m-d', 'after_or_equal:' . LocalTime::today()],
             ],
             
             'addSessions' => [

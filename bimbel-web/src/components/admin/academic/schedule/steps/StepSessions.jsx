@@ -1,6 +1,8 @@
 import { Pencil } from "lucide-react";
 import { todayDate } from "@/utils/format";
 import { formatDay } from "@/utils/schedule";
+import DateField from "@/components/ui/DateField";
+import { fromIsoDate } from "@/utils/date";
 
 export default function StepSessions({ formData, setFormData }) {
   
@@ -40,13 +42,14 @@ export default function StepSessions({ formData, setFormData }) {
                   <td className="p-3">
                     {/* Admin Bisa Mengubah Tanggal Secara Live */}
                     <div className="flex items-center gap-2">
-                      <input 
-                        type="date"
-                        min={todayDate()}
+                      <div className="w-36 shrink-0">
+                      <DateField
+                        minDate={fromIsoDate(todayDate())}
                         value={ses.session_date}
-                        onChange={(e) => handleEditDate(ses.id, e.target.value)}
+                        onChange={(v) => handleEditDate(ses.id, v)}
                         className="border border-gray-200 rounded-lg px-2 py-1 text-xs font-mono font-bold bg-white focus:border-blue-500"
                       />
+                      </div>
                       <Pencil size={12} className="text-gray-400" />
                       <span className="text-xs font-bold text-gray-700">{formatDay(ses.session_date, { weekday: "long" })}</span>
                     </div>

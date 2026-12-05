@@ -13,6 +13,7 @@ import {
 } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
+import DateField from "@/components/ui/DateField";
 
 export default function ParentProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -284,7 +285,7 @@ function RegistrationModal({ open, onClose, onDone }) {
               <option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option>
             </select>
           </div>
-          <div><label className={labelClass}>Tanggal Lahir</label><input type="date" value={form.birth_date} onChange={(e) => setForm({ ...form, birth_date: e.target.value })} className={inputClass} /></div>
+          <div><label className={labelClass}>Tanggal Lahir</label><DateField value={form.birth_date} onChange={(v) => setForm({ ...form, birth_date: v })} className={inputClass} /></div>
         </div>
         <div><label className={labelClass}>Asal Sekolah</label><input maxLength={150} value={form.school_name} onChange={(e) => setForm({ ...form, school_name: e.target.value })} className={inputClass} /></div>
         <div>

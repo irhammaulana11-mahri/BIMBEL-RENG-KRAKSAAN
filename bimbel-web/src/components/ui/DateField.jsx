@@ -25,8 +25,10 @@ export default function DateField({ value, onChange, className = "", minDate, ma
         dropdownMode="select"
         autoComplete="off"
         wrapperClassName="w-full"
-        popperClassName="!z-30"
-        className={`${className} pr-10`}
+        // Dirender di body agar tidak terpotong modal/drawer yang bisa digulir
+        portalId="datepicker-portal"
+        popperClassName="!z-[10000]"
+        className={`${className} w-full pr-10`}
       />
       <Calendar size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
     </div>

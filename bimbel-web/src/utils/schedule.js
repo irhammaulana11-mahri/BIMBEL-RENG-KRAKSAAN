@@ -151,6 +151,36 @@ export function sessionRange(sessions) {
   return dates.length ? `${formatDay(dates[0])} – ${formatDay(dates[dates.length - 1])}` : "-";
 }
 
+const JENJANG = ["TK", "SD", "SMP", "SMA", "SMK", "UMUM"];
+const rank = (name) => (name === "Lainnya" ? 99 : JENJANG.indexOf(name) + 1 || 50);
+
+/** Pilihan wizard: jenjang -> tingkat -> kelas yang masih perlu dijadwalkan. Yang tanpa kelas tidak ikut. */
+export function classTree(classes, levels) {
+  const tree = new Map();
+  const levelOf = (jenjang, id, name, order) => {
+    if (!tree.has(jenjang)) tree.set(jenjang, new Map());
+    const rows = tree.get(jenjang);
+    if (!rows.has(id)) rows.set(id, { id, name, order, classes: [] });
+    return rows.get(id);
+  };
+
+  classes.forEach((c) => {
+    const master = levels.find((l) => l.id === c.education_level_id);
+    const jenjang = master?.education_level || c.education_level || "Lainnya";
+    levelOf(jenjang, c.education_level_id || "none", master?.display_name || c.display_name || "Tanpa tingkat", master?.grade_level ?? 999).classes.push(c);
+  });
+
+  return [...tree.entries()]
+    .sort(([a], [b]) => rank(a) - rank(b))
+    .map(([name, rows]) => ({
+      name,
+      count: [...rows.values()].reduce((total, level) => total + level.classes.length, 0),
+      levels: [...rows.values()]
+        .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, "id", { numeric: true }))
+        .map(({ id, name: label, classes: list }) => ({ id, name: label, classes: list })),
+    }));
+}
+
 const STATUSES = {
   SCHEDULED: ["Terjadwal", "bg-slate-100 text-slate-700 border-slate-200", "bg-slate-300"],
   PREPARING: ["Persiapan", "bg-sky-50 text-sky-700 border-sky-200", "bg-sky-400"],

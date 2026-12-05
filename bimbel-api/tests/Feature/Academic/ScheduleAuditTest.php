@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\BuildsAuditFixtures;
 use Tests\TestCase;
 
-/** Menu Jadwal: pola tambahan, tanggal lampau, lokasi kelas reguler, dan notifikasi hapus pola. */
+/** Menu Jadwal: pola tambahan, tanggal lampau, lokasi kelas reguler, notifikasi hapus pola, dan tanggal lampau saat memindah. */
 class ScheduleAuditTest extends TestCase
 {
     use BuildsAuditFixtures;
@@ -80,6 +80,31 @@ class ScheduleAuditTest extends TestCase
 
         $this->wizard($this->second)->assertCreated();
         $this->assertSame(2, DB::table('academic.schedules')->where('class_id', $this->f['cA'])->count());
+    }
+
+    public function test_pindah_jadwal_menolak_tanggal_yang_sudah_lewat(): void
+    {
+        DB::table('academic.schedule_sessions')->where('id', $this->f['ssA'])->update(['status' => 'SCHEDULED']);
+        $data = ['session_date' => '2027-01-29', 'start_time' => '07:00', 'end_time' => '08:00', 'tentor_id' => $this->f['tA'], 'reason' => 'x'];
+        $before = DB::table('academic.schedule_sessions')->where('id', $this->f['ssA'])->value('session_date');
+
+        $this->api('POST', '/admin/schedules/sessions/validate-reschedule', $this->token, $data + ['schedule_session_id' => $this->f['ssA']])
+            ->assertStatus(422)->assertJsonPath('errors.session_date.0', 'Tanggal baru tidak boleh sudah lewat.');
+        $this->api('PUT', "/admin/schedules/sessions/{$this->f['ssA']}/reschedule", $this->token, $data)
+            ->assertStatus(422)->assertJsonPath('errors.session_date.0', 'Tanggal baru tidak boleh sudah lewat.');
+        $this->assertSame($before, DB::table('academic.schedule_sessions')->where('id', $this->f['ssA'])->value('session_date'));
+
+        // Hari ini masih boleh
+        $this->api('PUT', "/admin/schedules/sessions/{$this->f['ssA']}/reschedule", $this->token, ['session_date' => '2027-02-01'] + $data)->assertOk();
+    }
+
+    public function test_ubah_pola_menolak_tanggal_berlaku_yang_sudah_lewat(): void
+    {
+        $data = ['day_of_week' => 2, 'start_time' => '07:00', 'end_time' => '08:00', 'tentor_id' => $this->f['tA'], 'apply_method' => 'date'];
+
+        $this->api('PUT', "/admin/schedules/{$this->f['schA']}/pattern", $this->token, $data + ['apply_date' => '2027-01-31'])
+            ->assertStatus(422)->assertJsonPath('errors.apply_date.0', 'Tanggal berlaku tidak boleh sudah lewat.');
+        $this->api('PUT', "/admin/schedules/{$this->f['schA']}/pattern", $this->token, $data + ['apply_date' => '2027-02-01'])->assertOk();
     }
 
     public function test_wizard_menolak_tanggal_yang_sudah_lewat(): void

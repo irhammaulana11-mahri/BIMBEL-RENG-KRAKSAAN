@@ -5,6 +5,7 @@ import Toast from "../ui/Toast";
 import { useToast } from "../../hooks/useToast";
 import { openMaterial } from "@/services/academic/materialService";
 import { materialTarget } from "@/utils/material";
+import TimeField from "@/components/ui/TimeField";
 
 export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionInfo }) {
   const [step, setStep] = useState('SELECT_TYPE'); 
@@ -234,11 +235,11 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Mulai</label>
-          <input type="time" required value={formData.start_time} onChange={e => setFormData({...formData, start_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
+          <TimeField required value={formData.start_time} onChange={(v) => setFormData({...formData, start_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
         </div>
         <div>
           <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Selesai</label>
-          <input type="time" required value={formData.end_time} onChange={e => setFormData({...formData, end_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
+          <TimeField required value={formData.end_time} onChange={(v) => setFormData({...formData, end_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
         </div>
       </div>
       {renderSubmit("Simpan Aktivitas")}
@@ -299,11 +300,11 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Mulai</label>
-          <input type="time" required value={formData.start_time} onChange={e => setFormData({...formData, start_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
+          <TimeField required value={formData.start_time} onChange={(v) => setFormData({...formData, start_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
         </div>
         <div>
           <label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Selesai</label>
-          <input type="time" required value={formData.end_time} onChange={e => setFormData({...formData, end_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
+          <TimeField required value={formData.end_time} onChange={(v) => setFormData({...formData, end_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" />
         </div>
       </div>
       {renderSubmit("Hubungkan Exam")}
@@ -322,8 +323,8 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
         <textarea required rows="4" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Apa fungsi utama teks eksplanasi?" className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500 resize-none"></textarea>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Mulai</label><input type="time" required value={formData.start_time} onChange={e => setFormData({...formData, start_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
-        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Selesai</label><input type="time" required value={formData.end_time} onChange={e => setFormData({...formData, end_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
+        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Mulai</label><TimeField required value={formData.start_time} onChange={(v) => setFormData({...formData, start_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
+        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Selesai</label><TimeField required value={formData.end_time} onChange={(v) => setFormData({...formData, end_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
       </div>
       {renderSubmit("Simpan Aktivitas")}
     </form>
@@ -350,8 +351,8 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
         <textarea rows="2" value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500 resize-none"></textarea>
       </div>
       <div className="grid grid-cols-2 gap-4">
-        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Mulai</label><input type="time" required value={formData.start_time} onChange={e => setFormData({...formData, start_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
-        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Selesai</label><input type="time" required value={formData.end_time} onChange={e => setFormData({...formData, end_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
+        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Mulai</label><TimeField required value={formData.start_time} onChange={(v) => setFormData({...formData, start_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
+        <div><label className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1.5 block">Selesai</label><TimeField required value={formData.end_time} onChange={(v) => setFormData({...formData, end_time: v})} className="w-full border border-gray-300 rounded-xl p-3 text-sm font-bold outline-none focus:border-indigo-500" /></div>
       </div>
       {renderSubmit("Simpan Aktivitas")}
     </form>

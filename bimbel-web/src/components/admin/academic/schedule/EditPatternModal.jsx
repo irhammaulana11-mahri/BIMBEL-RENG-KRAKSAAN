@@ -6,6 +6,10 @@ import { updateSchedulePattern } from "@/services/academic/scheduleService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { getTentors } from "@/services/admin/tentorService"; 
 import { DAY_MAP } from "../../../constants/schedule.constants";
+import DateField from "@/components/ui/DateField";
+import TimeField from "@/components/ui/TimeField";
+import { fromIsoDate } from "@/utils/date";
+import { todayDate } from "@/utils/format";
 
 export default function EditPatternModal({ open, schedule, onClose, onSuccess }) {
   const [loading, setLoading] = useState(false);
@@ -91,11 +95,11 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Mulai</label>
-                <input type="time" value={formData.start_time} onChange={(e) => setFormData({...formData, start_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none"/>
+                <TimeField value={formData.start_time} onChange={(v) => setFormData({...formData, start_time: v})} className="w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none"/>
               </div>
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Selesai</label>
-                <input type="time" value={formData.end_time} onChange={(e) => setFormData({...formData, end_time: e.target.value})} className="w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none"/>
+                <TimeField value={formData.end_time} onChange={(v) => setFormData({...formData, end_time: v})} className="w-full border border-gray-300 rounded-xl p-2.5 text-sm outline-none"/>
               </div>
             </div>
 
@@ -154,7 +158,7 @@ export default function EditPatternModal({ open, schedule, onClose, onSuccess })
                 <div className="w-full">
                   <p className="text-xs font-bold text-gray-900">Terapkan mulai tanggal tertentu</p>
                   {formData.apply_method === "date" && (
-                    <input type="date" required value={formData.apply_date} onChange={(e) => setFormData({...formData, apply_date: e.target.value})} className="mt-2 border border-gray-300 rounded-lg p-2 text-xs outline-none w-1/2"/>
+                    <div className="mt-2 w-40"><DateField required minDate={fromIsoDate(todayDate())} value={formData.apply_date} onChange={(v) => setFormData({...formData, apply_date: v})} className="border border-gray-300 rounded-lg p-2 text-xs outline-none"/></div>
                   )}
                 </div>
               </label>

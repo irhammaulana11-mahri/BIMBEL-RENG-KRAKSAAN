@@ -4,6 +4,7 @@ import ModalShell from "@/components/ui/ModalShell";
 import Button from "@/components/ui/Button";
 import Stepper from "@/components/ui/Stepper";
 import { getUnscheduledClasses } from "@/services/academic/classService";
+import { getEducationLevels } from "@/services/admin/subjectService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi
 import { getApiErrorMessage } from "@/utils/apiError";
@@ -24,6 +25,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
   
   const [locationList, setLocationList] = useState([]);
   const [classList, setClassList] = useState([]);
+  const [levels, setLevels] = useState([]);
   const [conflictError, setConflictError] = useState(null);
   
   const [formData, setFormData] = useState({
@@ -52,10 +54,12 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
 
   const fetchMasterData = async () => {
     try {
-      const [resClass, resLoc] = await Promise.all([
-        getUnscheduledClasses(), 
-        getLocations({ perPage: 100 })
+      const [resClass, resLoc, levelRows] = await Promise.all([
+        getUnscheduledClasses(),
+        getLocations({ perPage: 100 }),
+        getEducationLevels(),
       ]);
+      setLevels(levelRows || []);
       
       setClassList(resClass.data?.data || resClass.data || []);
       setLocationList(resLoc.data?.data || resLoc.data || []);
@@ -159,7 +163,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
       <div className="min-h-[320px]">
         {/* Langkah 2 menampilkan galatnya sendiri */}
         {conflictError && step !== 2 && <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700" role="alert">{conflictError}</p>}
-        {step === 1 && <StepClass formData={formData} setFormData={setFormData} classList={classList} />}
+        {step === 1 && <StepClass formData={formData} setFormData={setFormData} classList={classList} levels={levels} />}
         {step === 2 && (
           <StepPattern
             formData={formData}

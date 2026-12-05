@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { CheckCircle2, Clock, Calendar, AlertCircle, Hourglass, PlayCircle } from "lucide-react";
+import { CheckCircle2, Clock, AlertCircle, Hourglass, PlayCircle } from "lucide-react";
 import { getMyAttendances } from "@/services/tentor/scheduleService";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
 import { CalendarCheck2, ClipboardX } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
+import MonthField from "@/components/ui/MonthField";
 
 const formatMinutes = (minutes) => {
   if (!minutes || minutes <= 0) return "0 menit";
@@ -61,9 +62,8 @@ export default function TentorAttendancePage() {
           <p className="text-sm text-gray-500 mt-0.5">Riwayat kehadiran Anda di setiap sesi KBM. Check-in tercatat saat sesi dimulai, check-out saat sesi diselesaikan.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 bg-white border border-gray-300 rounded-xl px-3 py-2 shadow-sm">
-            <Calendar size={16} className="text-gray-400" />
-            <input type="month" value={month} onChange={e => setMonth(e.target.value)} className="text-xs font-bold text-gray-700 outline-none bg-transparent" />
+          <div className="w-44">
+            <MonthField value={month} onChange={setMonth} className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700 shadow-sm" />
           </div>
           <RefreshButton onClick={loadLogs} loading={loading} />
         </div>

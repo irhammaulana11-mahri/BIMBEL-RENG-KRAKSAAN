@@ -7,6 +7,7 @@ import { SESSION_STATUS, ATTENDANCE_LABEL, formatSessionDate, dateOffset } from 
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
 import RefreshButton from "@/components/ui/RefreshButton";
+import MonthField from "@/components/ui/MonthField";
 
 const RANGES = [
   { value: "upcoming", label: "7 Hari ke Depan" },
@@ -64,7 +65,7 @@ export default function StudentLearningPage() {
               <button key={r.value} onClick={() => setRange(r.value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${range === r.value ? "bg-white text-indigo-600 shadow-xs" : "text-gray-500"}`}>{r.label}</button>
             ))}
           </div>
-          {range === "month" && <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white" />}
+          {range === "month" && <div className="w-44"><MonthField value={month} onChange={setMonth} className="w-full rounded-xl border px-3 py-2 text-sm bg-white" /></div>}
           <RefreshButton onClick={loadSessions} loading={loading} />
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, applyPatternTime, deactivatePatternMessage, deletePatternMessage, formatDay, generateSessions, locationStepReady, patternsReady, periodParams, sessionsKey, sessionsReady, sessionRange, statusInfo, summaryPlace, tentorChoices, toScheduleRow, weekDays, wizardClassForm } from "./schedule";
+import { addDays, applyPatternTime, classTree, deactivatePatternMessage, deletePatternMessage, formatDay, generateSessions, locationStepReady, patternsReady, periodParams, sessionsKey, sessionsReady, sessionRange, statusInfo, summaryPlace, tentorChoices, toScheduleRow, weekDays, wizardClassForm } from "./schedule";
 
 describe("toScheduleRow", () => {
   const session = {
@@ -229,5 +229,33 @@ describe("sessionRange", () => {
   it("merangkum tanggal pertama sampai terakhir", () => {
     expect(sessionRange([{ session_date: "2026-12-14" }, { session_date: "2026-12-07" }])).toBe("Sen, 7 Des 2026 – Sen, 14 Des 2026");
     expect(sessionRange([])).toBe("-");
+  });
+});
+
+describe("classTree", () => {
+  const levels = [
+    { id: "sd5", education_level: "SD", grade_level: 5, display_name: "SD Kelas 5" },
+    { id: "sd4", education_level: "SD", grade_level: 4, display_name: "SD Kelas 4" },
+    { id: "smp7", education_level: "SMP", grade_level: 7, display_name: "SMP Kelas 7" },
+  ];
+  const classes = [
+    { id: "a", education_level: "SD", education_level_id: "sd5" },
+    { id: "b", education_level: "SD", education_level_id: "sd5" },
+    { id: "c", education_level: null, education_level_id: null },
+    { id: "d", education_level: "SD", education_level_id: "sd4" },
+  ];
+
+  it("mengelompokkan kelas per jenjang lalu tingkat berurutan, tanpa yang kosong", () => {
+    const tree = classTree(classes, levels);
+
+    expect(tree.map((j) => [j.name, j.count])).toEqual([["SD", 3], ["Lainnya", 1]]);
+    expect(tree[0].levels.map((l) => [l.name, l.classes.length])).toEqual([["SD Kelas 4", 1], ["SD Kelas 5", 2]]);
+    expect(tree[1].levels).toEqual([{ id: "none", name: "Tanpa tingkat", classes: [classes[2]] }]);
+  });
+
+  it("tetap menampilkan kelas yang tingkatnya tidak ada di data master", () => {
+    const tree = classTree([{ id: "d", education_level: "SMA", education_level_id: "x", display_name: "SMA Kelas 10" }], []);
+
+    expect(tree).toEqual([{ name: "SMA", count: 1, levels: [{ id: "x", name: "SMA Kelas 10", classes: [expect.objectContaining({ id: "d" })] }] }]);
   });
 });

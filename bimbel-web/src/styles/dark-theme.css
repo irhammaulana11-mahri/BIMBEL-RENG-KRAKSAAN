@@ -248,3 +248,27 @@
 /* Latar area konten layout dashboard (lebih gelap dari kartu) */
 .dark .app-main, .dark .app-shell { background-color: var(--dk-bg); }
 .dark .page-card { background-color: var(--dk-surface); }
+
+/* Pemilih tanggal, jam, dan bulan (react-datepicker) */
+.dark .react-datepicker,
+.dark .react-datepicker__header,
+.dark .react-datepicker__time-container,
+.dark .react-datepicker__time,
+.dark .react-datepicker__time-box,
+.dark .react-datepicker__time-list { background-color: var(--dk-surface-2); border-color: var(--dk-surface-4); color: #e2e8f0; }
+.dark .react-datepicker__current-month,
+.dark .react-datepicker-time__header,
+.dark .react-datepicker__day-name,
+.dark .react-datepicker__day,
+.dark .react-datepicker__month-text { color: #e2e8f0; }
+.dark .react-datepicker__day--disabled { color: #64748b; }
+.dark .react-datepicker__day:hover,
+.dark .react-datepicker__month-text:hover,
+.dark .react-datepicker__time-list-item:hover { background-color: var(--dk-surface-4) !important; }
+.dark .react-datepicker__day--keyboard-selected,
+.dark .react-datepicker__month-text--keyboard-selected,
+.dark .react-datepicker__day--selected,
+.dark .react-datepicker__month-text--selected,
+.dark .react-datepicker__time-list-item--selected { background-color: #216ba5 !important; color: #fff; }
+.dark .react-datepicker__month-dropdown-container select,
+.dark .react-datepicker__year-dropdown-container select { background-color: var(--dk-surface-3); color: #e2e8f0; }

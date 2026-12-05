@@ -13,6 +13,10 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
 import LocationRequestList from "../../components/shared/LocationRequestList";
 import RefreshButton from "../../components/ui/RefreshButton";
+import DateField from "@/components/ui/DateField";
+import MonthField from "@/components/ui/MonthField";
+import TimeField from "@/components/ui/TimeField";
+import { fromIsoDate } from "@/utils/date";
 
 const RANGES = [
   { value: "week", label: "7 Hari" },
@@ -124,7 +128,7 @@ export default function ParentSchedulePage() {
                 <button key={r.value} onClick={() => setRange(r.value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${range === r.value ? "bg-white text-blue-600 shadow-xs" : "text-gray-500 hover:text-gray-700"}`}>{r.label}</button>
               ))}
             </div>
-            {range === "month" && <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white" />}
+            {range === "month" && <div className="w-44"><MonthField value={month} onChange={setMonth} className="w-full rounded-xl border px-3 py-2 text-sm bg-white" /></div>}
             {children.length > 1 && (
               <select value={childFilter} onChange={(e) => setChildFilter(e.target.value)} className="rounded-xl border px-3 py-2 text-sm bg-white">
                 <option value="">Semua anak</option>
@@ -317,11 +321,11 @@ function RescheduleModal({ session, onClose, onDone }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-bold text-gray-400 uppercase">Tanggal Pengganti</label>
-              <input type="date" min={dateOffset(0)} required value={form.proposed_date} onChange={(e) => setForm({ ...form, proposed_date: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm" />
+              <DateField minDate={fromIsoDate(dateOffset(0))} required value={form.proposed_date} onChange={(v) => setForm({ ...form, proposed_date: v })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm" />
             </div>
             <div>
               <label className="text-xs font-bold text-gray-400 uppercase">Jam Mulai</label>
-              <input type="time" required value={form.proposed_start_time} onChange={(e) => setForm({ ...form, proposed_start_time: e.target.value })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm font-mono" />
+              <TimeField required value={form.proposed_start_time} onChange={(v) => setForm({ ...form, proposed_start_time: v })} className="w-full border border-gray-200 rounded-xl p-3 mt-1.5 text-sm font-mono" />
             </div>
           </div>
           <div>
