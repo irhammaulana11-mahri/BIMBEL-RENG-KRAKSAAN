@@ -4,6 +4,7 @@ import MaterialItem from "@/components/student/MaterialItem";
 import { getStudentMaterials } from "@/services/student/learningService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import RefreshButton from "@/components/ui/RefreshButton";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function StudentMaterialPage() {
   const [data, setData] = useState({ subjects: [], total: 0, subject_options: [] });
@@ -61,10 +62,7 @@ export default function StudentMaterialPage() {
           {[...Array(3)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
         </div>
       ) : data.subjects.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
-          <BookOpen className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          {filters.keyword || filters.subject_id ? "Tidak ada materi yang cocok." : "Belum ada materi untuk kelas Anda."}
-        </div>
+        <EmptyState card title="Belum ada materi" description={filters.keyword || filters.subject_id ? "Tidak ada materi yang cocok." : "Belum ada materi untuk kelas Anda."} />
       ) : (
         <div className="space-y-4">
           {data.subjects.map((subject) => (

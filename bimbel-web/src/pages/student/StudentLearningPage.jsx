@@ -8,6 +8,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
 import RefreshButton from "@/components/ui/RefreshButton";
 import MonthField from "@/components/ui/MonthField";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const RANGES = [
   { value: "upcoming", label: "7 Hari ke Depan" },
@@ -77,10 +78,7 @@ export default function StudentLearningPage() {
           {[...Array(4)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
         </div>
       ) : grouped.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
-          <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          Tidak ada sesi pada rentang ini.
-        </div>
+        <EmptyState card title="Belum ada sesi" description="Tidak ada sesi pada rentang ini." />
       ) : (
         <div className="space-y-5">
           {grouped.map(([date, items]) => (

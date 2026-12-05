@@ -6,6 +6,7 @@ import { approvalReady } from "@/components/admin/finance/approval";
 import { getAttendanceCorrections, approveAttendanceCorrection, rejectAttendanceCorrection } from "@/services/academic/attendanceService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const STATUS = {
   PENDING: { label: "Menunggu persetujuan", className: "bg-amber-50 text-amber-700" },
@@ -57,7 +58,7 @@ export default function AttendanceCorrectionTab() {
       {message.text && <p className={`text-sm font-semibold ${message.error ? "text-rose-600" : "text-emerald-700"}`}>{message.text}</p>}
 
       {rows.length === 0 ? (
-        <p className="p-8 text-center text-sm text-gray-400 border border-dashed rounded-2xl">Tidak ada koreksi.</p>
+        <EmptyState card title="Tidak ada koreksi" description="Pengajuan koreksi absensi akan tampil di sini." />
       ) : rows.map(c => (
         <div key={c.id} className="border border-gray-200 rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-start gap-3">

@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const TYPE_TABS = [
   { value: "BILLING", label: "Tagihan Wali", hint: "Menentukan nominal tagihan siswa per kelas per bulan." },
@@ -111,9 +112,7 @@ export default function FeeRuleTab({ onNotify }) {
       {loading ? (
         <p className="p-8 text-center text-sm text-gray-400">Memuat aturan...</p>
       ) : list.length === 0 ? (
-        <div className="border border-dashed border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
-          Belum ada aturan {activeTab.label.toLowerCase()}. Perhitungan memakai cara lama.
-        </div>
+        <EmptyState card title="Belum ada aturan" description={`Belum ada aturan ${activeTab.label.toLowerCase()}. Perhitungan memakai cara lama.`} />
       ) : (
         <div className="border border-gray-200 rounded-2xl overflow-x-auto">
           <table className="ui-table w-full text-sm min-w-[720px]">

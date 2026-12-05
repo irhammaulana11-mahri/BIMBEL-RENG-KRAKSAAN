@@ -5,6 +5,7 @@ import Toast from "@/components/ui/Toast";
 import RefreshButton from "@/components/ui/RefreshButton";
 import { useToast } from "@/hooks/useToast";
 import { getStudentExams, startStudentExam, getApiErrorMessage } from "@/services/exam/examService";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function StudentExamPage() {
   const navigate = useNavigate();
@@ -71,9 +72,7 @@ export default function StudentExamPage() {
       <section>
         <h2 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-3">Sedang Dibuka</h2>
         {data.available.length === 0 ? (
-          <div className="bg-white border border-dashed border-gray-300 rounded-2xl p-8 text-center text-sm font-bold text-gray-400">
-            Tidak ada ujian yang sedang dibuka. Ujian sesi akan muncul saat tentor memulainya.
-          </div>
+          <EmptyState card title="Tidak ada ujian yang dibuka" description="Ujian sesi akan muncul saat tentor memulainya." />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {data.available.map(item => {
@@ -130,7 +129,7 @@ export default function StudentExamPage() {
       <section>
         <h2 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-3">Riwayat Hasil</h2>
         {data.history.length === 0 ? (
-          <div className="bg-white border border-gray-200 rounded-2xl p-8 text-center text-sm font-bold text-gray-400">Belum ada ujian yang dikerjakan.</div>
+          <EmptyState card title="Belum ada riwayat" description="Belum ada ujian yang dikerjakan." />
         ) : (
           <div className="bg-white border border-gray-200 rounded-2xl divide-y divide-gray-100">
             {data.history.map(r => (

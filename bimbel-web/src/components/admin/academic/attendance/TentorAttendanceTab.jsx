@@ -6,6 +6,7 @@ import AttendanceSessionGrid from "./AttendanceSessionGrid";
 import { getTentorAttendances } from "@/services/academic/attendanceService";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function TentorAttendanceTab() {
   const [loading, setLoading] = useState(false);
@@ -149,7 +150,7 @@ export default function TentorAttendanceTab() {
       {loading ? (
         <div className="p-12 text-center text-sm font-bold text-gray-400 animate-pulse">Memuat data absensi tentor...</div>
       ) : attendances.length === 0 ? (
-        <div className="p-12 text-center text-sm font-bold text-gray-400 border border-gray-200 rounded-2xl bg-white">Tidak ada jadwal KBM pada rentang waktu ini.</div>
+        <EmptyState card title="Belum ada jadwal KBM" description="Tidak ada jadwal KBM pada rentang waktu ini." />
       ) : viewMode === "table" ? (
         
         /* 1. VIEW TABLE */

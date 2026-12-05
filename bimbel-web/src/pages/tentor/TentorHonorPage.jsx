@@ -6,6 +6,7 @@ import { downloadFile } from "@/utils/download";
 import { getTentorHonor, confirmHonorReceipt, getHonorTransferProof, PAYROLL_STATUS, RECEIPT_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function TentorHonorPage() {
   const [data, setData] = useState(null);
@@ -113,7 +114,7 @@ export default function TentorHonorPage() {
       <div className="bg-white border border-gray-200 rounded-2xl">
         <div className="px-5 py-4 border-b border-gray-100 font-black text-gray-900">Riwayat Payroll</div>
         {data.history.length === 0 ? (
-          <p className="p-8 text-center text-sm font-bold text-gray-400">Belum ada payroll.</p>
+          <EmptyState title="Belum ada payroll" description="Riwayat honor Anda akan tampil di sini." />
         ) : (
           <div className="divide-y divide-gray-100">
             {data.history.map(h => (

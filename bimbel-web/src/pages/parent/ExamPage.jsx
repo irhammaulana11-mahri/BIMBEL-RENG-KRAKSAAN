@@ -15,6 +15,7 @@ import { formatScore } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function ExamPage() {
   const [results, setResults] = useState([]);
@@ -119,10 +120,7 @@ export default function ExamPage() {
           {[...Array(4)].map((_, i) => <div key={i} className="h-48 rounded-2xl bg-slate-100" />)}
         </div>
       ) : filteredResults.length === 0 ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-10 text-center text-gray-400 text-sm">
-          <ClipboardList className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          {results.length === 0 ? "Belum ada ujian yang dikerjakan." : "Tidak ada ujian pada kategori ini."}
-        </div>
+        <EmptyState card title="Belum ada ujian" description={results.length === 0 ? "Belum ada ujian yang dikerjakan." : "Tidak ada ujian pada kategori ini."} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredResults.map((r) => (

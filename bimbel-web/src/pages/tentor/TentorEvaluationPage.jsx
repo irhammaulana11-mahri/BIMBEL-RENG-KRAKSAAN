@@ -12,6 +12,7 @@ import {
 } from "@/services/exam/examService";
 import TablePagination from "@/components/ui/table/TablePagination";
 import useClientPagination from "@/hooks/useClientPagination";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function TentorEvaluationPage() {
   const [searchParams] = useSearchParams();
@@ -99,9 +100,7 @@ export default function TentorEvaluationPage() {
       {loading ? (
         <div className="p-12 text-center text-sm font-bold text-gray-400 animate-pulse">Memuat hasil ujian...</div>
       ) : results.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center text-sm font-bold text-gray-400">
-          {status === "SUBMITTED" ? "Tidak ada jawaban yang perlu dinilai." : "Belum ada hasil ujian."}
-        </div>
+        <EmptyState card title="Tidak ada hasil ujian" description={status === "SUBMITTED" ? "Tidak ada jawaban yang perlu dinilai." : "Belum ada hasil ujian."} />
       ) : (
         <div className="border border-gray-200 rounded-2xl bg-white shadow-sm overflow-x-auto">
           <table className="ui-table w-full text-left min-w-[720px]">

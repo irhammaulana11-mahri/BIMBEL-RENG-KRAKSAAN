@@ -7,6 +7,7 @@ import { getTentorProgressNotes, saveTentorProgressNotes, formatScore } from "@/
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
 import MonthField from "@/components/ui/MonthField";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const groupKey = (g) => `${g.class_id}|${g.subject_id}`;
 
@@ -84,10 +85,7 @@ export default function TentorProgressNotePage() {
           {[...Array(3)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}
         </div>
       ) : groups.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-10 text-center text-sm text-gray-400">
-          <BookOpen className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          Tidak ada kelas atau mapel yang Anda ajar pada {periodLabel || "periode ini"}.
-        </div>
+        <EmptyState card title="Belum ada kelas" description={`Tidak ada kelas atau mapel yang Anda ajar pada ${periodLabel || "periode ini"}.`} />
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {

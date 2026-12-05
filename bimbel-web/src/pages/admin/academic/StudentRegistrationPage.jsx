@@ -10,6 +10,7 @@ import { getStudentRegistrations, approveStudentRegistration, rejectStudentRegis
 import { REQUEST_STATUS } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const STATUS_TABS = [
   { value: "PENDING", label: "Menunggu" },
@@ -74,7 +75,7 @@ export default function StudentRegistrationPage() {
             {[...Array(4)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-slate-100" />)}
           </div>
         ) : items.length === 0 ? (
-          <div className="border border-gray-200 rounded-2xl p-8 text-center text-gray-400">Tidak ada pendaftaran.</div>
+          <EmptyState card title="Tidak ada pendaftaran" description="Belum ada pendaftaran pada status ini." />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {items.map((r) => (

@@ -22,6 +22,7 @@ import ActivityManagerModal from "./ActivityManagerModal"; // Komponen form terp
 import TentorCheckInPanel from "./TentorCheckInPanel";
 import LocationChangeModal from "../shared/LocationChangeModal";
 import AttendanceCorrectionSection from "./AttendanceCorrectionSection";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function TentorSessionWorkspacePage() {
   const { id } = useParams();
@@ -331,7 +332,7 @@ export default function TentorSessionWorkspacePage() {
 
           <div className="space-y-3">
             {session.activities.length === 0 ? (
-              <div className="p-12 text-center border-2 border-dashed border-gray-200 rounded-2xl"><p className="text-sm font-bold text-gray-400">Belum ada aktivitas.</p></div>
+              <EmptyState card title="Belum ada aktivitas" description="Aktivitas sesi yang Anda tambahkan akan tampil di sini." />
             ) : (
               session.activities.map((act, index) => {
                 const indexNum = String(index + 1).padStart(2, '0');
@@ -448,7 +449,7 @@ export default function TentorSessionWorkspacePage() {
         <div className="bg-white border border-gray-100 rounded-2xl p-6 md:p-8 shadow-sm">
           <h2 className="text-xl font-black text-gray-900 mb-6">Peserta Kelas ({totalStudents})</h2>
           {totalStudents === 0 ? (
-            <div className="p-12 text-center border-2 border-dashed border-gray-200 rounded-2xl"><p className="text-sm font-bold text-gray-400">Belum ada siswa terdaftar di kelas ini.</p></div>
+            <EmptyState card title="Belum ada siswa" description="Belum ada siswa terdaftar di kelas ini." />
           ) : (
             <div className="divide-y divide-gray-100">
               {session.students.map((student, index) => (
@@ -487,7 +488,7 @@ export default function TentorSessionWorkspacePage() {
           </div>
 
           {totalStudents === 0 ? (
-            <div className="p-12 text-center border-2 border-dashed border-gray-200 rounded-2xl"><p className="text-sm font-bold text-gray-400">Belum ada siswa terdaftar di kelas ini.</p></div>
+            <EmptyState card title="Belum ada siswa" description="Belum ada siswa terdaftar di kelas ini." />
           ) : (
             <div className="space-y-3">
               {session.students.map(student => {

@@ -8,6 +8,7 @@ import { CalendarCheck2, ClipboardX } from "lucide-react";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import MonthField from "@/components/ui/MonthField";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const formatMinutes = (minutes) => {
   if (!minutes || minutes <= 0) return "0 menit";
@@ -103,10 +104,7 @@ export default function TentorAttendancePage() {
           {[...Array(4)].map((_, i) => <div key={i} className="h-16 rounded-2xl bg-slate-100" />)}
         </div>
       ) : logs.length === 0 ? (
-        <div className="bg-white border border-gray-200 rounded-2xl p-12 text-center text-sm font-bold text-gray-400">
-          <CalendarCheck2 className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          Tidak ada sesi KBM pada bulan ini.
-        </div>
+        <EmptyState card title="Belum ada sesi KBM" description="Tidak ada sesi KBM pada bulan ini." />
       ) : (
         <>
           {/* Mobile Card View */}

@@ -14,6 +14,7 @@ import {
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
 import DateField from "@/components/ui/DateField";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function ParentProfilePage() {
   const [profile, setProfile] = useState(null);
@@ -112,7 +113,7 @@ export default function ParentProfilePage() {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {profile.children.length === 0 && (
-                <div className="col-span-2 bg-white rounded-2xl border border-gray-200 p-8 text-center text-gray-400 italic">Belum ada anak yang terdaftar pada akun ini.</div>
+                <EmptyState card className="col-span-2" title="Belum ada anak" description="Belum ada anak yang terdaftar pada akun ini." />
               )}
               {profile.children.map((child) => (
                 <div key={child.id} className="bg-white rounded-2xl border border-gray-200 p-5 shadow-xs space-y-3">

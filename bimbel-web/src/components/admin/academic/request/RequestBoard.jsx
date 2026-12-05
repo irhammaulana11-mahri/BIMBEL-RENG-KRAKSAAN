@@ -8,6 +8,7 @@ import useClientPagination from "@/hooks/useClientPagination";
 import { useToast } from "@/hooks/useToast";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { filterRequests } from "@/utils/requests";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const STATUS_TABS = [
   { value: "PENDING", label: "Menunggu" },
@@ -102,9 +103,7 @@ export default function RequestBoard({ title, description, fetcher, pendingKey, 
           {[...Array(3)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-slate-100" />)}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="border border-gray-200 rounded-2xl p-8 text-center text-gray-400">
-          {items.length ? "Tidak ada pengajuan yang cocok dengan pencarian." : "Tidak ada pengajuan."}
-        </div>
+        <EmptyState card title="Tidak ada pengajuan" description={items.length ? "Tidak ada pengajuan yang cocok dengan pencarian." : "Belum ada pengajuan pada status ini."} />
       ) : (
         <div className="space-y-3">
           {pageRows.map((r) => <div key={r.id}>{renderCard(r, (mode) => setDecision({ item: r, mode }))}</div>)}

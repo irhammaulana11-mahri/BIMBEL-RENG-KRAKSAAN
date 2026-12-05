@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Wallet, CheckCircle2, Paperclip, Hourglass, Receipt } from "lucide-react";
+import { Wallet, CheckCircle2, Paperclip, Hourglass } from "lucide-react";
 import { getParentInvoices, getParentPayments, getParentPaymentProof, paymentBadge } from "@/services/finance/financeService";
 import { formatRupiah } from "@/utils/format";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
 import { Link, useNavigate } from "react-router-dom";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function FinancePage() {
   const [summary, setSummary] = useState({ outstanding: 0 });
@@ -101,10 +102,7 @@ export default function FinancePage() {
             {[...Array(3)].map((_, i) => <div key={i} className="h-16 rounded-xl bg-slate-100" />)}
           </div>
         ) : filteredPayments.length === 0 ? (
-          <div className="p-10 text-center text-sm text-gray-400">
-            <Receipt className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-            Belum ada pembayaran pada kategori ini.
-          </div>
+          <EmptyState title="Belum ada pembayaran" description="Belum ada pembayaran pada kategori ini." />
         ) : (
           <div className="divide-y divide-gray-50">
             {filteredPayments.map((p) => (

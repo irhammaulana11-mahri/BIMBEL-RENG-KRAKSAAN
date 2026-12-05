@@ -13,6 +13,7 @@ import InvoiceDrawer from "../../components/parent/InvoiceDrawer";
 import { downloadFile } from "@/utils/download";
 import DateField from "@/components/ui/DateField";
 import { fromIsoDate } from "@/utils/date";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const MAX_PROOF_SIZE = 5 * 1024 * 1024;
 
@@ -112,10 +113,7 @@ export default function ParentBillingPage() {
           {[...Array(3)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-slate-100" />)}
         </div>
       ) : invoices.filter((inv) => statusFilter === "ALL" ? true : statusFilter === "PAID" ? inv.status === "PAID" : ["UNPAID", "PARTIAL"].includes(inv.status)).length === 0 ? (
-        <div className="bg-white border border-gray-100 rounded-2xl p-10 text-center text-sm text-gray-400">
-          <Receipt className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-          Tidak ada tagihan pada kategori ini.
-        </div>
+        <EmptyState card title="Tidak ada tagihan" description="Tidak ada tagihan pada kategori ini." />
       ) : (
         <div className="space-y-4">
           {invoices

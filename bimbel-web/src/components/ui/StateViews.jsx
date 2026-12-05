@@ -1,15 +1,16 @@
 import { Inbox, AlertCircle, RefreshCw } from "lucide-react";
 import Button from "./Button";
 
-export function EmptyState({ icon: Icon = Inbox, title = "Belum ada data", description, action }) {
+// Tampilan "tidak ada data" yang sama untuk tabel dan daftar. card: beri bingkai bila tidak berada di dalam kartu.
+export function EmptyState({ icon: Icon = Inbox, title = "Belum ada data", description, action, card = false, className = "" }) {
   return (
-    <div className="py-10 px-4 text-center flex flex-col items-center justify-center">
-      <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
-        <Icon className="w-6 h-6" />
+    <div className={`px-6 py-16 flex flex-col items-center justify-center text-center ${card ? "bg-white border border-gray-200 rounded-2xl shadow-xs" : ""} ${className}`}>
+      <div className="rounded-full bg-slate-100 p-4">
+        <Icon size={32} className="text-slate-400" />
       </div>
-      <p className="text-sm font-bold text-slate-700">{title}</p>
-      {description && <p className="text-xs text-slate-500 mt-1 max-w-sm">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+      <h3 className="mt-4 text-base font-semibold text-slate-800">{title}</h3>
+      {description && <p className="mt-1.5 max-w-md text-sm text-slate-500">{description}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }

@@ -17,6 +17,7 @@ import DateField from "@/components/ui/DateField";
 import MonthField from "@/components/ui/MonthField";
 import TimeField from "@/components/ui/TimeField";
 import { fromIsoDate } from "@/utils/date";
+import { EmptyState } from "@/components/ui/StateViews";
 
 const RANGES = [
   { value: "week", label: "7 Hari" },
@@ -144,10 +145,7 @@ export default function ParentSchedulePage() {
             {[...Array(4)].map((_, i) => <div key={i} className="h-44 rounded-2xl bg-slate-100" />)}
           </div>
         ) : grouped.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-gray-400 text-sm">
-            <Calendar className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-            Tidak ada sesi pada rentang ini.
-          </div>
+          <EmptyState card title="Belum ada sesi" description="Tidak ada sesi pada rentang ini." />
         ) : (
           <div className="space-y-5">
             {grouped.map(([date, items]) => (
@@ -164,7 +162,7 @@ export default function ParentSchedulePage() {
         <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
           <div className="px-5 py-4 border-b border-gray-100 font-black text-gray-900">Riwayat Pengajuan Pindah Jadwal</div>
           {requests.length === 0 ? (
-            <p className="p-6 text-center text-sm text-gray-400">Belum ada pengajuan.</p>
+            <EmptyState title="Belum ada pengajuan" description="Pengajuan pindah jadwal Anda akan tampil di sini." />
           ) : (
             <div className="divide-y divide-gray-100">
               {requests.map((r) => (

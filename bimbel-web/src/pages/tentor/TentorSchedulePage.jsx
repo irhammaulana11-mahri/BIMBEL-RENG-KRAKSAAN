@@ -19,6 +19,7 @@ import DateField from "@/components/ui/DateField";
 import MonthField from "@/components/ui/MonthField";
 import TimeField from "@/components/ui/TimeField";
 import { fromIsoDate } from "@/utils/date";
+import { EmptyState } from "@/components/ui/StateViews";
 
 export default function TentorSchedulePage() {
   const navigate = useNavigate();
@@ -205,7 +206,7 @@ export default function TentorSchedulePage() {
         {loading ? (
           <div className="p-12 text-center text-sm font-bold text-gray-400 border border-gray-200 rounded-2xl bg-white animate-pulse">Memuat jadwal...</div>
         ) : schedules.length === 0 ? (
-          <div className="p-12 text-center text-sm font-bold text-gray-400 border border-dashed border-gray-200 rounded-2xl bg-slate-50">{filters.filter_mode === "mendatang" ? "Tidak ada sesi mengajar dalam 30 hari ke depan." : "Tidak ada sesi mengajar."}</div>
+          <EmptyState card title="Belum ada sesi mengajar" description={filters.filter_mode === "mendatang" ? "Tidak ada sesi mengajar dalam 30 hari ke depan." : "Tidak ada sesi mengajar."} />
         ) : (
           <div className="space-y-6">
             {filters.filter_mode === 'hari_ini' ? (

@@ -7,6 +7,7 @@ import {
   TERMS, currentTerm, academicYearOptions, formatScore, formatPercent,
 } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
+import { EmptyState } from "@/components/ui/StateViews";
 
 /**
  * Rapor terbit untuk orang tua (role "parent", bisa filter anak) dan siswa (role "student").
@@ -80,7 +81,7 @@ export default function PublishedReportsBrowser({ role }) {
         <p className="p-10 text-center text-sm text-gray-400">Memuat rapor...</p>
       ) : mode === "monthly" ? (
         reports.length === 0 ? (
-          <div className="bg-white rounded-2xl border p-10 text-center text-sm text-gray-400">Belum ada rapor yang diterbitkan.</div>
+          <EmptyState card title="Belum ada rapor" description="Belum ada rapor yang diterbitkan." />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {reports.map((r) => (
@@ -104,7 +105,7 @@ export default function PublishedReportsBrowser({ role }) {
           </div>
         )
       ) : semesterRows.length === 0 ? (
-        <div className="bg-white rounded-2xl border p-10 text-center text-sm text-gray-400">Belum ada rapor terbit pada semester ini.</div>
+        <EmptyState card title="Belum ada rapor" description="Belum ada rapor terbit pada semester ini." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {semesterRows.map((row) => (
