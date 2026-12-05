@@ -15,7 +15,7 @@ class TentorScheduleResource extends JsonResource {
         $classType = strtoupper($this->schedule->classroom->class_type ?? 'REGULER');
         
         // Format Tanggal
-        $formattedDate = Carbon::parse($this->session_date)->translatedFormat('l, d F Y');
+        $formattedDate = Carbon::parse($this->session_date)->locale('id')->translatedFormat('l, d F Y');
 
         // Lokasi mengikuti jenis kelas (sama dengan titik absen GPS): online / rumah siswa / gedung bimbel
         $target = app(AttendanceLocationService::class)->resolveTarget($this->resource);

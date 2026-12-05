@@ -122,7 +122,10 @@ class ScheduleNotifier {
     }
 
     private function label(Schedule $schedule): string {
-        return "{$schedule->subject?->name} kelas {$schedule->classroom?->name}";
+        $class = (string) $schedule->classroom?->name;
+
+        // Nama kelas seperti "Kelas 5A" tidak diberi kata "kelas" lagi
+        return "{$schedule->subject?->name} " . (preg_match('/^kelas\b/iu', $class) ? $class : "kelas {$class}");
     }
 
     private function day(string $date): string {

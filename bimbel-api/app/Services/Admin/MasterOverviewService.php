@@ -1,6 +1,8 @@
 <?php
 namespace App\Services\Admin;
 
+use Carbon\Carbon;
+use App\Models\Academic\SessionMove;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\LearningLocation;
 use App\Models\Academic\Schedule;
@@ -353,6 +355,11 @@ class MasterOverviewService {
 
         // Riwayat dari data nyata: dibuat, pindah jadwal, lokasi sementara, absen masuk/pulang, batal
         $timeline = collect([['at' => $tz($session->created_at), 'title' => 'Sesi dibuat', 'detail' => "Pertemuan ke-{$session->meeting_no} dari generate jadwal", 'tone' => 'blue']]);
+        $slot = fn($date, $time) => Carbon::parse($date)->locale('id')->translatedFormat('D, j M Y') . ' ' . substr($time, 0, 5);
+        SessionMove::where('session_id', $session->id)->orderBy('created_at')->get()->each(fn($m) => $timeline->push([
+            'at' => $tz($m->created_at), 'tone' => 'amber', 'title' => 'Sesi dipindah',
+            'detail' => "{$slot($m->from_date, $m->from_start_time)} → {$slot($m->to_date, $m->to_start_time)}" . ($m->reason ? " • {$m->reason}" : ''),
+        ]));
         RescheduleRequest::with('requester')->where('session_id', $session->id)->get()->each(fn($r) => $timeline->push([
             'at' => $tz($r->created_at), 'tone' => $r->status === 'APPROVED' ? 'amber' : 'slate',
             'title' => 'Pengajuan pindah jadwal (' . ($r->requester_type === 'PARENT' ? 'orang tua' : 'tentor') . ') - ' . strtolower(['PENDING' => 'menunggu', 'APPROVED' => 'disetujui', 'REJECTED' => 'ditolak', 'CANCELLED' => 'dibatalkan'][$r->status] ?? $r->status),

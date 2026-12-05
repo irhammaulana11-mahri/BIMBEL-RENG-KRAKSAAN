@@ -64,7 +64,7 @@ class ScheduleNotificationTest extends TestCase
 
         $this->assertAudience('session_cancelled', self::FAMILY_A);
         $n = $this->inbox('puA', 'session_cancelled')[0];
-        $this->assertSame('Sesi Mapel Uji kelas Kelas A pada Sen, 1 Mar 2027 jam 08:00 dibatalkan.', $n['message']);
+        $this->assertSame('Sesi Mapel Uji Kelas A pada Sen, 1 Mar 2027 jam 08:00 dibatalkan.', $n['message']);
         $this->assertSame('Tentor sakit', $n['details']['Alasan']);
         $this->assertOthersQuiet();
     }
@@ -77,7 +77,7 @@ class ScheduleNotificationTest extends TestCase
 
         $this->assertAudience('session_moved', self::FAMILY_A + ['tuB' => '/tentor/schedules']);
         $this->assertSame(
-            'Sesi Mapel Uji kelas Kelas A pada Sen, 1 Mar 2027 jam 08:00 dipindah ke Sel, 9 Mar 2027 jam 10:00.',
+            'Sesi Mapel Uji Kelas A pada Sen, 1 Mar 2027 jam 08:00 dipindah ke Sel, 9 Mar 2027 jam 10:00.',
             $this->inbox('suA', 'session_moved')[0]['message']
         );
         $this->assertOthersQuiet(['puB', 'suB']);
@@ -91,7 +91,7 @@ class ScheduleNotificationTest extends TestCase
         $this->as_('admin', 'PUT', "/admin/schedules/{$this->f['schA']}/toggle-status", ['is_active' => false])->assertOk();
 
         $this->assertAudience('session_cancelled', self::FAMILY_A);
-        $this->assertSame('2 sesi Mapel Uji kelas Kelas A mulai Sen, 1 Mar 2027 dibatalkan.', $this->inbox('puA')[0]['message']);
+        $this->assertSame('2 sesi Mapel Uji Kelas A mulai Sen, 1 Mar 2027 dibatalkan.', $this->inbox('puA')[0]['message']);
     }
 
     public function test_ubah_pola_mengirim_satu_ringkasan_dan_diam_bila_sesi_tidak_ikut(): void
@@ -103,7 +103,7 @@ class ScheduleNotificationTest extends TestCase
 
         $this->as_('admin', 'PUT', "/admin/schedules/{$this->f['schA']}/pattern", $pattern + ['apply_method' => 'uncompleted'])->assertOk();
         $this->assertAudience('session_moved', self::FAMILY_A);
-        $this->assertSame('Jadwal Mapel Uji kelas Kelas A berubah: 1 sesi mulai Sel, 2 Mar 2027 jam 13:00.', $this->inbox('puA')[0]['message']);
+        $this->assertSame('Jadwal Mapel Uji Kelas A berubah: 1 sesi mulai Sel, 2 Mar 2027 jam 13:00.', $this->inbox('puA')[0]['message']);
     }
 
     private function submitReschedule(): string

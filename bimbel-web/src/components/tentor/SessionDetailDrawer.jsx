@@ -1,4 +1,5 @@
 import { Clock, Users, Globe, MapPin, Video, PlayCircle, ArrowRightCircle, AlertTriangle, FileText, X } from "lucide-react";
+import { statusInfo } from "@/utils/schedule";
 
 export default function SessionDetailDrawer({ 
   session, 
@@ -11,14 +12,8 @@ export default function SessionDetailDrawer({
   if (!isOpen || !session) return null;
 
   const getStatusBadge = (status) => {
-    switch(status) {
-      case "SCHEDULED": 
-      case "RESCHEDULED": return <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">DIJADWALKAN</span>;
-      case "PREPARING": return <span className="bg-amber-100 text-amber-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">PERSIAPAN</span>;
-      case "IN_PROGRESS": return <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">BERLANGSUNG</span>;
-      case "COMPLETED": return <span className="bg-gray-100 text-gray-600 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">SELESAI</span>;
-      default: return <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">{status}</span>;
-    }
+    const { label, badge } = statusInfo(status);
+    return <span className={`${badge} border px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider`}>{label}</span>;
   };
 
   return (

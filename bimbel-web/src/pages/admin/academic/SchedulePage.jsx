@@ -228,7 +228,7 @@ export default function SchedulePage() {
 
         {/* View Switcher & Utility Buttons */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex bg-slate-200/70 p-0.5 rounded-xl border border-slate-200">
+          <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
             {[
               { id: "timeline", icon: LayoutList, label: "Timeline" },
               { id: "table", icon: Table, label: "Tabel" },

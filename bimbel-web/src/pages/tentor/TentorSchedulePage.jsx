@@ -14,6 +14,7 @@ import { useToast } from "../../hooks/useToast";
 import { REQUEST_STATUS, formatSessionDate, dateOffset } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
+import { statusInfo } from "@/utils/schedule";
 
 export default function TentorSchedulePage() {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ export default function TentorSchedulePage() {
   const { toast, showSuccess, showError, hideToast } = useToast();
   
   const [filters, setFilters] = useState({
-    filter_mode: "hari_ini",
+    filter_mode: "mendatang",
     month: currentPeriod(), // YYYY-MM (waktu lokal)
     keyword: "",
     status: "",
@@ -121,14 +122,8 @@ export default function TentorSchedulePage() {
 
   // --- UI Helpers (Badge & Button) ---
   const getStatusBadge = (status) => {
-    switch(status) {
-      case "SCHEDULED": 
-      case "RESCHEDULED": return <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">DIJADWALKAN</span>;
-      case "PREPARING": return <span className="bg-amber-100 text-amber-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">PERSIAPAN</span>;
-      case "IN_PROGRESS": return <span className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">BERLANGSUNG</span>;
-      case "COMPLETED": return <span className="bg-gray-100 text-gray-600 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">SELESAI</span>;
-      default: return <span className="bg-slate-100 text-slate-600 px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider">{status}</span>;
-    }
+    const { label, badge } = statusInfo(status);
+    return <span className={`${badge} border px-3 py-1 rounded-md text-[10px] font-black uppercase tracking-wider`}>{label}</span>;
   };
 
   const getCardCTAButton = (item) => {
@@ -176,6 +171,7 @@ export default function TentorSchedulePage() {
         <div className="bg-slate-50 border border-gray-200 p-2 md:p-3 rounded-2xl flex flex-col lg:flex-row items-center justify-between gap-4 mb-6">
           
           <div className="flex bg-gray-200/80 p-1 rounded-xl border border-gray-200 w-full lg:w-auto">
+            <button onClick={() => setFilters({...filters, filter_mode: "mendatang"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "mendatang" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Mendatang</button>
             <button onClick={() => setFilters({...filters, filter_mode: "hari_ini"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "hari_ini" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Hari Ini</button>
             <button onClick={() => setFilters({...filters, filter_mode: "minggu_ini"})} className={`flex-1 lg:flex-none px-4 py-2 rounded-lg text-xs font-bold transition-all ${filters.filter_mode === "minggu_ini" ? "bg-white text-indigo-600 shadow-sm" : "text-gray-500"}`}>Minggu Ini</button>
             {/* 🟢 TAB BULANAN */}
@@ -206,7 +202,7 @@ export default function TentorSchedulePage() {
         {loading ? (
           <div className="p-12 text-center text-sm font-bold text-gray-400 border border-gray-200 rounded-2xl bg-white animate-pulse">Memuat jadwal...</div>
         ) : schedules.length === 0 ? (
-          <div className="p-12 text-center text-sm font-bold text-gray-400 border border-dashed border-gray-200 rounded-2xl bg-slate-50">Tidak ada sesi mengajar.</div>
+          <div className="p-12 text-center text-sm font-bold text-gray-400 border border-dashed border-gray-200 rounded-2xl bg-slate-50">{filters.filter_mode === "mendatang" ? "Tidak ada sesi mengajar dalam 30 hari ke depan." : "Tidak ada sesi mengajar."}</div>
         ) : (
           <div className="space-y-6">
             {filters.filter_mode === 'hari_ini' ? (

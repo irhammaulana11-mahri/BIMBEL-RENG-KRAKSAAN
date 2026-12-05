@@ -4,6 +4,7 @@ namespace App\Services\Academic;
 
 use App\Models\Academic\Schedule;
 use App\Models\Academic\ScheduleSession;
+use App\Models\Academic\SessionMove;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\LearningLocation;
 use App\Models\Academic\LocationChangeRequest;
@@ -215,7 +216,9 @@ class ScheduleService {
                 ] + $text);
 
                 foreach ($moves as $move) {
+                    $before = $move['session']->only(['session_date', 'start_time']);
                     $move['session']->update($changes + ['session_date' => $move['date']]);
+                    $this->recordMove($move['session'], $before, 'Pola jadwal diubah');
                 }
                 $this->closePendingRequests($moves->pluck('session.id')->all(), 'Jadwal sesi diubah oleh admin.');
 
@@ -531,6 +534,19 @@ class ScheduleService {
         if ($location) LocationChangeRequest::whereIn('session_id', $sessionIds)->where('status', 'PENDING')->update($values);
     }
 
+    /** $before: [session_date, start_time] sebelum diubah; tanpa perubahan tanggal/jam tidak dicatat. */
+    private function recordMove(ScheduleSession $session, array $before, ?string $reason): void {
+        $slot = fn($date, $time) => substr((string) $date, 0, 10) . ' ' . substr((string) $time, 0, 5);
+        if ($slot($before['session_date'], $before['start_time']) === $slot($session->session_date, $session->start_time)) return;
+
+        SessionMove::create([
+            'session_id' => $session->id,
+            'from_date'  => $before['session_date'], 'from_start_time' => $before['start_time'],
+            'to_date'    => $session->session_date,  'to_start_time'   => $session->start_time,
+            'reason'     => $reason, 'moved_by' => Auth::id(),
+        ]);
+    }
+
     /** Sesi rencana (belum tentu tersimpan) untuk dicek bentrok. */
     private function slot(Schedule $schedule, array $values, ?string $id = null): ScheduleSession {
         $slot = new ScheduleSession(Arr::except($values, ['id', 'created_at', 'updated_at']));
@@ -813,6 +829,8 @@ class ScheduleService {
                 'reason'       => $data['reason'] ?? 'Reschedule operasional',
                 'note'         => $data['note'] ?? null,
             ]);
+
+            $this->recordMove($session, $before, $data['reason'] ?? null);
 
             // Persetujuan pengajuan menutup pengajuan lainnya sendiri
             if (empty($data['from_request'])) {

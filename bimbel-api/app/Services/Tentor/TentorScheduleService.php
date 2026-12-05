@@ -43,6 +43,8 @@ class TentorScheduleService {
         $now = Carbon::now(AttendanceService::TIMEZONE);
         if ($mode === 'hari_ini') {
             $query->whereDate('session_date', $now->toDateString());
+        } elseif ($mode === 'mendatang') {
+            $query->whereBetween('session_date', [$now->toDateString(), $now->copy()->addDays(30)->toDateString()]);
         } elseif ($mode === 'minggu_ini') {
             $query->whereBetween('session_date', [$now->copy()->startOfWeek()->toDateString(), $now->copy()->endOfWeek()->toDateString()]);
         } elseif ($mode === 'bulanan' && !empty($filters['month'])) {
