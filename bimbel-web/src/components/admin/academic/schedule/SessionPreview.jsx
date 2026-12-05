@@ -9,7 +9,7 @@ import { formatDay, statusInfo } from "@/utils/schedule";
 import EditSessionDetailModal from "./EditSessionDetailModal"; // 🟢 Import Komponen Baru
 import RescheduleModal from "./RescheduleModal"; // Pastikan path import sesuai
 import { cancelSession, getSessionOverview } from "@/services/academic/scheduleService";
-import StudentAttendanceModal from "../attendance/StudentAttendanceModal";
+import SessionAttendanceDrawer from "../attendance/SessionAttendanceDrawer";
 import Toast from "../../../../components/ui/Toast";
 import { useToast } from "../../../../hooks/useToast";
 
@@ -297,11 +297,10 @@ export default function SessionPreview({ open, session, onClose, onActionComplet
         onClose={() => setIsEditDetailOpen(false)} 
         onSuccess={(message) => onActionComplete?.(message)}
       />
- <StudentAttendanceModal
-        open={isAttendanceOpen}
-        sessionId={session.id}
+       <SessionAttendanceDrawer
+        sessionId={isAttendanceOpen ? session.id : null}
         onClose={() => setIsAttendanceOpen(false)}
-        onSuccess={() => { setIsAttendanceOpen(false); loadOverview(); if (onActionComplete) onActionComplete(); }}
+        onChanged={() => { loadOverview(); onActionComplete?.(); }}
       />
       <RescheduleModal 
         open={isRescheduleOpen} 

@@ -9,6 +9,8 @@ import { currentPeriod } from "@/utils/format";
 import RefreshButton from "@/components/ui/RefreshButton";
 import MonthField from "@/components/ui/MonthField";
 import { EmptyState } from "@/components/ui/StateViews";
+import AttendanceRecap from "@/components/shared/AttendanceRecap";
+import { countStatuses } from "@/utils/attendance";
 
 const RANGES = [
   { value: "upcoming", label: "7 Hari ke Depan" },
@@ -81,6 +83,7 @@ export default function StudentLearningPage() {
         <EmptyState card title="Belum ada sesi" description="Tidak ada sesi pada rentang ini." />
       ) : (
         <div className="space-y-5">
+          <AttendanceRecap items={[{ id: "saya", ...countStatuses(sessions.map((s) => s.attendance_status)) }].filter((r) => r.total > 0)} />
           {grouped.map(([date, items]) => (
             <div key={date}>
               <p className="text-sm font-black text-gray-700 mb-2 flex items-center gap-2"><Calendar size={16} className="text-gray-400" /> {formatSessionDate(date)}</p>

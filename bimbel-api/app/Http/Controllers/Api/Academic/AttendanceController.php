@@ -7,7 +7,7 @@ use App\Models\Academic\ScheduleSession;
 use App\Services\Academic\AttendanceService;
 use App\Http\Requests\Academic\BulkStudentAttendanceRequest;
 use App\Http\Requests\Academic\GetAttendanceRequest;
-use App\Http\Requests\Academic\GetStudentAttendanceSessionsRequest;
+use Illuminate\Http\Request;
 use App\Http\Requests\Academic\TentorAttendanceRequest;
 
 class AttendanceController extends Controller {
@@ -27,18 +27,24 @@ class AttendanceController extends Controller {
         return response()->json($result, $result['success'] ? 200 : $result['code']);
     }
 
-    public function getTentorLogs(GetAttendanceRequest $request) {
-        $data = $this->attendanceService->getTentorAttendances($request->validated());
-        return response()->json(['success' => true, 'data' => $data], 200);
+    public function getSessions(GetAttendanceRequest $request) {
+        $needs = array_map(fn($sessions) => $sessions->count(), $this->attendanceService->needingAction());
+
+        return response()->json(['success' => true, 'data' => $this->attendanceService->listSessions($request->validated()), 'needs' => $needs], 200);
+    }
+
+    public function complete(Request $request, ScheduleSession $session) {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:150']], [
+            'reason.required' => 'Alasan wajib diisi.',
+            'reason.min'      => 'Alasan minimal 5 karakter.',
+        ]);
+        $result = $this->attendanceService->completeByAdmin($session, $data['reason']);
+
+        return response()->json($result, $result['success'] ? 200 : $result['code']);
     }
 
     public function saveTentor(TentorAttendanceRequest $request, ScheduleSession $session) {
         $result = $this->attendanceService->saveTentorAttendance($session, $request->validated());
         return response()->json($result, $result['success'] ? 200 : $result['code']);
-    }
-
-    public function getStudentSessions(GetStudentAttendanceSessionsRequest $request) {
-        $data = $this->attendanceService->getStudentSessions($request->validated());
-        return response()->json(['success' => true, 'data' => $data], 200);
     }
 }

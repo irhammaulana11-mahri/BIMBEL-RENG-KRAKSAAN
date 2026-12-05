@@ -61,7 +61,7 @@ rincian di `docs/DEPLOY.md` §6 dan `bimbel-android/README.md`. Gradle butuh JDK
   FK jadwal RESTRICT, log audit keuangan append-only). Jangan melonggarkan ini lewat kode aplikasi; baca spesifikasinya dulu.
 - **Mesin tarif**: tagihan & honor dihitung dari aturan `finance.fee_rules` (`FeeRuleEngine`, `InvoiceService`,
   `PayrollService`), bukan dari absensi langsung. Absensi hanya fakta; tanpa aturan berlaku harga paket / tarif per sesi tentor.
-  Tagihan selalu per siswa per kelas per bulan. Absensi siswa dikunci setelah tagihan terbit; koreksi lewat
+  Tagihan selalu per siswa per kelas per bulan. Absensi siswa pada sesi yang sudah selesai dikunci setelah tagihan terbit; koreksi lewat
   pengajuan (tentor ajukan, admin setujui).
 - **Mode operator tunggal**: admin dan super admin dipegang satu orang. `config/finance.php` →
   `FINANCE_APPROVAL_MODE=single_operator` mengizinkan menyetujui pengajuan sendiri, diganti kontrol pengganti

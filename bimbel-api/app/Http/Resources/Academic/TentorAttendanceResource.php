@@ -56,6 +56,10 @@ class TentorAttendanceResource extends JsonResource
             'total_students'    => (int) ($classroom->students_count ?? 0),
             'present_count'     => (int) ($this->present_count ?? 0),
             'is_filled'         => $log !== null || ($this->student_attendances_count ?? 0) > 0,
+            'students_filled'   => min((int) ($this->student_attendances_count ?? 0), (int) ($classroom->students_count ?? 0)),
+            // Belum waktunya: tidak ikut dihitung sebagai "belum diabsen"
+            'is_upcoming'       => !in_array($this->status, ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'], true)
+                && now()->lessThan(\Carbon\Carbon::parse(substr($this->session_date, 0, 10) . ' ' . $this->end_time, AttendanceService::TIMEZONE)),
         ];
     }
 }

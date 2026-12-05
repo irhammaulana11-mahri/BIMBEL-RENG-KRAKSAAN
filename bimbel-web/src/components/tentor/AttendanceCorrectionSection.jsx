@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { X, ClipboardPen } from "lucide-react";
 import ModalIcon from "@/components/ui/ModalIcon";
+import { STATUS_TEXT, STUDENT_STATUSES as STATUSES } from "@/utils/attendance";
 import { requestAttendanceCorrection, getMyAttendanceCorrections } from "@/services/tentor/scheduleService";
 
-const STATUSES = ["HADIR", "IZIN", "SAKIT", "ALPA"];
 const STATUS_BADGE = {
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
   APPROVED: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -52,7 +52,7 @@ export default function AttendanceCorrectionSection({ sessionId, student, refres
             {rows.map((r) => (
               <div key={r.id} className="p-3 border border-gray-200 rounded-xl text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold text-gray-900">{r.student_name}: {r.old_status} → {r.new_status}</p>
+                  <p className="font-bold text-gray-900">{r.student_name}: {STATUS_TEXT[r.old_status] || r.old_status} → {STATUS_TEXT[r.new_status] || r.new_status}</p>
                   <span className={`px-2 py-0.5 rounded-full border font-black text-[10px] ${STATUS_BADGE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
                 </div>
                 <p className="text-gray-500 mt-1">Alasan: {r.reason}</p>
@@ -71,7 +71,7 @@ export default function AttendanceCorrectionSection({ sessionId, student, refres
                 <ModalIcon icon={ClipboardPen} tone="amber" />
                 <div>
                   <h3 className="text-lg font-black text-gray-900">Ajukan koreksi absensi</h3>
-                  <p className="text-xs text-gray-500 mt-0.5">{student.full_name}: status saat ini <b>{student.attendance_status || "BELUM"}</b></p>
+                  <p className="text-xs text-gray-500 mt-0.5">{student.full_name}: status saat ini <b>{STATUS_TEXT[student.attendance_status || "BELUM"]}</b></p>
                 </div>
               </div>
               <button onClick={onClose} className="p-1 text-gray-400 hover:text-gray-700" aria-label="Tutup"><X size={18} /></button>
@@ -83,7 +83,7 @@ export default function AttendanceCorrectionSection({ sessionId, student, refres
                 {STATUSES.filter((s) => s !== student.attendance_status).map((s) => (
                   <button key={s} onClick={() => setNewStatus(s)}
                     className={`px-3 py-1.5 rounded-lg text-[11px] font-black border ${newStatus === s ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-200 hover:border-gray-400"}`}>
-                    {s}
+                    {STATUS_TEXT[s]}
                   </button>
                 ))}
               </div>

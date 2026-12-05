@@ -98,7 +98,7 @@ class AttendanceCorrectionService
             $label = $this->sessionLabel($correction);
             foreach ($admins as $admin) {
                 $admin->notify(new PortalNotification('attendance_correction_requested', 'Tentor mengajukan koreksi absensi',
-                    "{$tentor} mengajukan koreksi absensi {$label}.", ['Alasan' => $correction->reason], '/admin/attandances'));
+                    "{$tentor} mengajukan koreksi absensi {$label}.", ['Alasan' => $correction->reason], '/admin/attandances?tab=koreksi'));
             }
         } catch (Throwable $e) {
             Log::warning('Notifikasi pengajuan koreksi tentor gagal', ['correction' => $correction->id, 'error' => $e->getMessage()]);

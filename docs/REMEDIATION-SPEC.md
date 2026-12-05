@@ -50,6 +50,10 @@ dokumen ini, berhenti dan laporkan, jangan menebak.
 - (b) `academic.tentor_attendances` sesi S sudah `is_payroll_processed = true` (honor PER_STUDENT
   menghitung siswa hadir, lihat `FeeRuleEngine.php:182-189`).
 
+> **Revisi 2026-12-05 (disetujui pemilik):** syarat (a) hanya berlaku bila sesi S sudah `COMPLETED`. Tagihan
+> dihitung dari sesi selesai; mengunci sesi yang belum selesai membuat tentor tidak bisa mengisi absensi maupun
+> mengakhiri sesi ketika tagihan bulanan terbit di awal bulan. Syarat (b) tidak berubah.
+
 **Perilaku.**
 - Semua jalur ubah absensi biasa (Admin `POST admin/attendances/sessions/{session}/students`,
   portal tentor, jalur lain yang ditemukan agent) menolak baris terkunci dengan **422** dan pesan yang

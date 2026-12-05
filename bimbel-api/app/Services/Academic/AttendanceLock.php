@@ -10,7 +10,8 @@ use Carbon\Carbon;
 
 /**
  * Kunci absensi siswa (D-01). Absensi satu siswa di satu sesi terkunci bila:
- * (a) tagihan reguler siswa itu untuk kelas & bulan sesi sudah terbit (bukan CANCELLED), atau
+ * (a) sesi sudah SELESAI dan tagihan reguler siswa itu untuk kelas & bulan sesi sudah terbit (bukan CANCELLED);
+ *     sesi yang belum selesai belum menjadi dasar tagihan, jadi tetap bisa diisi, atau
  * (b) absensi tentor sesi itu sudah diproses payroll (honor per siswa/pertemuan bergantung padanya).
  * Absensi terkunci hanya bisa diubah lewat koreksi yang disetujui.
  */
@@ -35,7 +36,7 @@ class AttendanceLock
     }
 
     public function reason(ScheduleSession $session, string $studentId): ?string {
-        if ($invoice = $this->invoiceFor($session, $studentId)) {
+        if ($session->status === 'COMPLETED' && ($invoice = $this->invoiceFor($session, $studentId))) {
             return "tagihan {$invoice->invoice_no} periode ini sudah terbit";
         }
         if ($detail = $this->payrollDetailFor($session)) {

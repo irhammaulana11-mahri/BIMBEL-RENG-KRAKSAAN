@@ -21,13 +21,39 @@ class TentorWorkspaceScreen extends StatefulWidget {
 
 class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
   final _key = GlobalKey<AsyncViewState>();
+  // Isian yang belum disimpan; dipertahankan walau aktivitas dijalankan atau data dimuat ulang
   final _attendance = <String, String>{};
+  final _notes = <String, String>{};
   bool _busy = false;
   int _correctionTick = 0;
 
   String get _base => '/tentor/sessions/${widget.sessionId}';
 
-  Future<void> _action(Future<dynamic> Function() call, {String? confirm}) async {
+  String _statusOf(Map st) => _attendance['${st['student_id']}'] ?? '${st['attendance_status'] ?? 'BELUM'}';
+
+  String _noteOf(Map st) => _notes['${st['student_id']}'] ?? '${st['note'] ?? ''}';
+
+  bool _hasUnsaved(List students) => students.any((st) =>
+      _statusOf(st) != '${st['attendance_status'] ?? 'BELUM'}' || _noteOf(st) != '${st['note'] ?? ''}');
+
+  Future<void> _saveAttendance(List students) => _action(
+        () => api.post('$_base/attendance', {
+          'attendances': [
+            for (final st in students)
+              {
+                'student_id': st['student_id'],
+                'attendance_status': _statusOf(st),
+                'note': _statusOf(st) == 'HADIR' || _noteOf(st).trim().isEmpty ? null : _noteOf(st).trim(),
+              }
+          ],
+        }),
+        onSuccess: () {
+          _attendance.clear();
+          _notes.clear();
+        },
+      );
+
+  Future<void> _action(Future<dynamic> Function() call, {String? confirm, VoidCallback? onSuccess}) async {
     if (confirm != null) {
       final ok = await showDialog<bool>(
         context: context,
@@ -45,7 +71,7 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
     try {
       final res = await call();
       if (mounted && res is Map && res['message'] != null) showSnack(context, '${res['message']}');
-      _attendance.clear();
+      onSuccess?.call();
       await _key.currentState?.reload();
     } catch (e) {
       if (mounted) showSnack(context, '$e', error: true);
@@ -130,7 +156,10 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
               FilledButton.tonalIcon(
                 onPressed: _busy
                     ? null
-                    : () => _action(() async {
+                    // Setelah diakhiri absensi terkunci, jadi isian yang belum disimpan tidak boleh tertinggal
+                    : _hasUnsaved(students)
+                        ? () => showSnack(context, 'Absensi siswa belum disimpan. Simpan dulu sebelum mengakhiri sesi.', error: true)
+                        : () => _action(() async {
                           // Absen pulang: lokasi GPS ikut dicatat untuk kelas tatap muka
                           final position = needsGps ? await currentPosition() : <String, dynamic>{};
                           return api.post('$_base/end', {...position, 'source': 'ANDROID'});
@@ -236,10 +265,20 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
                         for (final opt in _attendanceOptions)
                           ChoiceChip(
                             label: Text(opt[0] + opt.substring(1).toLowerCase()),
-                            selected: (_attendance['${st['student_id']}'] ?? st['attendance_status']) == opt,
+                            selected: _statusOf(st) == opt,
                             onSelected: (_) => setState(() => _attendance['${st['student_id']}'] = opt),
                           ),
                       ]),
+                    if (!locked && ['IZIN', 'SAKIT', 'ALPA'].contains(_statusOf(st)))
+                      TextFormField(
+                        key: ValueKey('note-${st['student_id']}'),
+                        initialValue: _noteOf(st),
+                        maxLength: 255,
+                        decoration: const InputDecoration(labelText: 'Keterangan', isDense: true, counterText: ''),
+                        onChanged: (v) => setState(() => _notes['${st['student_id']}'] = v),
+                      ),
+                    if (locked && '${st['note'] ?? ''}'.isNotEmpty)
+                      Text('Keterangan: ${st['note']}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
                   ]),
                 ),
               ),
@@ -249,18 +288,7 @@ class _TentorWorkspaceScreenState extends State<TentorWorkspaceScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-                  onPressed: _busy || _attendance.isEmpty
-                      ? null
-                      : () => _action(() => api.post('$_base/attendance', {
-                            'attendances': [
-                              for (final st in students)
-                                {
-                                  'student_id': st['student_id'],
-                                  'attendance_status': _attendance['${st['student_id']}'] ?? st['attendance_status'] ?? 'BELUM',
-                                  'note': st['note'],
-                                }
-                            ],
-                          })),
+                  onPressed: _busy || !_hasUnsaved(students) ? null : () => _saveAttendance(students),
                   icon: const Icon(Icons.save),
                   label: const Text('Simpan absensi'),
                 ),

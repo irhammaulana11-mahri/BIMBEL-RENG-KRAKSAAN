@@ -385,8 +385,9 @@ Route::prefix('admin')
             Route::get('/sessions/{session}/students', [AttendanceController::class, 'getStudentForm']);
             Route::post('/sessions/{session}/students', [AttendanceController::class, 'saveStudentBulk']);
             Route::put('/sessions/{session}/tentor', [AttendanceController::class, 'saveTentor']);
-            Route::get('/tentors', [AttendanceController::class, 'getTentorLogs']);
-            Route::get('/students', [AttendanceController::class, 'getStudentSessions']);
+            Route::get('/sessions', [AttendanceController::class, 'getSessions']);
+            // Admin menutup sesi yang tidak diakhiri tentor
+            Route::post('/sessions/{session}/complete', [AttendanceController::class, 'complete']);
             // Koreksi absensi yang terkunci tagihan/payroll (D-01)
             Route::get('/corrections', [AttendanceCorrectionController::class, 'index']);
             Route::post('/sessions/{session}/corrections', [AttendanceCorrectionController::class, 'store']);

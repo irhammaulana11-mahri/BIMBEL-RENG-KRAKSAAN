@@ -2,13 +2,15 @@
 namespace App\Services\Academic;
 
 use App\Models\Academic\ScheduleSession;
+use App\Models\Academic\SessionActivity;
 use App\Models\Academic\StudentAttendance;
 use App\Models\Academic\TentorAttendance;
 use App\Http\Resources\Academic\TentorAttendanceResource;
-use App\Http\Resources\Academic\StudentAttendanceSessionResource;
 use App\Support\LocalTime;
+use App\Notifications\PortalNotification;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -16,6 +18,9 @@ class AttendanceService {
 
     // Jam sesi (session_date + start_time) ditulis dalam waktu lokal bimbel
     public const TIMEZONE = LocalTime::TIMEZONE;
+
+    // Rentang pencarian sesi yang masih butuh tindakan Admin
+    public const NEED_LOOKBACK_DAYS = 60;
 
     public function __construct(protected AttendanceLocationService $locationService, protected AttendanceLock $lock) {}
 
@@ -37,6 +42,8 @@ class AttendanceService {
                 'status'       => $session->status,
                 'tentor_name'  => $session->tentor->user->name ?? '-',
             ],
+            // Absensi tentor & syarat penyelesaian untuk panel Admin
+            'row' => $this->sessionRow($session->id),
             // Siswa yang absensinya terkunci tagihan/payroll hanya bisa diubah lewat koreksi
             'students' => $this->mapStudentsWithAttendance($session)
                 ->map(fn($s) => $s + ['locked_reason' => $this->lock->reason($session, $s['student_id'])]),
@@ -70,8 +77,8 @@ class AttendanceService {
      * Tidak mengubah status sesi; sesi diselesaikan lewat endSession().
      */
     public function saveBulkStudentAttendance(ScheduleSession $session, array $data): array {
-        if ($session->status === 'CANCELLED') {
-            return ['success' => false, 'code' => 422, 'message' => 'Sesi yang dibatalkan tidak dapat diabsen.'];
+        if ($refusal = $this->inputRefusal($session)) {
+            return ['success' => false, 'code' => 422, 'message' => $refusal];
         }
 
         $enrolledIds = $session->schedule->classroom
@@ -208,6 +215,10 @@ class AttendanceService {
      * Koreksi / input manual absensi tentor oleh Admin.
      */
     public function saveTentorAttendance(ScheduleSession $session, array $data): array {
+        if ($refusal = $this->inputRefusal($session)) {
+            return ['success' => false, 'code' => 422, 'message' => $refusal];
+        }
+
         if (!$session->tentor_id) {
             return ['success' => false, 'code' => 422, 'message' => 'Sesi ini belum memiliki tentor.'];
         }
@@ -241,42 +252,127 @@ class AttendanceService {
             'checkout_outside_time' => $checkedOutAt ? $this->isOutsideCheckoutWindow($session, $checkedOutAt) : false,
         ])->save();
 
-        $session->setRelation('tentorAttendance', $attendance);
-
         return [
             'success' => true,
             'message' => 'Absensi tentor berhasil disimpan.',
-            'data'    => new TentorAttendanceResource($this->withAttendanceSummary(ScheduleSession::whereKey($session->id))->first()),
+            'data'    => $this->sessionRow($session->id),
         ];
     }
 
-    public function getTentorAttendances(array $filters) {
-        $query = $this->withAttendanceSummary(ScheduleSession::query());
-        $this->applySessionFilters($query, $filters);
-
-        // Urutkan berdasarkan tanggal dan waktu
-        $sessions = $query->orderBy('session_date', 'desc')
-                          ->orderBy('start_time', 'asc')
-                          ->get();
-
-        return TentorAttendanceResource::collection($sessions);
-    }
-
-    public function getStudentSessions(array $filters) {
-        $query = $this->withAttendanceSummary(ScheduleSession::query());
-        $this->applySessionFilters($query, $filters);
-
-        // Filter Status Absensi
-        if (!empty($filters['status'])) {
-            if ($filters['status'] === 'SELESAI') {
-                $query->has('studentAttendances');
-            } elseif ($filters['status'] === 'BELUM') {
-                $query->doesntHave('studentAttendances');
-            }
+    /**
+     * Daftar sesi beserta absensi tentor & siswa (menu Absensi Admin).
+     * filter_mode "perlu": sesi yang butuh tindakan ($filters['need']) dalam NEED_LOOKBACK_DAYS hari terakhir.
+     */
+    public function listSessions(array $filters): array {
+        if (($filters['filter_mode'] ?? null) === 'perlu') {
+            $sessions = $this->needingAction($filters['keyword'] ?? null)[$filters['need']];
+        } else {
+            $query = $this->withAttendanceSummary(ScheduleSession::query());
+            $this->applySessionFilters($query, $filters);
+            $sessions = $query->orderBy('session_date', 'desc')->orderBy('start_time')->get();
         }
 
-        $sessions = $query->orderBy('session_date', 'desc')->orderBy('start_time', 'asc')->get();
-        return StudentAttendanceSessionResource::collection($sessions);
+        return $sessions->map(fn($s) => $this->presentRow($s))->values()->all();
+    }
+
+    /**
+     * Sesi lewat yang masih butuh tindakan: unfinished, students_incomplete, tentor_missing.
+     */
+    public function needingAction(?string $keyword = null): array {
+        $since = Carbon::now(self::TIMEZONE)->subDays(self::NEED_LOOKBACK_DAYS)->toDateString();
+        $query = $this->withAttendanceSummary(ScheduleSession::query())
+            ->where('status', '!=', 'CANCELLED')
+            ->whereBetween('session_date', [$since, LocalTime::today()]);
+        $this->applySessionFilters($query, ['filter_mode' => null, 'keyword' => $keyword]);
+        $past = $query->orderBy('session_date')->orderBy('start_time')->get()->filter(fn($s) => $this->hasEnded($s));
+
+        return [
+            'unfinished'          => $past->where('status', '!=', 'COMPLETED')->values(),
+            'students_incomplete' => $past->filter(fn($s) => in_array($s->status, ['IN_PROGRESS', 'COMPLETED'], true)
+                && $s->student_attendances_count < ($s->schedule?->classroom?->students_count ?? 0))->values(),
+            'tentor_missing'      => $past->filter(fn($s) => !$s->tentorAttendance)->values(),
+        ];
+    }
+
+    /**
+     * Admin menutup sesi yang tidak diakhiri tentor. Syaratnya sama beratnya dengan alur tentor:
+     * tentor tercatat hadir (jam keluar menentukan honor per jam) dan semua siswa sudah diabsen.
+     */
+    public function completeByAdmin(ScheduleSession $session, string $reason): array {
+        $session->load(['schedule.classroom.students', 'studentAttendances', 'tentorAttendance', 'subject', 'tentor.user']);
+
+        if (!$this->canComplete($session)) {
+            return ['success' => false, 'code' => 422, 'message' => 'Hanya sesi yang jamnya sudah lewat dan belum selesai atau batal yang bisa diselesaikan.'];
+        }
+
+        $unfilled = $this->mapStudentsWithAttendance($session)->where('attendance_status', 'BELUM')->count();
+        if ($blockers = $this->completeBlockers($session, $unfilled)) {
+            return ['success' => false, 'code' => 422, 'message' => 'Belum bisa diselesaikan: ' . implode('; ', $blockers) . '.'];
+        }
+
+        DB::transaction(function () use ($session, $reason) {
+            $session->update(['status' => 'COMPLETED']);
+            SessionActivity::where('schedule_session_id', $session->id)->where('status', 'IN_PROGRESS')
+                ->update(['status' => 'COMPLETED', 'completed_at' => now(), 'updated_by' => Auth::id()]);
+            $log = $session->tentorAttendance;
+            $note = 'Diselesaikan Admin ' . (Auth::user()?->name) . ": {$reason}";
+            $log->update(['note' => mb_substr($log->note ? "{$log->note} | {$note}" : $note, 0, 255)]);
+        });
+
+        try {
+            $session->tentor?->user?->notify(new PortalNotification('session_completed_by_admin', 'Sesi diselesaikan Admin',
+                "Sesi {$session->subject?->name} {$session->schedule?->classroom?->name} " . Carbon::parse($session->session_date)->locale('id')->translatedFormat('d M Y') . ' diselesaikan Admin.',
+                ['Alasan' => $reason], '/tentor/attendances'));
+        } catch (\Throwable $e) {
+            Log::warning('Notifikasi sesi diselesaikan Admin gagal', ['session_id' => $session->id, 'error' => $e->getMessage()]);
+        }
+
+        return ['success' => true, 'message' => 'Sesi diselesaikan.', 'data' => $this->sessionRow($session->id)];
+    }
+
+    // Alasan menolak pengisian absensi; null bila boleh diisi
+    private function inputRefusal(ScheduleSession $session): ?string {
+        if ($session->status === 'CANCELLED') return 'Sesi yang dibatalkan tidak dapat diabsen.';
+        // Sesi yang sudah dimulai tentor tetap boleh diisi walau tanggalnya belum tiba
+        if (!in_array($session->status, ['IN_PROGRESS', 'COMPLETED'], true) && $this->dateOf($session) > LocalTime::today()) {
+            return 'Sesi mendatang belum dapat diabsen.';
+        }
+        return null;
+    }
+
+    private function dateOf(ScheduleSession $session): string {
+        return Carbon::parse($session->session_date)->format('Y-m-d');
+    }
+
+    private function hasEnded(ScheduleSession $session): bool {
+        return now()->greaterThan($this->sessionDateTime($session, $session->end_time));
+    }
+
+    private function canComplete(ScheduleSession $session): bool {
+        return !in_array($session->status, ['COMPLETED', 'CANCELLED'], true) && $this->hasEnded($session);
+    }
+
+    private function completeBlockers(ScheduleSession $session, int $unfilled): array {
+        $log = $session->tentorAttendance;
+        $blockers = [];
+        if (!$log || $log->attendance_status !== 'HADIR') $blockers[] = 'catat absensi tentor Hadir';
+        elseif (!$log->checked_out_at) $blockers[] = 'isi jam keluar tentor';
+        if ($unfilled > 0) $blockers[] = "{$unfilled} siswa belum diabsen";
+        return $blockers;
+    }
+
+    private function sessionRow(string $sessionId): array {
+        return $this->presentRow($this->withAttendanceSummary(ScheduleSession::whereKey($sessionId))->firstOrFail());
+    }
+
+    private function presentRow(ScheduleSession $session): array {
+        $canComplete = $this->canComplete($session);
+        $unfilled = max(0, ($session->schedule?->classroom?->students_count ?? 0) - $session->student_attendances_count);
+
+        return (new TentorAttendanceResource($session))->resolve() + [
+            'can_complete'      => $canComplete,
+            'complete_blockers' => $canComplete ? $this->completeBlockers($session, $unfilled) : [],
+        ];
     }
 
     /**

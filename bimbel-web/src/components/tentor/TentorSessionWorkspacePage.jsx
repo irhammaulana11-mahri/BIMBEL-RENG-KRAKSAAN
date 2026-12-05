@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, BookOpen, MessageCircle, FileText, CheckCircle2, 
@@ -23,6 +23,7 @@ import TentorCheckInPanel from "./TentorCheckInPanel";
 import LocationChangeModal from "../shared/LocationChangeModal";
 import AttendanceCorrectionSection from "./AttendanceCorrectionSection";
 import { EmptyState } from "@/components/ui/StateViews";
+import { hasUnsaved, mergeDraft } from "@/utils/attendance";
 
 export default function TentorSessionWorkspacePage() {
   const { id } = useParams();
@@ -51,16 +52,18 @@ export default function TentorSessionWorkspacePage() {
     return errors ? Object.values(errors)[0][0] : error.response?.data?.message || fallback;
   };
 
+  // Data server terakhir & isian di layar, agar pilihan yang belum disimpan tidak hilang saat dimuat ulang
+  const savedRef = useRef({ sessionId: null, students: [] });
+  const draftRef = useRef({ data: {}, notes: {} });
+  useEffect(() => { draftRef.current = { data: attendanceData, notes: attendanceNotes }; }, [attendanceData, attendanceNotes]);
+
   const applyWorkspace = (data) => {
     setSession(data);
-    const initialAttendance = {};
-    const initialNotes = {};
-    (data.students || []).forEach(s => {
-      initialAttendance[s.id] = s.attendance_status || 'BELUM';
-      initialNotes[s.id] = s.note || '';
-    });
-    setAttendanceData(initialAttendance);
-    setAttendanceNotes(initialNotes);
+    const keep = savedRef.current.sessionId === id && data.status === 'IN_PROGRESS' ? savedRef.current.students : [];
+    const merged = mergeDraft(keep, data.students || [], draftRef.current.data, draftRef.current.notes);
+    savedRef.current = { sessionId: id, students: data.students || [] };
+    setAttendanceData(merged.data);
+    setAttendanceNotes(merged.notes);
   };
 
   const fetchWorkspace = async () => {
@@ -131,6 +134,7 @@ export default function TentorSessionWorkspacePage() {
           note: attendanceNotes[s.id] || null,
         })),
       });
+      savedRef.current = { sessionId: null, students: [] }; // sudah tersimpan: ikuti data server
       await fetchWorkspace();
       toast.success("Absensi berhasil disimpan!");
     } catch (error) {
@@ -177,7 +181,15 @@ export default function TentorSessionWorkspacePage() {
     });
   };
 
+  const unsavedAttendance = canFillAttendance && hasUnsaved(session.students || [], attendanceData, attendanceNotes);
+
   const handleEndSession = () => {
+    // Setelah diakhiri absensi terkunci, jadi isian yang belum disimpan tidak boleh tertinggal
+    if (unsavedAttendance) {
+      setActiveTab('attendance');
+      toast.error("Absensi siswa belum disimpan. Simpan dulu sebelum menyelesaikan sesi.");
+      return;
+    }
     setConfirmConfig({
       isOpen: true,
       title: "Selesaikan Sesi KBM?",
@@ -551,7 +563,8 @@ export default function TentorSessionWorkspacePage() {
           )}
 
           {canFillAttendance && totalStudents > 0 && (
-            <div className="flex justify-end mt-6">
+            <div className="flex flex-wrap items-center justify-end gap-3 mt-6">
+              {unsavedAttendance && <span className="text-xs font-bold text-amber-700">Ada perubahan belum disimpan</span>}
               <button onClick={handleSaveAttendance} disabled={savingAttendance} className="px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-black flex items-center gap-2 disabled:opacity-50">
                 <ClipboardCheck size={16}/> {savingAttendance ? 'Menyimpan...' : 'Simpan Absensi'}
               </button>

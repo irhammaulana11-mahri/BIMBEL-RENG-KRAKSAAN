@@ -9,6 +9,9 @@ import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
 import MonthField from "@/components/ui/MonthField";
 import { EmptyState } from "@/components/ui/StateViews";
+import { STATUS_TEXT, statusTone, sessionState, shortDuration, tentorSummary } from "@/utils/attendance";
+import { currentPeriod } from "@/utils/format";
+import { formatSessionDate } from "@/services/parent/parentService";
 
 const formatMinutes = (minutes) => {
   if (!minutes || minutes <= 0) return "0 menit";
@@ -18,21 +21,20 @@ const formatMinutes = (minutes) => {
   return `${hours} jam ${mins} menit`;
 };
 
-const getStatusBadge = (status) => {
-  switch (status) {
-    case "HADIR": return <span className="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-[10px] font-black">HADIR</span>;
-    case "IZIN": return <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-[10px] font-black">IZIN</span>;
-    case "SAKIT": return <span className="bg-amber-100 text-amber-800 px-2 py-1 rounded text-[10px] font-black">SAKIT</span>;
-    case "ALPA": return <span className="bg-rose-100 text-rose-800 px-2 py-1 rounded text-[10px] font-black">ALPA</span>;
-    default: return <span className="bg-gray-100 text-gray-500 px-2 py-1 rounded text-[10px] font-black">BELUM ABSEN</span>;
-  }
+// Sesi batal / belum waktunya tanpa catatan ditampilkan keadaannya, bukan "belum absen"
+const getStatusBadge = (item) => {
+  const idle = item.attendance_status === "BELUM ABSEN" && (item.session_status === "CANCELLED" || item.is_upcoming);
+  const { label, className } = idle ? sessionState(item) : { label: STATUS_TEXT[item.attendance_status], className: statusTone(item.attendance_status) };
+  return <span className={`px-2 py-1 rounded text-[11px] font-bold ${className}`}>{label}</span>;
 };
+
+const shortDate = (date) => formatSessionDate(date, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
 export default function TentorAttendancePage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [logs, setLogs] = useState([]);
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(currentPeriod());
 
   const loadLogs = () => {
     setLoading(true);
@@ -47,10 +49,7 @@ export default function TentorAttendancePage() {
   }, [month]);
 
   const activeSession = logs.find(l => l.session_status === "IN_PROGRESS");
-  const presentLogs = logs.filter(l => l.attendance_status === "HADIR");
-  const totalTeaching = presentLogs.reduce((sum, l) => sum + (l.teaching_minutes || 0), 0);
-  const lateCount = presentLogs.filter(l => l.late_minutes > 0).length;
-  const unfilledCount = logs.filter(l => l.attendance_status === "BELUM ABSEN" && ["COMPLETED", "IN_PROGRESS"].includes(l.session_status)).length;
+  const summary = tentorSummary(logs);
 
   // Paginasi tabel di sisi browser (data dimuat sekaligus)
   const { pageRows, pagination, onPageChange } = useClientPagination(logs || []);
@@ -92,10 +91,10 @@ export default function TentorAttendancePage() {
 
       {/* KPI */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <PremiumStatCard title="Sesi Hadir" value={`${presentLogs.length}/${logs.length}`} desc="Sesi yang Anda hadiri bulan ini" icon={CalendarCheck2} colorClass="text-green-700" />
-        <PremiumStatCard title="Total Mengajar" value={formatMinutes(totalTeaching)} desc="Durasi absen masuk s/d pulang" icon={Hourglass} colorClass="text-indigo-700" />
-        <PremiumStatCard title="Terlambat" value={lateCount} desc="Sesi dengan absen masuk terlambat" icon={AlertCircle} colorClass="text-red-700" />
-        <PremiumStatCard title="Tanpa Log" value={unfilledCount} desc="Sesi belum ada absen tentor" icon={ClipboardX} colorClass="text-amber-700" />
+        <PremiumStatCard title="Sesi Hadir" value={`${summary.present}/${summary.held}`} desc="Hadir dari sesi yang sudah berlangsung" icon={CalendarCheck2} colorClass="text-green-700" />
+        <PremiumStatCard title="Total Mengajar" value={shortDuration(summary.minutes)} desc="Durasi absen masuk s/d pulang" icon={Hourglass} colorClass="text-indigo-700" />
+        <PremiumStatCard title="Terlambat" value={summary.late} desc="Sesi dengan absen masuk terlambat" icon={AlertCircle} colorClass="text-red-700" />
+        <PremiumStatCard title="Tanpa Log" value={summary.missing} desc="Sesi lewat tanpa absen Anda" icon={ClipboardX} colorClass="text-amber-700" />
       </div>
 
       {/* RIWAYAT */}
@@ -116,10 +115,10 @@ export default function TentorAttendancePage() {
                     <p className="text-sm font-bold text-gray-900">{item.subject_name}</p>
                     <p className="text-[11px] font-bold text-indigo-600 uppercase">{item.class_name}</p>
                   </div>
-                  {getStatusBadge(item.attendance_status)}
+                  {getStatusBadge(item)}
                 </div>
                 <div className="text-xs text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
-                  <span className="font-semibold">{item.session_date}</span>
+                  <span className="font-semibold">{shortDate(item.session_date)}</span>
                   <span className="flex items-center gap-1"><Clock size={12} /> {item.start_time} - {item.end_time} WIB</span>
                 </div>
                 <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
@@ -148,14 +147,14 @@ export default function TentorAttendancePage() {
               {pageRows.map(item => (
                 <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
                   <td className="p-4">
-                    <p className="text-xs font-bold text-gray-900">{item.session_date}</p>
+                    <p className="text-xs font-bold text-gray-900">{shortDate(item.session_date)}</p>
                     <p className="text-[10px] font-semibold text-gray-500 flex items-center gap-1"><Clock size={10}/> {item.start_time} - {item.end_time} WIB</p>
                   </td>
                   <td className="p-4">
                     <p className="text-sm font-bold text-gray-800">{item.subject_name}</p>
                     <p className="text-[10px] font-bold text-indigo-600 uppercase">{item.class_name}</p>
                   </td>
-                  <td className="p-4 text-center">{getStatusBadge(item.attendance_status)}</td>
+                  <td className="p-4 text-center">{getStatusBadge(item)}</td>
                   <td className="p-4 text-center text-xs font-bold text-gray-700">
                     {item.checkin_time || "-"} / {item.checkout_time || "-"}
                   </td>

@@ -7,6 +7,8 @@ import { getAttendanceCorrections, approveAttendanceCorrection, rejectAttendance
 import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah } from "@/utils/format";
 import { EmptyState } from "@/components/ui/StateViews";
+import { STATUS_TEXT, statusTone } from "@/utils/attendance";
+import { formatSessionDate } from "@/services/parent/parentService";
 
 const STATUS = {
   PENDING: { label: "Menunggu persetujuan", className: "bg-amber-50 text-amber-700" },
@@ -27,13 +29,14 @@ const RESULT_LABELS = {
  * Koreksi absensi yang terkunci tagihan/payroll. Dampak keuangan ditampilkan sebelum disetujui;
  * tagihan & payroll yang sudah terbit tidak diubah, dampaknya dicatat sebagai data baru.
  */
-export default function AttendanceCorrectionTab() {
+export default function AttendanceCorrectionTab({ onDecided }) {
   const { user } = useAuth();
   const [rows, setRows] = useState([]);
   const [mode, setMode] = useState("single_operator");
   const [status, setStatus] = useState("PENDING");
   const [message, setMessage] = useState({ text: "", error: false });
   const [active, setActive] = useState(null);
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     try {
@@ -42,14 +45,16 @@ export default function AttendanceCorrectionTab() {
       setMode(res.data.approval_mode);
     } catch (err) {
       setMessage({ text: getApiErrorMessage(err, "Gagal memuat koreksi."), error: true });
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, [status]);
+  useEffect(() => { setLoading(true); load(); }, [status]);
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-500">Absensi yang sudah tertagih atau masuk payroll hanya bisa diubah lewat koreksi. Ajukan dari form absensi sesi, lalu setujui di sini.</p>
+      <p className="text-xs text-gray-500">Absensi yang sudah tertagih atau masuk payroll hanya bisa diubah lewat koreksi. Ajukan dari panel absensi sesi, lalu setujui di sini.</p>
       <div className="flex bg-gray-100 p-1 rounded-xl w-fit">
         {[["PENDING", "Menunggu"], ["APPROVED", "Disetujui"], ["REJECTED", "Ditolak"], ["", "Semua"]].map(([value, label]) => (
           <button key={label} onClick={() => setStatus(value)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${status === value ? "bg-white text-blue-600 shadow-xs" : "text-gray-500"}`}>{label}</button>
@@ -57,15 +62,21 @@ export default function AttendanceCorrectionTab() {
       </div>
       {message.text && <p className={`text-sm font-semibold ${message.error ? "text-rose-600" : "text-emerald-700"}`}>{message.text}</p>}
 
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="space-y-3 animate-pulse">{[...Array(2)].map((_, i) => <div key={i} className="h-32 rounded-2xl bg-slate-100" />)}</div>
+      ) : rows.length === 0 ? (
         <EmptyState card title="Tidak ada koreksi" description="Pengajuan koreksi absensi akan tampil di sini." />
       ) : rows.map(c => (
         <div key={c.id} className="border border-gray-200 rounded-2xl p-4 space-y-3">
           <div className="flex flex-wrap items-start gap-3">
             <div className="flex-1 min-w-[220px]">
               <p className="font-bold text-gray-900">{c.student_name}</p>
-              <p className="text-xs text-gray-500">{c.class_name} • {c.subject_name} • {c.session_date} {c.start_time}</p>
-              <p className="text-sm font-bold mt-1 flex items-center gap-2">{c.old_status} <ArrowRight size={14} /> {c.new_status}</p>
+              <p className="text-xs text-gray-500">{c.class_name} • {c.subject_name} • {formatSessionDate(c.session_date)} · {c.start_time}</p>
+              <p className="text-xs font-bold mt-1 flex items-center gap-2">
+                <span className={`px-2 py-0.5 rounded-lg ${statusTone(c.old_status)}`}>{STATUS_TEXT[c.old_status] || c.old_status}</span>
+                <ArrowRight size={14} />
+                <span className={`px-2 py-0.5 rounded-lg ${statusTone(c.new_status)}`}>{STATUS_TEXT[c.new_status] || c.new_status}</span>
+              </p>
               <p className="text-xs text-gray-600 mt-1">{c.reason}</p>
               {c.parent_request_note && <p className="text-xs text-gray-500">Permintaan orang tua: {c.parent_request_note}</p>}
               <p className="text-[11px] text-gray-400 mt-1">Diajukan {c.requested_by} • {c.requested_at} WIB{c.reviewed_by ? ` • diputuskan ${c.reviewed_by} ${c.reviewed_at} WIB` : ""}{c.self_approved ? " • disetujui sendiri" : ""}</p>
@@ -77,7 +88,7 @@ export default function AttendanceCorrectionTab() {
 
           {c.status === "PENDING" && (active?.id === c.id ? (
             <Decision correction={c} mode={mode} isSelf={c.requested_by_id === user?.id} onCancel={() => setActive(null)}
-              onDone={(text) => { setActive(null); setMessage({ text, error: false }); load(); }} />
+              onDone={(text) => { setActive(null); setMessage({ text, error: false }); load(); onDecided?.(); }} />
           ) : (
             <div className="flex justify-end">
               <button onClick={() => setActive(c)} className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold">Tinjau & Putuskan</button>

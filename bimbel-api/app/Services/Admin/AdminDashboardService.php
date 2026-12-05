@@ -2,6 +2,7 @@
 namespace App\Services\Admin;
 
 use App\Services\Academic\AttendanceLocationService;
+use App\Services\Academic\AttendanceService;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ProgressReport;
 use App\Models\Academic\RescheduleRequest;
@@ -88,7 +89,7 @@ class AdminDashboardService {
                 ['key' => 'registrations', 'label' => 'Pendaftaran anak dari orang tua', 'count' => StudentRegistrationRequest::where('status', 'PENDING')->count(), 'link' => '/admin/enrollments'],
                 ['key' => 'leads',         'label' => 'Lead baru belum dihubungi', 'count' => Lead::where('status', 'NEW')->count(), 'link' => '/admin/leads'],
                 ['key' => 'essays',        'label' => 'Jawaban ujian menunggu penilaian', 'count' => ExamResult::where('status', 'SUBMITTED')->count(), 'link' => '/admin/exam'],
-                ['key' => 'stuck',         'label' => 'Sesi lewat hari belum diakhiri tentor', 'count' => ScheduleSession::where('status', 'IN_PROGRESS')->whereDate('session_date', '<', $today)->count(), 'link' => '/admin/attandances'],
+                ['key' => 'stuck',         'label' => 'Sesi lewat belum diselesaikan', 'count' => app(AttendanceService::class)->needingAction()['unfinished']->count(), 'link' => '/admin/attandances?perlu=unfinished'],
                 ['key' => 'overdue',       'label' => 'Tagihan lewat jatuh tempo', 'count' => $cash['receivables']['overdue_count'], 'link' => '/admin/finance'],
             ],
             'month_close' => [

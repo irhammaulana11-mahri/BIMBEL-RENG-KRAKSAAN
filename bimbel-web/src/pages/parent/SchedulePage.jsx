@@ -18,6 +18,8 @@ import MonthField from "@/components/ui/MonthField";
 import TimeField from "@/components/ui/TimeField";
 import { fromIsoDate } from "@/utils/date";
 import { EmptyState } from "@/components/ui/StateViews";
+import AttendanceRecap from "@/components/shared/AttendanceRecap";
+import { recapByChild } from "@/utils/attendance";
 
 const RANGES = [
   { value: "week", label: "7 Hari" },
@@ -148,6 +150,7 @@ export default function ParentSchedulePage() {
           <EmptyState card title="Belum ada sesi" description="Tidak ada sesi pada rentang ini." />
         ) : (
           <div className="space-y-5">
+            <AttendanceRecap items={recapByChild(sessions)} />
             {grouped.map(([date, items]) => (
               <div key={date}>
                 <p className="text-sm font-black text-gray-700 mb-2.5 flex items-center gap-2"><Calendar size={16} className="text-blue-500" /> {formatSessionDate(date)}</p>
