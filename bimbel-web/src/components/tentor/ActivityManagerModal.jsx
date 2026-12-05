@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
-import { X, BookOpen, FileText, MessageCircle, RefreshCw, ArrowLeft, Search } from "lucide-react";
+import { X, BookOpen, FileText, MessageCircle, RefreshCw, ArrowLeft, Search, Eye } from "lucide-react";
 import { getSessionReferenceData } from "../../services/tentor/scheduleService";
 import Toast from "../ui/Toast";
 import { useToast } from "../../hooks/useToast";
+import { openMaterial } from "@/services/academic/materialService";
+import { materialTarget } from "@/utils/material";
 
 export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionInfo }) {
   const [step, setStep] = useState('SELECT_TYPE'); 
@@ -185,7 +187,15 @@ export default function ActivityManagerModal({ isOpen, onClose, onSave, sessionI
                materials.length === 0 ? <p className="text-xs text-center text-gray-400 py-4 font-bold">Belum ada materi aktif untuk mata pelajaran ini.</p> :
                materials.map(mat => (
                 <div key={mat.id} onClick={() => setSelectedMaterial(mat)} className={`p-4 border rounded-xl cursor-pointer transition-colors ${selectedMaterial?.id === mat.id ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:border-blue-300'}`}>
-                  <p className="text-xs font-black text-blue-600 mb-1">{activeCurriculum.title}</p>
+                  <div className="flex items-start justify-between gap-3 mb-1">
+                    <p className="text-xs font-black text-blue-600">{activeCurriculum.title}</p>
+                    {materialTarget(mat) && (
+                      // Melihat isi tidak ikut memilih materi
+                      <button type="button" onClick={(e) => { e.stopPropagation(); openMaterial(mat); }} className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:underline cursor-pointer">
+                        <Eye size={13} /> Lihat
+                      </button>
+                    )}
+                  </div>
                   <p className="text-sm font-bold text-gray-900">{mat.title}</p>
                   <div className="flex justify-between items-center mt-3">
                     <p className="text-[11px] text-gray-500 truncate pr-4">{mat.description}</p>

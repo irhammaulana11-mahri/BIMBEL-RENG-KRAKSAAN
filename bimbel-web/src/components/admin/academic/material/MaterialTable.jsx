@@ -1,6 +1,4 @@
-import { useState } from "react";
-import { Eye, ExternalLink, MoreVertical, Pencil, Power, Trash2, AlertTriangle } from "lucide-react";
-import Button from "@/components/ui/Button";
+import { Eye, Pencil, Power, Trash2, AlertTriangle } from "lucide-react";
 import TableEmpty from "@/components/ui/table/TableEmpty";
 import TableLoading from "@/components/ui/table/TableLoading";
 import TablePagination from "@/components/ui/table/TablePagination";
@@ -8,10 +6,10 @@ import { MATERIAL_TYPES } from "@/components/constants/material.constants";
 import { hasContent, materialTypeKey } from "@/utils/material";
 
 const COLUMNS = ["Materi", "Mapel / Bab", "Jenis", "Dipakai", "Status", "Aksi"];
+// Gaya tombol aksi yang sama dengan tabel lain
+const ACTION = "rounded-xl p-2 transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed";
 
 export default function MaterialTable({ rows, loading, filtered, pagination, onPageChange, onOpen, onEdit, onToggle, onDelete }) {
-  const [menuId, setMenuId] = useState(null);
-
   return (
     <div className="border border-gray-200 rounded-2xl bg-white">
       <div className="overflow-x-auto">
@@ -31,11 +29,9 @@ export default function MaterialTable({ rows, loading, filtered, pagination, onP
             />
           ) : (
             <tbody className="divide-y divide-gray-100">
-              {rows.map((m, index) => {
+              {rows.map((m) => {
                 const type = MATERIAL_TYPES[materialTypeKey(m.material_type)];
                 const used = m.usage_count > 0;
-                // Dua baris terbawah membuka menu ke atas agar tidak terpotong
-                const upward = rows.length > 2 && index >= rows.length - 2;
 
                 return (
                   <tr key={m.id} className="hover:bg-gray-50/50">
@@ -58,22 +54,15 @@ export default function MaterialTable({ rows, loading, filtered, pagination, onP
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-1.5">
-                        <Button variant="secondary" size="sm" disabled={!hasContent(m)} onClick={() => onOpen(m)}>
-                          {m.file_path ? <Eye size={14} /> : <ExternalLink size={14} />} {m.file_path ? "Lihat" : "Buka"}
-                        </Button>
-                        <Button variant="secondary" size="sm" onClick={() => onEdit(m)}><Pencil size={14} /> Ubah</Button>
-                        <div className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenuId(null)}>
-                          <Button variant="ghost" size="sm" aria-label={`Aksi lain untuk ${m.title}`} aria-expanded={menuId === m.id} onClick={() => setMenuId(menuId === m.id ? null : m.id)}>
-                            <MoreVertical size={16} />
-                          </Button>
-                          {menuId === m.id && (
-                            <div className={`absolute right-0 z-20 w-56 rounded-xl border border-gray-100 bg-white p-1.5 shadow-xl ${upward ? "bottom-full mb-1" : "top-full mt-1"}`}>
-                              <MenuItem icon={Power} onClick={() => { setMenuId(null); onToggle(m); }}>{m.is_active ? "Nonaktifkan" : "Aktifkan"}</MenuItem>
-                              <MenuItem icon={Trash2} danger disabled={used} onClick={() => { setMenuId(null); onDelete(m); }}>Hapus</MenuItem>
-                              {used && <p className="px-3 pb-1 text-xs text-gray-400">Sudah dipakai di sesi, nonaktifkan saja.</p>}
-                            </div>
-                          )}
-                        </div>
+                        <ActionButton label={!hasContent(m) ? "Belum ada berkas" : m.file_path ? "Pratinjau materi" : "Buka tautan"} tone="bg-blue-50 text-blue-600 hover:bg-blue-100" disabled={!hasContent(m)} onClick={() => onOpen(m)} icon={Eye} />
+                        <ActionButton label="Ubah materi" tone="bg-amber-50 text-amber-600 hover:bg-amber-100" onClick={() => onEdit(m)} icon={Pencil} />
+                        <ActionButton
+                          label={m.is_active ? "Nonaktifkan materi" : "Aktifkan materi"}
+                          tone={m.is_active ? "bg-red-50 text-red-600 hover:bg-red-100" : "bg-green-50 text-green-600 hover:bg-green-100"}
+                          onClick={() => onToggle(m)}
+                          icon={Power}
+                        />
+                        <ActionButton label={used ? "Sudah dipakai di sesi, nonaktifkan saja" : "Hapus materi"} tone="bg-gray-100 text-gray-600 hover:bg-red-100 hover:text-red-600" disabled={used} onClick={() => onDelete(m)} icon={Trash2} />
                       </div>
                     </td>
                   </tr>
@@ -88,17 +77,10 @@ export default function MaterialTable({ rows, loading, filtered, pagination, onP
   );
 }
 
-function MenuItem({ icon: Icon, danger, disabled, onClick, children }) {
+function ActionButton({ label, tone, icon: Icon, ...props }) {
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      // Safari tidak memfokuskan tombol saat diklik; cegah menu tertutup sebelum klik diproses
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={onClick}
-      className={`w-full flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${danger ? "text-red-600 hover:bg-red-50" : "text-gray-700 hover:bg-gray-50"}`}
-    >
-      <Icon size={14} /> {children}
+    <button type="button" title={label} aria-label={label} className={`${ACTION} ${tone}`} {...props}>
+      <Icon size={16} />
     </button>
   );
 }

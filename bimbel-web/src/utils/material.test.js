@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasContent, materialErrors, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
+import { hasContent, materialErrors, materialTarget, materialTypeKey, subjectOptions, toMaterialForm, toMaterialPayload, toPagination, uploadError } from "./material";
 
 describe("hasContent", () => {
   it("benar bila ada berkas atau tautan", () => {
@@ -86,5 +86,18 @@ describe("uploadError", () => {
     expect(uploadError({ name: "a.PDF", size: 10 }, ".pdf")).toBe("");
     expect(uploadError({ name: "a.docx", size: 10 }, ".pdf,.png")).toBe("Format berkas harus PDF, PNG.");
     expect(uploadError({ name: "a.pdf", size: 21 * 1024 * 1024 }, ".pdf")).toBe("Ukuran berkas maksimal 20 MB.");
+  });
+});
+
+describe("materialTarget", () => {
+  it("video dan tautan dibuka di alamatnya, selain itu berkas lewat penampil", () => {
+    expect(materialTarget({ material_type: "VIDEO", video_url: "https://v", file_path: "materials/a.pdf" })).toEqual({ url: "https://v" });
+    expect(materialTarget({ material_type: "LINK", external_url: "https://e" })).toEqual({ url: "https://e" });
+    expect(materialTarget({ material_type: "DOCUMENT", file_path: "materials/a.pdf", external_url: "https://e" })).toEqual({ file: true });
+  });
+
+  it("tidak membuka alamat selain http, dan null bila tak ada isi", () => {
+    expect(materialTarget({ material_type: "LINK", external_url: "javascript:alert(1)" })).toBeNull();
+    expect(materialTarget(null)).toBeNull();
   });
 });

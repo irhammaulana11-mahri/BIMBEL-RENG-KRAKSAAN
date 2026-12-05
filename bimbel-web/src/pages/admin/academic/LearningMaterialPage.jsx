@@ -12,7 +12,7 @@ import MaterialEditorModal from "@/components/admin/academic/material/MaterialEd
 import MaterialTable from "@/components/admin/academic/material/MaterialTable";
 import { MATERIAL_TYPES } from "@/components/constants/material.constants";
 import {
-  getMaterials, getSubjectOptions, createMaterial, updateMaterial, toggleMaterialStatus, deleteMaterial, openMaterialProtectedPreview,
+  getMaterials, getSubjectOptions, createMaterial, updateMaterial, toggleMaterialStatus, deleteMaterial, openMaterial,
 } from "@/services/academic/materialService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { subjectOptions, toPagination } from "@/utils/material";
@@ -92,11 +92,6 @@ export default function LearningMaterialPage() {
     } catch (err) {
       showError(getApiErrorMessage(err, "Gagal menghapus materi."));
     }
-  };
-
-  const openMaterial = (m) => {
-    if (m.file_path) return openMaterialProtectedPreview(m);
-    window.open(m.video_url || m.external_url, "_blank", "noopener,noreferrer");
   };
 
   return (

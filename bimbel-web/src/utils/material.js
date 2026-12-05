@@ -89,3 +89,14 @@ export function uploadError(file, accept) {
   }
   return file.size > MAX_UPLOAD ? "Ukuran berkas maksimal 20 MB." : "";
 }
+
+/** Cara membuka materi: { file: true } lewat penampil terlindungi, { url } di tab baru, atau null. */
+export function materialTarget(material) {
+  if (!material) return null;
+  const { material_type: type, file_path: file, video_url: video, external_url: external } = material;
+  const web = (url) => (url && isWebUrl(url) ? { url } : null);
+
+  if (type === "VIDEO" && video) return web(video);
+  if (type === "LINK" && external) return web(external);
+  return file ? { file: true } : web(video || external);
+}

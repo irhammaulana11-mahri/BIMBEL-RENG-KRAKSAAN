@@ -1,23 +1,14 @@
 import { FileText, PlayCircle, Link2, Image, Presentation, CheckCircle2, ExternalLink } from "lucide-react";
-import { openMaterialProtectedPreview } from "@/services/academic/materialService";
+import { openMaterial } from "@/services/academic/materialService";
+import { materialTarget } from "@/utils/material";
 import { MATERIAL_TYPE } from "@/services/student/learningService";
 import { formatSessionDate } from "@/services/parent/parentService";
 
 const ICONS = { DOCUMENT: FileText, PRESENTATION: Presentation, IMAGE: Image, VIDEO: PlayCircle, LINK: Link2 };
 
-// Buka materi: dokumen lewat penampil terlindungi, video/tautan di tab baru
-function openMaterial(material) {
-  if (material.material_type === "VIDEO" && material.video_url) return window.open(material.video_url, "_blank", "noopener,noreferrer");
-  if (material.material_type === "LINK" && material.external_url) return window.open(material.external_url, "_blank", "noopener,noreferrer");
-  if (material.file_path) return openMaterialProtectedPreview(material);
-  if (material.video_url || material.external_url) window.open(material.video_url || material.external_url, "_blank", "noopener,noreferrer");
-}
-
-const canOpenMaterial = (m) => Boolean(m.file_path || m.video_url || m.external_url);
-
 export default function MaterialItem({ material, compact = false }) {
   const Icon = ICONS[material.material_type] || FileText;
-  const openable = canOpenMaterial(material);
+  const openable = Boolean(materialTarget(material));
 
   return (
     <div className={`flex items-start justify-between gap-3 ${compact ? "py-2" : "p-3 border border-gray-100 rounded-xl bg-white"}`}>

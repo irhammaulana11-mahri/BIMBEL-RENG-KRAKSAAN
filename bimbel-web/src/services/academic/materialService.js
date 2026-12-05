@@ -1,4 +1,5 @@
 import api from "../../api/axios";
+import { materialTarget } from "@/utils/material";
 
 export const getMaterialsByCurriculum = async (curriculumId) => {
   const response = await api.get(`/admin/materials`, {
@@ -56,6 +57,13 @@ export const openMaterialProtectedPreview = (material) => {
 
   const params = new URLSearchParams({ material: material.id, title: material.title || "Materi Pembelajaran" });
   window.open(`/preview/document?${params.toString()}`, "_blank", "noopener,noreferrer");
+};
+
+/** Buka materi apa pun jenisnya (dipakai semua portal). */
+export const openMaterial = (material) => {
+  const target = materialTarget(material);
+  if (target?.file) openMaterialProtectedPreview(material);
+  else if (target) window.open(target.url, "_blank", "noopener,noreferrer");
 };
 
 // Pustaka materi lintas mapel (menu Modul)

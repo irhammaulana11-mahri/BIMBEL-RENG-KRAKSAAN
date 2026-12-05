@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { 
   ArrowLeft, BookOpen, MessageCircle, FileText, CheckCircle2, 
-  ClipboardCheck, Plus, RefreshCw, ChevronUp, ChevronDown, Trash2, XCircle
+  ClipboardCheck, Plus, RefreshCw, ChevronUp, ChevronDown, Trash2, XCircle, Eye
 } from "lucide-react";
 
 // Asumsi Anda memiliki komponen ConfirmModal dan Toast reusable
@@ -15,6 +15,8 @@ import {
   changeSessionActivityStatus, deleteSessionActivity, reorderSessionActivities,
   startTentorSession, requestLocationChange, cancelTentorLocationRequest,
 } from "@/services/tentor/scheduleService";
+import { openMaterial } from "@/services/academic/materialService";
+import { materialTarget } from "@/utils/material";
 import { getCurrentPosition } from "@/utils/geo";
 import ActivityManagerModal from "./ActivityManagerModal"; // Komponen form terpisah
 import TentorCheckInPanel from "./TentorCheckInPanel";
@@ -365,6 +367,11 @@ export default function TentorSessionWorkspacePage() {
                       <h3 className={`text-base font-bold leading-tight ${isCompleted || isCancelled ? 'text-gray-400 line-through' : 'text-gray-900'}`}>{act.title}</h3>
                       {act.reference_title && <p className="text-xs font-semibold text-indigo-600 mt-0.5">{act.type === 'EXAM' ? '📝' : '📚'} {act.reference_title}</p>}
                       {act.description && <p className="text-xs text-gray-500 mt-0.5 line-clamp-2">{act.description}</p>}
+                      {materialTarget(act.material) && (
+                        <button type="button" onClick={() => openMaterial(act.material)} className="inline-flex items-center gap-1 mt-1.5 mr-3 px-2.5 py-1 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-lg text-xs font-bold cursor-pointer">
+                          <Eye size={13} /> Buka Materi
+                        </button>
+                      )}
                       {act.type === 'EXAM' && act.status !== 'READY' && (
                         <button onClick={() => navigate(`/tentor/evaluations?activity=${act.id}`)} className="text-xs font-bold text-rose-600 hover:underline mt-1">
                           {act.exam_submitted}/{totalStudents} siswa mengumpulkan{act.exam_pending > 0 ? ` • ${act.exam_pending} perlu dinilai` : ''} →
