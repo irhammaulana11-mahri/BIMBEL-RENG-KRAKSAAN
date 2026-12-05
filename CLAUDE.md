@@ -105,6 +105,7 @@ Absensi tentor memakai GPS (geolocator) dan web punya padanannya; ubah keduanya 
   nilai tampil setelah semua essay dinilai.
 - **Rapor terbit hanya per semester** (Ganjil Jul–Des, Genap Jan–Jun), per siswa per kelas; ortu/siswa melihat hanya setelah
   admin menerbitkan (angka dibekukan saat terbit).
+- **Kehadiran** = hadir dibagi sesi yang absensinya tercatat; sesi belum dicatat tidak dianggap tidak hadir dan ditulis terpisah.
 - **Tiap bulan ada rekap pembelajaran** (kehadiran, materi, nilai ujian/quiz, catatan tentor) tanpa terbit; ortu/siswa
   langsung melihatnya, termasuk catatan tentor. Catatan terkunci bila rapor semester yang mencakup bulannya sudah terbit.
 - Rapor bulanan yang terlanjur terbit sebelum aturan ini tetap terbaca sebagai arsip.

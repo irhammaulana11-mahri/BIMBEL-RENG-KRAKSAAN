@@ -233,6 +233,7 @@ class ProgressReportService {
                         'student_id'            => $report['student']['id'],
                         'student_name'          => $report['student']['name'],
                         'held_sessions'         => $row['held_sessions'] ?? 0,
+                        'recorded_sessions'     => $row['recorded_sessions'] ?? 0,
                         'hadir'                 => $row['hadir'] ?? 0,
                         'attendance_percentage' => $row['attendance_percentage'] ?? null,
                         'exam_count'            => $row['exam_count'] ?? 0,

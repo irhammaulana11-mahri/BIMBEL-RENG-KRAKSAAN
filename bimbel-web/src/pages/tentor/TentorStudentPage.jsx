@@ -10,6 +10,7 @@ import TableLoading from "@/components/ui/table/TableLoading";
 import useClientPagination from "@/hooks/useClientPagination";
 import PremiumStatCard from "../../components/ui/StatCard";
 import RefreshButton from "../../components/ui/RefreshButton";
+import { recordedSessions } from "@/utils/report";
 
 export default function TentorStudentPage() {
   const [rows, setRows] = useState([]);
@@ -110,7 +111,7 @@ export default function TentorStudentPage() {
                 <td className="p-4 text-indigo-600">{st.class_name}<p className="text-[10px] text-gray-400 font-medium">{st.class_type}</p></td>
                 <td className="p-4 text-center">
                   <span className={`px-2 py-1 rounded font-black ${st.attendance_percentage === null ? "bg-gray-100 text-gray-500" : st.attendance_percentage >= 80 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>{formatPercent(st.attendance_percentage)}</span>
-                  <p className="text-[10px] text-gray-400 mt-1">Hadir {st.hadir}/{st.held_sessions}{st.izin_sakit > 0 && ` • izin/sakit ${st.izin_sakit}`}{st.alpa > 0 && ` • alpa ${st.alpa}`}</p>
+                  <p className="text-[10px] text-gray-400 mt-1">Hadir {st.hadir}/{recordedSessions(st)}{st.izin_sakit > 0 && ` • izin/sakit ${st.izin_sakit}`}{st.alpa > 0 && ` • alpa ${st.alpa}`}</p>
                 </td>
                 <td className="p-4 text-center">
                   <p className="font-black text-gray-900 text-sm">{formatScore(st.exam_average)}</p>

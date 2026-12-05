@@ -259,10 +259,12 @@ class StudentLearningService {
 
         // Kehadiran bulan berjalan (perhitungan sama dengan rapor)
         $held = 0;
+        $recorded = 0;
         $hadir = 0;
         foreach ($classes as $class) {
             $report = $this->calculator->compute($class, [$student->id], ...ProgressReportService::monthRange($now->year, $now->month))[$student->id] ?? null;
             $held += $report['attendance']['held_sessions'] ?? 0;
+            $recorded += $report['attendance']['recorded_sessions'] ?? 0;
             $hadir += $report['attendance']['hadir'] ?? 0;
         }
 
@@ -285,8 +287,9 @@ class StudentLearningService {
             'attendance' => [
                 'period'        => ProgressReportService::periodLabel($now->year, $now->month),
                 'held_sessions' => $held,
+                'recorded_sessions' => $recorded,
                 'hadir'         => $hadir,
-                'percentage'    => ProgressReportService::percentage($hadir, $held),
+                'percentage'    => ProgressReportService::percentage($hadir, $recorded),
             ],
             'today_sessions'    => $sessions->where('session_date', $today)->values(),
             'upcoming_sessions' => $sessions->where('session_date', '>', $today)->take(5)->values(),

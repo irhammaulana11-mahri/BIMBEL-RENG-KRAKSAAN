@@ -4,7 +4,6 @@ namespace App\Services\Admin;
 use App\Services\Academic\AttendanceLocationService;
 use App\Services\Academic\AttendanceService;
 use App\Models\Academic\ClassRoom;
-use App\Models\Academic\ProgressReport;
 use App\Models\Academic\RescheduleRequest;
 use App\Models\Academic\LocationChangeRequest;
 use App\Models\Academic\ScheduleSession;
@@ -57,9 +56,14 @@ class AdminDashboardService {
                 'remarks'      => AttendanceLocationService::remarks($s->tentorAttendance),
             ]);
 
-        // Rapor bulan lalu: siswa aktif di kelas yang rapornya belum terbit
+        // Rapor terbit per semester: semester yang mencakup bulan lalu, bagi siswa yang masih di kelas
+        [$academicYear, $term] = ProgressReportService::termOf($previous->year, $previous->month);
         $enrolled = DB::table('academic.class_students')->count();
-        $publishedLastMonth = ProgressReport::where('period_year', $previous->year)->where('period_month', $previous->month)->where('status', 'PUBLISHED')->count();
+        $publishedReports = DB::table('academic.class_students as cs')
+            ->join('academic.progress_reports as r', fn ($j) => $j->on('r.student_id', '=', 'cs.student_id')->on('r.class_id', '=', 'cs.class_id'))
+            ->where('r.period_type', 'SEMESTER')->where('r.period_year', $academicYear)->where('r.term', $term)
+            ->where('r.status', 'PUBLISHED')
+            ->count();
 
         $payroll = Payroll::where('period_year', $previous->year)->where('period_month', $previous->month)->first();
 
@@ -94,7 +98,8 @@ class AdminDashboardService {
             ],
             'month_close' => [
                 'previous_period'     => ProgressReportService::periodLabel($previous->year, $previous->month),
-                'reports_published'   => $publishedLastMonth,
+                'report_period'       => ProgressReportService::termLabel($academicYear, $term),
+                'reports_published'   => $publishedReports,
                 'reports_expected'    => $enrolled,
                 'payroll_status'      => $payroll?->status,
             ],

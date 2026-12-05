@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useBlocker } from "react-router-dom";
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
-import { mergeDrafts } from "@/utils/report";
+import { mergeDrafts, recordedSessions } from "@/utils/report";
 import { Save, Lock, BookOpen, ChevronDown, ChevronUp } from "lucide-react";
 import Toast from "../../components/ui/Toast";
 import RefreshButton from "../../components/ui/RefreshButton";
@@ -146,7 +146,7 @@ export default function TentorProgressNotePage() {
                         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                           <p className="font-semibold text-gray-900">{s.student_name}</p>
                           <div className="flex items-center gap-3 text-xs text-gray-500">
-                            <span>Hadir <b className="text-gray-900">{s.hadir}/{s.held_sessions}</b></span>
+                            <span>Hadir <b className="text-gray-900">{s.hadir}/{recordedSessions(s)}</b></span>
                             <span>Nilai <b className="text-gray-900">{formatScore(s.exam_average)}</b> ({s.exam_count} ujian)</span>
                             {s.locked && <span className="px-2 py-0.5 bg-slate-100 text-slate-600 rounded font-bold flex items-center gap-1"><Lock size={11} /> Rapor terbit</span>}
                           </div>

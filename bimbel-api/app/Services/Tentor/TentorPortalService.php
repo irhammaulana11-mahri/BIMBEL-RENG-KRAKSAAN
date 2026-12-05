@@ -132,10 +132,11 @@ class TentorPortalService {
                 'class_name'      => $class->name,
                 'class_type'      => $class->class_type,
                 'held_sessions'   => $classSessions->count(),
+                'recorded_sessions' => $records->count(),
                 'hadir'           => $records->where('attendance_status', 'HADIR')->count(),
                 'izin_sakit'      => $records->whereIn('attendance_status', ['IZIN', 'SAKIT'])->count(),
                 'alpa'            => $records->where('attendance_status', 'ALPA')->count(),
-                'attendance_percentage' => ProgressReportService::percentage($records->where('attendance_status', 'HADIR')->count(), $classSessions->count()),
+                'attendance_percentage' => ProgressReportService::percentage($records->where('attendance_status', 'HADIR')->count(), $records->count()),
                 'exam_count'      => $scores->count(),
                 'exam_average'    => ProgressReportService::average($scores->map(fn($r) => (float) $r->score / ($r->exam->total_score ?: 100) * 100)),
                 'last_exam'       => ($last = $scores->first()) ? [

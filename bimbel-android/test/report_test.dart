@@ -24,4 +24,14 @@ void main() {
     expect(subjectNotes({'note': 'Lancar', 'note_by': 'Budi'}), ['Budi: Lancar']);
     expect(subjectNotes({'note': null}), isEmpty);
   });
+
+  test('sesi belum dicatat tidak dihitung tidak hadir', () {
+    expect(recordedSessions({'held_sessions': 8, 'recorded_sessions': 6}), 6);
+    expect(recordedSessions({'held_sessions': 4}), 4); // rapor lama
+  });
+
+  test('rata-rata nilai dalam persen', () {
+    expect(averagePercent([{'score': 44, 'total_score': 50}, {'score': '60', 'total_score': 100}, {'score': null}]), '74%');
+    expect(averagePercent([]), '-');
+  });
 }

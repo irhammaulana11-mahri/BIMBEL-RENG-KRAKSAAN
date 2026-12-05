@@ -53,6 +53,8 @@ class SemesterReportService
                     'status' => $report?->status ?? 'DRAFT',
                     'published_at' => LocalTime::format($report?->published_at, 'Y-m-d H:i'),
                     'held_sessions' => $data['attendance']['held_sessions'],
+                    // Rapor yang dibekukan sebelum aturan ini tidak menyimpannya
+                    'recorded_sessions' => $data['attendance']['recorded_sessions'] ?? $data['attendance']['held_sessions'],
                     'hadir' => $data['attendance']['hadir'],
                     'attendance_percentage' => $data['attendance']['percentage'],
                     'exam_count' => $data['exam']['count'],
@@ -232,6 +234,7 @@ class SemesterReportService
                     'subject_name' => $s['subject_name'],
                     'tentor_name' => $s['tentor_name'],
                     'held_sessions' => $s['held_sessions'],
+                    'recorded_sessions' => $s['recorded_sessions'],
                     'hadir' => $s['hadir'],
                     'attendance_percentage' => $s['attendance_percentage'],
                     'exam_count' => $s['exam_count'],
@@ -274,7 +277,7 @@ class SemesterReportService
                     'year' => $year,
                     'month' => $month,
                     'label' => ProgressReportService::periodLabel($year, $month),
-                    'attendance_percentage' => ProgressReportService::percentage($held->where('attendance_status', 'HADIR')->count(), $held->count()),
+                    'attendance_percentage' => ProgressReportService::percentage($held->where('attendance_status', 'HADIR')->count(), $held->whereNotNull('attendance_status')->count()),
                     'exam_average' => ProgressReportService::average($scores),
                     'exam_count' => $scores->count(),
                 ];

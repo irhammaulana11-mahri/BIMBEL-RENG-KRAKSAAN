@@ -10,6 +10,7 @@ import { SessionRow, SessionDetailModal } from "./StudentLearningPage";
 import DashboardHero from "../../components/ui/DashboardHero";
 import PremiumStatCard from "../../components/ui/StatCard";
 import Panel from "../../components/ui/DashboardPanel";
+import { attendanceText, averagePercent } from "@/utils/report";
 
 export default function StudentDashboardPage() {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function StudentDashboardPage() {
   }, []);
 
   const graded = data.history.filter(r => r.status === "GRADED");
-  const average = graded.length ? Math.round(graded.reduce((sum, r) => sum + Number(r.score), 0) / graded.length * 10) / 10 : "-";
+  const average = formatPercent(averagePercent(data.history));
   const waiting = data.history.filter(r => r.status === "SUBMITTED").length;
 
   return (
@@ -65,7 +66,7 @@ export default function StudentDashboardPage() {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <PremiumStatCard title={`Kehadiran ${learning?.attendance.period || ""}`} value={learning ? formatPercent(learning.attendance.percentage) : "…"} desc={learning ? `Hadir ${learning.attendance.hadir} dari ${learning.attendance.held_sessions} sesi` : ""} icon={CheckCircle2} colorClass="text-emerald-700" />
+          <PremiumStatCard title={`Kehadiran ${learning?.attendance.period || ""}`} value={learning ? formatPercent(learning.attendance.percentage) : "…"} desc={learning ? attendanceText(learning.attendance) : ""} icon={CheckCircle2} colorClass="text-emerald-700" />
           <PremiumStatCard title="Ujian Dikerjakan" value={loading ? "…" : data.history.length} desc="Total ujian online" icon={ClipboardCheck} colorClass="text-blue-700" />
           <PremiumStatCard title="Rata-rata Nilai" value={loading ? "…" : average} desc="Ujian yang sudah dinilai" icon={Award} colorClass="text-indigo-700" />
           <PremiumStatCard title="Menunggu Penilaian" value={loading ? "…" : waiting} desc="Essay sedang dinilai tentor" icon={Hourglass} colorClass="text-amber-700" />
@@ -102,7 +103,7 @@ export default function StudentDashboardPage() {
                     <p className="text-sm font-bold text-slate-900">{r.exam_title}</p>
                     <p className="text-[11px] text-slate-500 font-bold uppercase">{r.subject_name}</p>
                   </div>
-                  <span className="text-lg font-extrabold text-brand-600">{r.score}</span>
+                  <span className="text-lg font-extrabold text-brand-600">{r.score}<span className="text-xs font-semibold text-slate-400">/{r.total_score}</span></span>
                 </button>
               ))}
             </div>

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../api/api_client.dart';
 import '../../widgets/common.dart';
+import '../../utils/report.dart';
 
 /// Catatan perkembangan siswa per kelas-mapel yang diajar (bahan rekap bulanan dan rapor semester), sama dengan versi web.
 class TentorProgressScreen extends StatefulWidget {
@@ -199,7 +200,7 @@ class _TentorProgressScreenState extends State<TentorProgressScreen> {
                     if (s['locked'] == true) const Chip(label: Text('Rapor terbit'), avatar: Icon(Icons.lock, size: 14)),
                   ]),
                   const SizedBox(height: 2),
-                  Text('Hadir ${s['hadir'] ?? 0}/${s['held_sessions'] ?? 0} • Nilai ${_score(s['exam_average'])} (${s['exam_count'] ?? 0} ujian)',
+                  Text('Hadir ${s['hadir'] ?? 0}/${recordedSessions(s as Map)} • Nilai ${_score(s['exam_average'])} (${s['exam_count'] ?? 0} ujian)',
                       style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 8),
                   TextField(

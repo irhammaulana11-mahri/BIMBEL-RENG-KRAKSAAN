@@ -27,6 +27,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { formatRupiah, formatPeriod } from "@/utils/format";
 import DashboardHero from "../../components/ui/DashboardHero";
 import Panel from "../../components/ui/DashboardPanel";
+import { attendanceText } from "@/utils/report";
 
 function SessionRow({ session, showDate }) {
   return (
@@ -403,8 +404,7 @@ export default function ParentDashboardPage() {
                 <div className="pt-2 space-y-1">
                   {data.attendance.map((a, i) => (
                     <p key={i} className="text-[11px] text-gray-500">
-                      {a.student_name} ({a.class_name}): hadir {a.hadir}/
-                      {a.held} sesi bulan ini
+                      {a.student_name} ({a.class_name}), bulan ini: {attendanceText(a)}
                     </p>
                   ))}
                 </div>

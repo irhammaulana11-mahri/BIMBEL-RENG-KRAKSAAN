@@ -97,14 +97,17 @@ class ReportCalculator
                 $hadir = $subjectSessions->filter(fn ($s) => $myAttendances->get($s->id)?->attendance_status === 'HADIR')->count();
                 $exams = $current->where('subject_id', $subject['subject_id']);
                 $subjectNotes = $myNotes->get($subject['subject_id']) ?? collect();
+                // Sesi yang belum dicatat tidak dianggap tidak hadir
+                $recorded = $subjectSessions->filter(fn ($s) => $myAttendances->has($s->id))->count();
 
                 return [
                     'subject_id' => $subject['subject_id'],
                     'subject_name' => $subject['subject_name'],
                     'tentor_name' => $subjectNotes->last()?->tentor?->user?->name ?? $subject['tentor_name'],
                     'held_sessions' => $subjectSessions->count(),
+                    'recorded_sessions' => $recorded,
                     'hadir' => $hadir,
-                    'attendance_percentage' => ProgressReportService::percentage($hadir, $subjectSessions->count()),
+                    'attendance_percentage' => ProgressReportService::percentage($hadir, $recorded),
                     'exam_count' => $exams->count(),
                     'exam_average' => ProgressReportService::average($exams->pluck('score')),
                     'meetings' => $subjectSessions->map(fn ($s) => [
@@ -133,12 +136,13 @@ class ReportCalculator
                 'class' => ['id' => $class->id, 'name' => $class->name],
                 'attendance' => [
                     'held_sessions' => $mySessions->count(),
+                    'recorded_sessions' => $myAttendances->count(),
                     'hadir' => $hadir,
                     'izin' => $statusCount('IZIN'),
                     'sakit' => $statusCount('SAKIT'),
                     'alpa' => $statusCount('ALPA'),
                     'not_recorded' => $mySessions->count() - $myAttendances->count(),
-                    'percentage' => ProgressReportService::percentage($hadir, $mySessions->count()),
+                    'percentage' => ProgressReportService::percentage($hadir, $myAttendances->count()),
                 ],
                 'exam' => [
                     'count' => $current->count(),

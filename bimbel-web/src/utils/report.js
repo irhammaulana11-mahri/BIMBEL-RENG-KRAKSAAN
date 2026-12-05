@@ -102,3 +102,24 @@ export const changeFilter = (filters, key, value) => ({
   ...(key === "education_level" && { class_id: "", subject_id: "" }),
   ...(key === "class_id" && { subject_id: "" }),
 });
+
+/** Sesi yang absensinya tercatat; rapor yang dibekukan sebelum aturan ini tidak menyimpannya. */
+export const recordedSessions = (row) => row.recorded_sessions ?? row.recorded ?? row.held_sessions ?? row.held ?? 0;
+
+/** Sesi yang belum dicatat tidak dianggap tidak hadir, jadi ditulis terpisah. */
+export const attendanceText = (row) => {
+  const held = row.held_sessions ?? row.held ?? 0;
+  const recorded = recordedSessions(row);
+  if (!held) return "Belum ada sesi";
+  if (!recorded) return `Absensi belum dicatat (${held} sesi)`;
+  const missing = held - recorded;
+  return `Hadir ${row.hadir} dari ${recorded} sesi${missing > 0 ? ` • ${missing} belum dicatat` : ""}`;
+};
+
+/** Rata-rata ujian yang sudah dinilai dalam persen, karena skala tiap ujian berbeda. */
+export const averagePercent = (results) => {
+  const graded = results.filter((r) => r.status === "GRADED");
+  if (!graded.length) return null;
+  const total = graded.reduce((sum, r) => sum + (Number(r.score) / (r.total_score || 100)) * 100, 0);
+  return Math.round((total / graded.length) * 10) / 10;
+};

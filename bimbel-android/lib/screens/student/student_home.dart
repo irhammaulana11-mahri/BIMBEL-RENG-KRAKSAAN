@@ -6,6 +6,7 @@ import '../../widgets/portal_shell.dart';
 import '../reports_screen.dart';
 import 'student_exams.dart';
 import 'student_learning.dart';
+import '../../utils/report.dart';
 
 class StudentHome extends StatelessWidget {
   const StudentHome({super.key});
@@ -53,7 +54,7 @@ class _DashboardTab extends StatelessWidget {
           StatGrid([
             StatCard(
                 label: 'Kehadiran ${text(att['period'], '')}',
-                value: '${att['percentage'] ?? 0}%',
+                value: percentText(att['percentage']),
                 icon: Icons.fact_check_outlined,
                 color: Colors.green),
             StatCard(label: 'Kelas diikuti', value: '${classes.length}', icon: Icons.groups_outlined),

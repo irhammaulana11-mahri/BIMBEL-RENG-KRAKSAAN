@@ -8,6 +8,7 @@ import '../reports_screen.dart';
 import 'parent_billing.dart';
 import 'parent_registration.dart';
 import '../../widgets/requests.dart';
+import '../../utils/report.dart';
 
 class ParentHome extends StatelessWidget {
   const ParentHome({super.key});
@@ -49,7 +50,7 @@ class _DashboardTab extends StatelessWidget {
             StatCard(label: 'Anak terdaftar', value: '${sum['children_count'] ?? 0}', icon: Icons.family_restroom),
             StatCard(
                 label: 'Hadir ${text(sum['attendance_period'], '')}'.trim(),
-                value: '${sum['attendance_percentage'] ?? 0}%',
+                value: percentText(sum['attendance_percentage']),
                 icon: Icons.fact_check_outlined,
                 color: Colors.green),
             StatCard(
@@ -378,13 +379,7 @@ class _GradesTabState extends State<_GradesTab> {
         final filtered = _selectedMonth == null
             ? results
             : results.where((r) => monthKeyFrom(r['submitted_at']) == _selectedMonth).toList();
-        final gradedScores = filtered
-            .map((r) => num.tryParse('${r['score']}'))
-            .whereType<num>()
-            .toList();
-        final avg = gradedScores.isEmpty
-            ? '-'
-            : (gradedScores.reduce((a, b) => a + b) / gradedScores.length).toStringAsFixed(1);
+        final avg = averagePercent(filtered);
         return ListView(padding: const EdgeInsets.all(12), children: [
           if (results.isNotEmpty) ...[
             StatGrid([

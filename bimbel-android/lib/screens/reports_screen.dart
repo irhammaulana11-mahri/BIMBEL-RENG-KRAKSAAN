@@ -231,7 +231,7 @@ List<Widget> _summary(Map r) {
   return [
     StatGrid([
       StatCard(
-          label: 'Kehadiran (${att['hadir'] ?? 0}/${att['held_sessions'] ?? 0})',
+          label: 'Kehadiran (${att['hadir'] ?? 0}/${recordedSessions(att)})',
           value: percentText(att['percentage']),
           icon: Icons.fact_check_outlined,
           color: Colors.green),
@@ -239,7 +239,8 @@ List<Widget> _summary(Map r) {
     ]),
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      child: Text('Izin ${att['izin'] ?? 0} • Sakit ${att['sakit'] ?? 0} • Alpa ${att['alpa'] ?? 0}'),
+      child: Text('Izin ${att['izin'] ?? 0} • Sakit ${att['sakit'] ?? 0} • Alpa ${att['alpa'] ?? 0}'
+          '${(att['not_recorded'] ?? 0) > 0 ? ' • Belum dicatat ${att['not_recorded']}' : ''}'),
     ),
   ];
 }
@@ -257,7 +258,7 @@ List<Widget> _subjects(BuildContext context, Map r) {
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(text(s['subject_name']), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             Text(text(s['tentor_name'], 'Tentor belum ditentukan'), style: muted),
-            Text('Hadir ${s['hadir'] ?? 0}/${s['held_sessions'] ?? 0} • Nilai ${text(s['exam_average'])}'),
+            Text('Hadir ${s['hadir'] ?? 0}/${recordedSessions(s as Map)} • Nilai ${text(s['exam_average'])}'),
             for (final m in s['meetings'] as List? ?? [])
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -267,7 +268,7 @@ List<Widget> _subjects(BuildContext context, Map r) {
                 ),
               ),
             const SizedBox(height: 6),
-            if (subjectNotes(s as Map).isEmpty) Text('Belum ada catatan tentor.', style: muted),
+            if (subjectNotes(s).isEmpty) Text('Belum ada catatan tentor.', style: muted),
             for (final note in subjectNotes(s)) Text(note),
           ]),
         ),

@@ -1,6 +1,6 @@
 import { CheckCircle, TrendingUp, TrendingDown, Minus, MessageSquare, BookOpen, ClipboardList, CalendarRange } from "lucide-react";
 import { formatScore, formatPercent, scorePredicate } from "@/services/academic/progressReportService";
-import { reportDate } from "@/utils/report";
+import { reportDate, recordedSessions } from "@/utils/report";
 import RecommendationView from "./RecommendationView";
 
 export function TrendBadge({ trend }) {
@@ -34,7 +34,7 @@ export function ReportSummary({ attendance, exam }) {
         <p className="text-3xl font-black text-gray-900 mt-1">{formatPercent(attendance.percentage)}</p>
         <div className="mt-2"><AttendanceBar percentage={attendance.percentage} /></div>
         <p className="text-xs text-gray-600 mt-2">
-          Hadir {attendance.hadir} dari {attendance.held_sessions} sesi
+          Hadir {attendance.hadir} dari {recordedSessions(attendance)} sesi
           {attendance.izin > 0 && ` • Izin ${attendance.izin}`}
           {attendance.sakit > 0 && ` • Sakit ${attendance.sakit}`}
           {attendance.alpa > 0 && ` • Alpa ${attendance.alpa}`}
@@ -74,7 +74,7 @@ export function SubjectRow({ subject, children }) {
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="font-bold text-gray-900">{subject.subject_name} <span className="text-xs font-normal text-gray-500">{subject.tentor_name || "Tentor belum ditentukan"}</span></p>
         <p className="flex items-center gap-2 text-xs text-gray-600">
-          <span>Hadir <b className="text-gray-900">{subject.hadir}/{subject.held_sessions}</b></span>
+          <span>Hadir <b className="text-gray-900">{subject.hadir}/{recordedSessions(subject)}</b></span>
           <span>Nilai <b className="text-gray-900">{formatScore(subject.exam_average)}</b></span>
           <PredicateBadge score={subject.exam_average} />
         </p>

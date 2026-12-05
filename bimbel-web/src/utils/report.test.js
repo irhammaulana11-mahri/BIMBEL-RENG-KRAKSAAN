@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyTemplate, completenessLabels, hasRecommendation, mergeDrafts, publishSummary, publishWarning, recommendationDisclaimer,
-  recommendationForm, recommendationPayload, reportDate, templateOverwrites, portalTab, changeFilter, classFilterOptions,
-} from "./report";
+  recommendationForm, recommendationPayload, reportDate, templateOverwrites, portalTab, changeFilter, classFilterOptions, attendanceText, averagePercent, recordedSessions } from "./report";
 
 describe("publishWarning", () => {
   it("memperingatkan bila ada perubahan belum disimpan", () => {
@@ -165,5 +164,28 @@ describe("saringan jenjang, kelas, mata pelajaran", () => {
     expect(changeFilter(filters, "education_level", "SMP")).toEqual({ ...filters, education_level: "SMP", class_id: "", subject_id: "" });
     expect(changeFilter(filters, "class_id", "b")).toEqual({ ...filters, class_id: "b", subject_id: "" });
     expect(changeFilter(filters, "keyword", "bu")).toEqual({ ...filters, keyword: "bu" });
+  });
+});
+
+describe("kehadiran dan nilai ringkas", () => {
+  it("sesi belum dicatat ditulis terpisah, bukan dianggap tidak hadir", () => {
+    expect(attendanceText({ hadir: 5, held_sessions: 8, recorded_sessions: 6 })).toBe("Hadir 5 dari 6 sesi • 2 belum dicatat");
+    expect(attendanceText({ hadir: 1, held: 2, recorded: 2 })).toBe("Hadir 1 dari 2 sesi");
+    expect(attendanceText({ hadir: 0, held: 8, recorded: 0 })).toBe("Absensi belum dicatat (8 sesi)");
+    expect(attendanceText({ hadir: 0, held: 0, recorded: 0 })).toBe("Belum ada sesi");
+  });
+
+  it("rapor lama tanpa jumlah tercatat memakai jumlah sesi berlangsung", () => {
+    expect(recordedSessions({ held_sessions: 4 })).toBe(4);
+    expect(recordedSessions({ held_sessions: 4, recorded_sessions: 0 })).toBe(0);
+  });
+
+  it("rata-rata nilai dalam persen, hanya yang sudah dinilai", () => {
+    expect(averagePercent([
+      { status: "GRADED", score: 44, total_score: 50 },
+      { status: "GRADED", score: 60, total_score: 100 },
+      { status: "SUBMITTED", score: 0, total_score: 50 },
+    ])).toBe(74);
+    expect(averagePercent([])).toBeNull();
   });
 });

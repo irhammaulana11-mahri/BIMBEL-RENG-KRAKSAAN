@@ -102,6 +102,7 @@ class MonthlyRecapService
                     'class_id' => $class->id,
                     'class_name' => $class->name,
                     'held_sessions' => $data['attendance']['held_sessions'],
+                    'recorded_sessions' => $data['attendance']['recorded_sessions'],
                     'hadir' => $data['attendance']['hadir'],
                     'attendance_percentage' => $data['attendance']['percentage'],
                     'exam_count' => $data['exam']['count'],

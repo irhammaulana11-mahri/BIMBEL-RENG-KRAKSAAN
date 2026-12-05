@@ -1,7 +1,7 @@
 import { Eye } from "lucide-react";
 import { TrendBadge } from "@/components/report/ReportCardView";
 import { formatScore, formatPercent } from "@/services/academic/progressReportService";
-import { completenessLabels } from "@/utils/report";
+import { completenessLabels, recordedSessions } from "@/utils/report";
 import TablePagination from "@/components/ui/table/TablePagination";
 import TableEmpty from "@/components/ui/table/TableEmpty";
 import TableLoading from "@/components/ui/table/TableLoading";
@@ -41,7 +41,7 @@ export default function RecapList({ data, loading, onOpen }) {
                 </td>
                 <td className="p-4 text-center">
                   <p className="font-bold text-gray-900">{formatPercent(row.attendance_percentage)}</p>
-                  <p className="text-[11px] text-gray-500">{row.hadir} dari {row.held_sessions} sesi</p>
+                  <p className="text-[11px] text-gray-500">{row.hadir} dari {recordedSessions(row)} sesi</p>
                 </td>
                 <td className="p-4 text-center">
                   <p className="font-bold text-gray-900">{formatScore(row.exam_average)}</p>

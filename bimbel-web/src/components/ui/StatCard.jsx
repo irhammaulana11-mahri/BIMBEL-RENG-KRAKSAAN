@@ -24,7 +24,7 @@ export default function PremiumStatCard({ title, value, desc, icon: Icon, colorC
       <span className={`absolute left-0 top-0 bottom-0 w-1.5 ${t.bar}`} />
       <div className="space-y-1 min-w-0">
         <p className="text-xs font-bold text-slate-600 uppercase tracking-wider leading-snug">{title}</p>
-        <p className={`text-2xl sm:text-3xl font-extrabold font-mono tracking-tight truncate ${t.value}`}>{value}</p>
+        <p className={`${String(value ?? "").length > 7 ? "text-xl sm:text-2xl lg:text-xl 2xl:text-2xl" : "text-2xl sm:text-3xl"} font-extrabold font-mono tracking-tight break-words ${t.value}`}>{value}</p>
         <p className="text-xs text-slate-600 font-medium leading-snug">{desc}</p>
       </div>
       <div className={`${compact ? "hidden sm:block" : ""} p-3.5 sm:p-4 rounded-2xl text-white shadow-sm shrink-0 transition-transform group-hover:scale-105 duration-300 ${t.icon}`}>

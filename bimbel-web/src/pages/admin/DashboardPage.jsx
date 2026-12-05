@@ -162,7 +162,7 @@ export default function DashboardPage() {
           <Panel title={`Tutup Buku ${close.previous_period}`} tone="emerald">
             <div className="space-y-3 text-sm">
               <Link to="/admin/rapor" className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 hover:border-brand-200 hover:bg-brand-50/30 transition-colors">
-                <span className="flex items-center gap-2 font-semibold text-slate-700"><FileCheck2 size={16} className="text-brand-500" /> Rapor terbit</span>
+                <span className="flex items-center gap-2 font-semibold text-slate-700"><FileCheck2 size={16} className="text-brand-500" /> <span>Rapor terbit<span className="block text-[11px] font-medium text-slate-500">{close.report_period}</span></span></span>
                 <span className={`font-bold ${close.reports_expected > 0 && close.reports_published >= close.reports_expected ? "text-emerald-600" : "text-amber-600"}`}>{close.reports_published}/{close.reports_expected}</span>
               </Link>
               <Link to="/admin/finance" className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 hover:border-brand-200 hover:bg-brand-50/30 transition-colors">

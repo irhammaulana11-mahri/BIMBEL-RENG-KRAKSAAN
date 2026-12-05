@@ -30,7 +30,9 @@ class MonthlyRecapTest extends TestCase
             ->assertJsonPath('data.attendance.hadir', 1)
             ->assertJsonPath('data.attendance.alpa', 1)
             ->assertJsonPath('data.attendance.not_recorded', 1)
-            ->assertJsonPath('data.attendance.percentage', 33.3);
+            // belum dicatat tidak ikut dihitung: 1 hadir dari 2 yang tercatat
+            ->assertJsonPath('data.attendance.recorded_sessions', 2)
+            ->assertJsonPath('data.attendance.percentage', 50);
 
         DB::table('academic.class_students')->update(['created_at' => '2026-10-07 03:00:00']);
         $this->detail()->assertJsonPath('data.attendance.held_sessions', 3);

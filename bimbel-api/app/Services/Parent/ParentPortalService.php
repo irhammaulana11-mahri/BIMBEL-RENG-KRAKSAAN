@@ -244,6 +244,7 @@ class ParentPortalService {
                     'student_name' => $report['student']['name'],
                     'class_name'   => $report['class']['name'],
                     'held'         => $report['attendance']['held_sessions'],
+                    'recorded'     => $report['attendance']['recorded_sessions'],
                     'hadir'        => $report['attendance']['hadir'],
                     'percentage'   => $report['attendance']['percentage'],
                 ]);
@@ -268,7 +269,7 @@ class ParentPortalService {
             'summary'  => [
                 'children_count'        => $children->count(),
                 'active_classes_count'  => $memberships->count(),
-                'attendance_percentage' => ProgressReportService::percentage($attendance->sum('hadir'), $attendance->sum('held')),
+                'attendance_percentage' => ProgressReportService::percentage($attendance->sum('hadir'), $attendance->sum('recorded')),
                 'attendance_period'     => ProgressReportService::periodLabel($now->year, $now->month),
                 'open_invoices_count'   => $openInvoices->count(),
                 'outstanding'           => (float) $openInvoices->sum('remaining_amount'),
