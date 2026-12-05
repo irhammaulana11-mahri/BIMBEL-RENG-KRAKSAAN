@@ -50,6 +50,9 @@ class QuestionController extends Controller
     public function sources(Request $request, Exam $exam, QuestionImportService $importer)
     {
         $filters = $request->validate([
+            'education_level'    => ['nullable', 'string', 'max:50'],
+            'education_level_id' => ['nullable', 'uuid'],
+            'subject_id'         => ['nullable', 'uuid'],
             'keyword'        => ['nullable', 'string', 'max:100'],
             'source_exam_id' => ['nullable', 'uuid'],
             'type'           => ['nullable', Rule::in(Question::TYPES)],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityConfirmMessage, formatExamTime, isExamClosed, joinDateTime, reviewNotice, splitDateTime } from "./exam";
+import { activityConfirmMessage, formatExamTime, isExamClosed, joinDateTime, reviewNotice, splitDateTime, importScopeChoices, pickImportScope } from "./exam";
 
 describe("reviewNotice", () => {
   it("menyebut jam buka pembahasan untuk ujian terjadwal", () => {
@@ -76,5 +76,49 @@ describe("isian jadwal ujian", () => {
   it("belum lengkap dianggap kosong agar jadwal tidak diam-diam hilang di server", () => {
     expect(joinDateTime({ date: "2027-03-10", time: "" })).toBe("");
     expect(joinDateTime({ date: "", time: "07:00" })).toBe("");
+  });
+});
+
+const importSubjects = [
+  { id: "m5", name: "Matematika", education_level: "SD", education_level_id: "sd5", level_name: "SD Kelas 5" },
+  { id: "i5", name: "IPA", education_level: "SD", education_level_id: "sd5", level_name: "SD Kelas 5" },
+  { id: "m6", name: "Matematika", education_level: "SD", education_level_id: "sd6", level_name: "SD Kelas 6" },
+  { id: "m7", name: "Matematika", education_level: "SMP", education_level_id: "smp7", level_name: "SMP Kelas 7" },
+];
+
+describe("importScopeChoices", () => {
+  it("mengisi jenjang dan tingkat dari mapel yang dipilih", () => {
+    const choices = importScopeChoices(importSubjects, { subject_id: "m5" });
+
+    expect(choices.value).toEqual({ education_level: "SD", education_level_id: "sd5", subject_id: "m5" });
+    expect(choices.levels).toEqual(["SD", "SMP"]);
+    expect(choices.grades.map((g) => g.id)).toEqual(["sd5", "sd6"]);
+    expect(choices.subjects).toEqual([{ id: "m5", name: "Matematika" }, { id: "i5", name: "IPA" }]);
+  });
+
+  it("menyebut tingkat pada nama mapel bila tingkat belum dipilih", () => {
+    const choices = importScopeChoices(importSubjects, { education_level: "SD" });
+
+    expect(choices.subjects.map((s) => s.name)).toEqual(["Matematika · SD Kelas 5", "IPA · SD Kelas 5", "Matematika · SD Kelas 6"]);
+  });
+});
+
+describe("pickImportScope", () => {
+  const start = { subject_id: "m5" };
+
+  it("mengganti jenjang mengosongkan tingkat dan mapel", () => {
+    expect(pickImportScope(importSubjects, start, "education_level", "SMP")).toEqual({ education_level: "SMP", education_level_id: "", subject_id: "" });
+  });
+
+  it("mengganti tingkat mengosongkan mapel dan menyesuaikan jenjang", () => {
+    expect(pickImportScope(importSubjects, start, "education_level_id", "smp7")).toEqual({ education_level: "SMP", education_level_id: "smp7", subject_id: "" });
+  });
+
+  it("memilih semua mapel mempertahankan jenjang dan tingkat", () => {
+    expect(pickImportScope(importSubjects, start, "subject_id", "")).toEqual({ education_level: "SD", education_level_id: "sd5", subject_id: "" });
+  });
+
+  it("memilih semua tingkat mempertahankan jenjang", () => {
+    expect(pickImportScope(importSubjects, start, "education_level_id", "")).toEqual({ education_level: "SD", education_level_id: "", subject_id: "" });
   });
 });

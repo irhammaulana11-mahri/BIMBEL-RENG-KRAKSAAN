@@ -4,6 +4,7 @@ import ModalShell from "@/components/ui/ModalShell";
 import TablePagination from "@/components/ui/table/TablePagination";
 import { EmptyState } from "@/components/ui/StateViews";
 import useClientPagination from "@/hooks/useClientPagination";
+import { importScopeChoices, pickImportScope } from "@/utils/exam";
 import { getQuestionSources, importQuestions, getApiErrorMessage } from "@/services/exam/examService";
 
 const TYPE_LABEL = {
@@ -21,11 +22,14 @@ const answerText = (q) => {
   return null;
 };
 
-/** Pilih soal dari ujian lain pada mapel yang sama untuk disalin ke ujian ini. */
+/** Pilih soal dari ujian lain untuk disalin ke ujian ini; awalnya mapel yang sama. */
 export default function QuestionImportModal({ exam, onClose, onImported }) {
   const [rows, setRows] = useState([]);
   const [sourceExams, setSourceExams] = useState([]);
-  const [filters, setFilters] = useState({ keyword: "", source_exam_id: "", type: "" });
+  const [subjects, setSubjects] = useState([]);
+  const [filters, setFilters] = useState({
+    education_level: "", education_level_id: "", subject_id: exam.subject_id, keyword: "", source_exam_id: "", type: "",
+  });
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,6 +37,9 @@ export default function QuestionImportModal({ exam, onClose, onImported }) {
   const { pageRows, pagination, onPageChange } = useClientPagination(rows, 10);
 
   const setFilter = (name, value) => setFilters((prev) => ({ ...prev, [name]: value }));
+  const scope = importScopeChoices(subjects, filters);
+  // Ujian asal ikut dikosongkan karena daftarnya bergantung pada cakupan
+  const setScope = (name, value) => setFilters((prev) => ({ ...prev, ...pickImportScope(subjects, prev, name, value), source_exam_id: "" }));
 
   useEffect(() => {
     // active: jawaban filter lama tidak boleh menimpa filter yang sedang dipilih
@@ -43,6 +50,7 @@ export default function QuestionImportModal({ exam, onClose, onImported }) {
         if (!active) return;
         setRows(res.data.data || []);
         setSourceExams(res.data.exams || []);
+        setSubjects(res.data.subjects || []);
         onPageChange(1);
         setError("");
       } catch (err) {
@@ -73,7 +81,7 @@ export default function QuestionImportModal({ exam, onClose, onImported }) {
       open
       onClose={saving ? undefined : onClose}
       title="Ambil soal lama"
-      description={`Soal dari ujian lain pada ${exam.subject_name}. Salinannya bisa diedit tanpa mengubah aslinya.`}
+      description="Soal dari ujian yang pernah dibuat. Salinannya bisa diedit tanpa mengubah aslinya."
       icon={History}
       iconClass="bg-purple-50 text-purple-600"
       maxWidth="max-w-3xl"
@@ -87,6 +95,20 @@ export default function QuestionImportModal({ exam, onClose, onImported }) {
         </>
       }
     >
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+        <select aria-label="Jenjang" value={scope.value.education_level} onChange={(e) => setScope("education_level", e.target.value)} className={`${fieldClass} min-w-0`}>
+          <option value="">Semua jenjang</option>
+          {scope.levels.map((level) => <option key={level} value={level}>{level}</option>)}
+        </select>
+        <select aria-label="Tingkat" value={scope.value.education_level_id} onChange={(e) => setScope("education_level_id", e.target.value)} className={`${fieldClass} min-w-0`}>
+          <option value="">Semua tingkat</option>
+          {scope.grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select>
+        <select aria-label="Mata pelajaran" value={scope.value.subject_id} onChange={(e) => setScope("subject_id", e.target.value)} className={`${fieldClass} min-w-0`}>
+          <option value="">Semua mapel</option>
+          {scope.subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </select>
+      </div>
       <div className="flex flex-wrap gap-2 mb-3">
         <div className="relative flex-1 min-w-[180px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -105,7 +127,7 @@ export default function QuestionImportModal({ exam, onClose, onImported }) {
       {loading ? (
         <div className="space-y-3 animate-pulse">{[...Array(3)].map((_, i) => <div key={i} className="h-20 rounded-2xl bg-slate-100" />)}</div>
       ) : rows.length === 0 ? (
-        <EmptyState card title="Tidak ada soal" description="Belum ada soal pada ujian lain bermapel sama, atau tidak ada yang cocok dengan saringan." />
+        <EmptyState card title="Tidak ada soal" description="Belum ada soal lama untuk pilihan ini. Coba ubah jenjang, tingkat, mapel, atau saringan lainnya." />
       ) : (
         <div className="space-y-2">
           {pageRows.map((q) => (
@@ -124,6 +146,7 @@ export default function QuestionImportModal({ exam, onClose, onImported }) {
                 <p className="mt-1 text-[11px] font-bold text-gray-400">
                   {TYPE_LABEL[q.question_type]} · {q.score} poin · dari "{q.source_exam_title}"
                   {q.other_count > 0 && ` (dan ${q.other_count} ujian lain)`}
+                  {q.source_subject && ` · ${q.source_subject}`}
                   {q.already_added && <span className="text-purple-600"> · sudah ada di ujian ini</span>}
                 </p>
               </div>

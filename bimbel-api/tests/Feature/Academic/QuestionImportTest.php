@@ -7,7 +7,7 @@ use Illuminate\Testing\TestResponse;
 use Tests\Concerns\BuildsAuditFixtures;
 use Tests\TestCase;
 
-/** Ambil soal dari ujian lain bermapel sama: disalin menjadi baris baru, aslinya tidak tersentuh. */
+/** Ambil soal dari ujian lain (disaring menurut jenjang, tingkat, mapel): disalin menjadi baris baru, aslinya tidak tersentuh. */
 class QuestionImportTest extends TestCase
 {
     use BuildsAuditFixtures;
@@ -20,29 +20,53 @@ class QuestionImportTest extends TestCase
     {
         parent::setUp();
         $this->buildAuditFixtures();
+        DB::table('master.subjects')->where('id', $this->f['subject'])->update(['education_level_id' => $this->level('SD', 5)]);
         $this->source = $this->exam('UH 1');
         $this->target = $this->exam('UH 2');
     }
 
-    public function test_daftar_sumber_hanya_dari_ujian_lain_pada_mapel_yang_sama(): void
+    public function test_saring_menurut_mapel_tingkat_dan_jenjang(): void
     {
         $this->question($this->source, ['question' => 'Soal sumber']);
         $this->question($this->target, ['question' => 'Soal milik tujuan sendiri']);
-        $otherSubject = $this->insert('master.subjects', [
-            'code' => 'LAIN', 'name' => 'Mapel Lain',
-            'education_level_id' => DB::table('master.subjects')->where('id', $this->f['subject'])->value('education_level_id'),
-        ]);
-        $this->question($this->exam('Mapel lain', $otherSubject), ['question' => 'Soal mapel lain']);
         $this->question($this->source, ['question' => 'Soal nonaktif', 'is_active' => false]);
+        $level = DB::table('master.subjects')->where('id', $this->f['subject'])->value('education_level_id');
+        $sameLevel = $this->subject('Mapel Setingkat', $level);
+        $this->question($this->exam('Setingkat', $sameLevel), ['question' => 'Soal setingkat']);
+        $otherLevel = $this->level('SMA', 12);
+        $this->question($this->exam('Beda jenjang', $this->subject('Mapel SMA', $otherLevel)), ['question' => 'Soal SMA']);
 
-        $response = $this->sources()->assertOk();
+        $texts = fn (string $query) => collect($this->sources($query)->assertOk()->json('data'))->pluck('question')->sort()->values()->all();
 
-        $response->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.question', 'Soal sumber')
+        $this->assertSame(['Soal sumber'], $texts("subject_id={$this->f['subject']}"));
+        $this->assertSame(['Soal setingkat', 'Soal sumber'], $texts("education_level_id=$level"));
+        $this->assertSame(['Soal SMA'], $texts('education_level=SMA'));
+        $this->assertSame(['Soal SMA', 'Soal setingkat', 'Soal sumber'], $texts(''));
+
+        $this->sources("subject_id={$this->f['subject']}")
             ->assertJsonPath('data.0.correct_answer', 'A')
             ->assertJsonPath('data.0.source_exam_title', 'UH 1')
             ->assertJsonPath('data.0.already_added', false)
-            ->assertJsonPath('exams.0.id', $this->source);
+            // Pilihan ujian mengikuti saringan mapel; pilihan mapel tetap lengkap
+            ->assertJsonCount(1, 'exams')
+            ->assertJsonCount(3, 'subjects');
+
+        $sma = collect($this->sources('education_level=SMA')->json('data.0'));
+        $this->assertSame('Mapel SMA · SMA Kelas 12', $sma['source_subject']);
+    }
+
+    public function test_mapel_ujian_tujuan_selalu_ada_di_pilihan_walau_belum_punya_soal_lama(): void
+    {
+        $this->sources()->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('subjects.0.id', $this->f['subject']);
+    }
+
+    public function test_boleh_menyalin_soal_dari_mapel_lain(): void
+    {
+        $foreign = $this->question($this->exam('Beda jenjang', $this->subject('Mapel SMA', $this->level('SMA', 12))));
+
+        $this->import([$foreign])->assertOk()->assertJsonPath('data.imported', 1);
     }
 
     public function test_soal_yang_sama_persis_tampil_sekali_dan_yang_berbeda_tersendiri(): void
@@ -106,22 +130,34 @@ class QuestionImportTest extends TestCase
         $this->assertSame(1, DB::table('exam.questions')->where('exam_id', $this->target)->count());
     }
 
-    public function test_menolak_soal_mapel_lain_ujian_terkunci_dan_peran_bukan_admin(): void
+    public function test_menolak_soal_milik_tujuan_sendiri_soal_nonaktif_ujian_terkunci_dan_peran_bukan_admin(): void
     {
         $original = $this->question($this->source);
-        $otherSubject = $this->insert('master.subjects', [
-            'code' => 'LAIN', 'name' => 'Mapel Lain',
-            'education_level_id' => DB::table('master.subjects')->where('id', $this->f['subject'])->value('education_level_id'),
-        ]);
-        $foreign = $this->question($this->exam('Mapel lain', $otherSubject));
+        $own = $this->question($this->target, ['question' => 'Milik tujuan']);
+        $inactive = $this->question($this->source, ['question' => 'Nonaktif', 'is_active' => false]);
 
-        $this->import([$original, $foreign])->assertStatus(422);
-        $this->assertSame(0, DB::table('exam.questions')->where('exam_id', $this->target)->count());
+        $this->import([$original, $own])->assertStatus(422);
+        $this->import([$inactive])->assertStatus(422);
+        $this->assertSame(1, DB::table('exam.questions')->where('exam_id', $this->target)->count());
 
         $this->api('GET', "/admin/exams/{$this->target}/question-sources", $this->tokenFor($this->f['tuA']))->assertForbidden();
 
         $this->insert('exam.exam_results', ['exam_id' => $this->target, 'student_id' => $this->f['sA'], 'status' => 'GRADED']);
         $this->import([$original])->assertStatus(422);
+    }
+
+    private function level(string $jenjang, int $grade): string
+    {
+        return DB::table('master.education_levels')->where(['education_level' => $jenjang, 'grade_level' => $grade])->value('id')
+            ?? $this->insert('master.education_levels', [
+                'level_code' => "UJI-$jenjang$grade", 'education_level' => $jenjang, 'grade_level' => $grade,
+                'display_name' => "$jenjang Kelas $grade", 'sort_order' => 900,
+            ]);
+    }
+
+    private function subject(string $name, string $level): string
+    {
+        return $this->insert('master.subjects', ['code' => substr(md5($name), 0, 8), 'name' => $name, 'education_level_id' => $level]);
     }
 
     private function as_(string $method, string $uri, array $data = []): TestResponse

@@ -40,3 +40,41 @@ export function splitDateTime(value) {
 export function joinDateTime({ date, time }) {
   return date && time ? `${date}T${time}` : "";
 }
+
+// Cakupan "ambil soal lama": mapel yang dipilih menentukan jenjang & tingkatnya
+function resolveImportScope(subjects, scope) {
+  const subject = subjects.find((s) => s.id === scope.subject_id);
+  return {
+    education_level: subject ? subject.education_level || "" : scope.education_level || "",
+    education_level_id: subject ? subject.education_level_id || "" : scope.education_level_id || "",
+    subject_id: scope.subject_id || "",
+  };
+}
+
+/** Pilihan dropdown jenjang, tingkat, mapel; urutan mengikuti data API. */
+export function importScopeChoices(subjects, scope) {
+  const value = resolveImportScope(subjects, scope);
+  const inLevel = subjects.filter((s) => !value.education_level || s.education_level === value.education_level);
+  const grades = new Map(inLevel.filter((s) => s.education_level_id).map((s) => [s.education_level_id, s.level_name]));
+
+  return {
+    value,
+    levels: [...new Set(subjects.map((s) => s.education_level).filter(Boolean))],
+    grades: [...grades].map(([id, name]) => ({ id, name })),
+    subjects: inLevel
+      .filter((s) => !value.education_level_id || s.education_level_id === value.education_level_id)
+      .map((s) => ({ id: s.id, name: value.education_level_id || !s.level_name ? s.name : `${s.name} · ${s.level_name}` })),
+  };
+}
+
+/** Cakupan baru setelah satu dropdown diubah; pilihan di bawahnya dikosongkan. */
+export function pickImportScope(subjects, scope, field, chosen) {
+  const current = resolveImportScope(subjects, scope);
+
+  if (field === "education_level") return { education_level: chosen, education_level_id: "", subject_id: "" };
+  if (field === "education_level_id") {
+    const match = subjects.find((s) => s.education_level_id === chosen);
+    return { education_level: match?.education_level ?? current.education_level, education_level_id: chosen, subject_id: "" };
+  }
+  return chosen ? resolveImportScope(subjects, { subject_id: chosen }) : { ...current, subject_id: "" };
+}
