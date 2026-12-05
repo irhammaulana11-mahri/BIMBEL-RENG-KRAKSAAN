@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, CalendarCheck2, Users, UserCheck, AlarmClock } from "lucide-react";
+import PremiumStatCard from "@/components/ui/StatCard";
 import { getAttendanceSessions } from "@/services/academic/attendanceService";
 import SessionAttendanceDrawer from "./SessionAttendanceDrawer";
 import DateField from "@/components/ui/DateField";
@@ -11,7 +12,7 @@ import useClientPagination from "@/hooks/useClientPagination";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod, todayDate } from "@/utils/format";
 import { formatSessionDate } from "@/services/parent/parentService";
-import { STATUS_TEXT, statusTone, sessionState } from "@/utils/attendance";
+import { STATUS_TEXT, statusTone, sessionState, periodSummary, shortDuration } from "@/utils/attendance";
 
 export const NEEDS = [
   { value: "unfinished", label: "Belum diakhiri" },
@@ -68,8 +69,21 @@ export default function AttendanceSessionList({ initialNeed = "" }) {
     return () => { current = false; };
   }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const summary = periodSummary(rows);
+  const stat = (value) => (loading || error ? "-" : value);
+
   return (
     <div className="space-y-4">
+      {/* Daftar "perlu tindakan" bukan satu periode utuh, jadi ringkasannya tidak ditampilkan */}
+      {!need && (
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <PremiumStatCard compact title="Sesi berlangsung" value={stat(summary.held)} desc={`dari ${summary.total} terjadwal, ${summary.cancelled} dibatalkan`} icon={CalendarCheck2} colorClass="text-blue-700" />
+          <PremiumStatCard compact title="Kehadiran siswa" value={stat(summary.studentRate === null ? "-" : `${summary.studentRate}%`)} desc={`${summary.studentsPresent} hadir dari ${summary.studentsFilled} yang diabsen`} icon={Users} colorClass="text-green-700" />
+          <PremiumStatCard compact title="Kehadiran tentor" value={stat(`${summary.tentorPresent}/${summary.held}`)} desc="hadir dari sesi berlangsung" icon={UserCheck} colorClass="text-indigo-700" />
+          <PremiumStatCard compact title="Tentor terlambat" value={stat(summary.lateCount)} desc={`total ${shortDuration(summary.lateMinutes)}`} icon={AlarmClock} colorClass="text-red-700" />
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex bg-gray-100 p-1 rounded-xl">

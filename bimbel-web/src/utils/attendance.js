@@ -75,3 +75,26 @@ export function shortDuration(minutes) {
   if (!hours) return `${rest}m`;
   return rest ? `${hours}j ${rest}m` : `${hours}j`;
 }
+
+/** Ringkasan satu periode untuk Admin; sesi batal dan yang belum waktunya tidak ikut dihitung. */
+export function periodSummary(rows) {
+  const held = rows.filter((r) => r.session_status !== "CANCELLED" && !r.is_upcoming);
+  const sum = (list, value) => list.reduce((total, r) => total + value(r), 0);
+  const studentsFilled = sum(held, (r) => r.students_filled || 0);
+  const studentsPresent = sum(held, (r) => Math.min(r.present_count || 0, r.students_filled || 0));
+  const present = held.filter((r) => r.attendance_status === "HADIR");
+  const late = present.filter((r) => r.late_minutes > 0);
+
+  return {
+    total: rows.length,
+    held: held.length,
+    cancelled: rows.filter((r) => r.session_status === "CANCELLED").length,
+    studentsPresent,
+    studentsFilled,
+    // Yang belum diisi tidak dianggap alpa
+    studentRate: studentsFilled ? Math.round((studentsPresent / studentsFilled) * 100) : null,
+    tentorPresent: present.length,
+    lateCount: late.length,
+    lateMinutes: sum(late, (r) => r.late_minutes),
+  };
+}

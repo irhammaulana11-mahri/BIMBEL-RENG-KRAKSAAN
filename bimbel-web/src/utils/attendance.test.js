@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countStatuses, hasUnsaved, mergeDraft, recapByChild, sessionState, shortDuration, tentorSummary } from "./attendance";
+import { countStatuses, hasUnsaved, mergeDraft, periodSummary, recapByChild, sessionState, shortDuration, tentorSummary } from "./attendance";
 
 describe("sessionState", () => {
   const row = (extra) => ({ session_status: "SCHEDULED", is_upcoming: false, ...extra });
@@ -65,5 +65,27 @@ describe("recapByChild", () => {
 describe("shortDuration", () => {
   it("cukup pendek untuk kartu ringkasan", () => {
     expect([shortDuration(0), shortDuration(45), shortDuration(120), shortDuration(90)]).toEqual(["0m", "45m", "2j", "1j 30m"]);
+  });
+});
+
+describe("periodSummary", () => {
+  const row = (extra) => ({ session_status: "COMPLETED", is_upcoming: false, attendance_status: "HADIR", late_minutes: 0, present_count: 0, students_filled: 0, ...extra });
+
+  it("hanya menghitung sesi yang sudah berlangsung dan siswa yang sudah diabsen", () => {
+    const rows = [
+      row({ present_count: 5, students_filled: 6, late_minutes: 10 }),
+      row({ attendance_status: "BELUM ABSEN", present_count: 2, students_filled: 2 }),
+      row({ session_status: "CANCELLED", attendance_status: "BELUM ABSEN" }),
+      row({ session_status: "SCHEDULED", is_upcoming: true, attendance_status: "BELUM ABSEN" }),
+    ];
+
+    expect(periodSummary(rows)).toEqual({
+      total: 4, held: 2, cancelled: 1, studentsPresent: 7, studentsFilled: 8, studentRate: 88,
+      tentorPresent: 1, lateCount: 1, lateMinutes: 10,
+    });
+  });
+
+  it("tidak mengarang persentase bila belum ada yang diabsen", () => {
+    expect(periodSummary([row({})]).studentRate).toBeNull();
   });
 });
