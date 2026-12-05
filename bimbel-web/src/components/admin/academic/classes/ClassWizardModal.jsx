@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Edit, Save, School } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Edit, Info, Save, School } from "lucide-react";
 import ModalShell from "../../../ui/ModalShell";
 import Button from "../../../ui/Button";
 import StepInfo from "./steps/StepInfo";
@@ -7,12 +7,12 @@ import StepSubjects from "./steps/StepSubjects";
 import StepTentors from "./steps/StepTentors";
 import StepStudents from "./steps/StepStudents";
 import StepReview from "./steps/StepReview";
-import { getClass } from "@/services/academic/classService";
+import { getClass, getSubjectsForClass } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { getPackages } from "@/services/admin/website/packageService";
 import { getEducationLevels } from "@/services/admin/educationLevelService";
 import { getApiErrorMessage, toFieldErrors } from "@/utils/apiError";
-import { infoStepErrors, stepOfError, toClassForm, toClassPayload } from "@/utils/classRoom";
+import { infoStepErrors, releaseSubjects, restoreSubjects, stepOfError, toClassForm, toClassPayload } from "@/utils/classRoom";
 
 const STEPS = ["Info Kelas", "Mapel", "Tentor", "Siswa", "Ringkasan"];
 
@@ -31,6 +31,7 @@ function Wizard({ classData, initialStep, onClose, onSubmit }) {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [checking, setChecking] = useState(false);
 
   // Isian ubah diambil dari detail terbaru, agar mapel dan siswa tidak tertimpa data lama
   useEffect(() => {
@@ -50,12 +51,36 @@ function Wizard({ classData, initialStep, onClose, onSubmit }) {
 
   const set = (values) => setForm((prev) => ({ ...prev, ...(typeof values === "function" ? values(prev) : values) }));
 
+  // Tingkat diganti sejak mapel dipilih: lepas mapel yang bukan milik tingkat baru.
+  // Diperiksa saat meninggalkan langkah 1, jadi salah klik tingkat tidak menghilangkan pilihan.
+  const syncSubjects = async () => {
+    const level = form.education_level_id;
+    if (form.subjects_level === level) return true;
+    if (!form.subjects_level || (!form.subjects.length && !form.released_subjects.length)) {
+      set({ subjects_level: level });
+      return true;
+    }
+
+    setChecking(true);
+    try {
+      const rows = (await getSubjectsForClass({ education_level_id: level })).data || [];
+      set((prev) => ({ ...releaseSubjects(prev.subjects, prev.released_subjects, rows), subjects_level: level }));
+      return true;
+    } catch (err) {
+      setMessage(getApiErrorMessage(err, "Gagal memeriksa mapel tingkat baru."));
+      return false;
+    } finally {
+      setChecking(false);
+    }
+  };
+
   // Kelas baru berjalan berurutan; kelas yang diubah boleh loncat ke langkah mana pun
-  const goTo = (target) => {
+  const goTo = async (target) => {
     if (step === 1 && target > 1) {
       const found = infoStepErrors(form, isNew);
       setErrors(found);
       if (Object.keys(found).length) return;
+      if (!(await syncSubjects())) return;
     }
     setMessage("");
     setStep(target);
@@ -104,7 +129,7 @@ function Wizard({ classData, initialStep, onClose, onSubmit }) {
           </Button>
           <Button variant="ghost" onClick={onClose}>Batal</Button>
           {step < last ? (
-            <Button disabled={!form} onClick={() => goTo(step + 1)}>Lanjut <ChevronRight size={16} /></Button>
+            <Button loading={checking} disabled={!form} onClick={() => goTo(step + 1)}>Lanjut <ChevronRight size={16} /></Button>
           ) : (
             <Button loading={saving} disabled={!form} onClick={save}><Save size={16} /> {isNew ? "Simpan Kelas" : "Simpan Perubahan"}</Button>
           )}
@@ -147,6 +172,17 @@ function Wizard({ classData, initialStep, onClose, onSubmit }) {
         !message && <p className="py-12 text-center text-sm text-gray-400">Memuat data kelas...</p>
       ) : (
         <div className="min-h-[320px]">
+          {step > 1 && form.released_subjects.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800" role="status">
+              <Info size={14} className="shrink-0" />
+              <p className="flex-1 min-w-0">
+                Tingkat diganti. {form.released_subjects.length} mapel dari tingkat sebelumnya dilepas: <b>{form.released_subjects.map((s) => s.subject_name).join(", ")}</b>.
+              </p>
+              <button type="button" onClick={() => set((prev) => restoreSubjects(prev.subjects, prev.released_subjects))} className="font-bold underline cursor-pointer">
+                Kembalikan
+              </button>
+            </div>
+          )}
           {/* Langkah isian tetap terpasang agar daftar pilihan tidak dimuat ulang saat berpindah */}
           <div hidden={step !== 1}><StepInfo form={form} set={set} errors={errors} {...masters} /></div>
           <div hidden={step !== 2}><StepSubjects form={form} set={set} errors={errors} levelName={levelName} /></div>

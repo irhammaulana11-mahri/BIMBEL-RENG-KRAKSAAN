@@ -43,6 +43,9 @@ export function toClassForm(detail) {
       meeting_target: cs.meeting_target,
     })),
     student_ids: (detail?.students || []).map((s) => String(s.id)),
+    // Bantuan wizard (tidak dikirim): tingkat asal pilihan mapel dan mapel yang dilepas
+    subjects_level: text(detail?.education_level_id),
+    released_subjects: [],
   };
 }
 
@@ -71,8 +74,10 @@ export function toClassPayload(form) {
   const orNull = (value) => (value === "" ? null : value);
   const classType = form.class_type || "REGULER";
 
+  const { subjects_level: _level, released_subjects: _released, ...data } = form;
+
   return {
-    ...form,
+    ...data,
     class_type: classType,
     package_id: orNull(form.package_id),
     meeting_per_month: orNull(form.meeting_per_month),
@@ -177,4 +182,28 @@ export function filterStudents(rows, term) {
   return needle
     ? rows.filter((s) => [s.full_name, s.nis, s.school_name].some((v) => String(v ?? "").toLowerCase().includes(needle)))
     : rows;
+}
+
+const union = (current, extra) => {
+  const known = new Set(current.map((s) => String(s.subject_id)));
+  return [...current, ...extra.filter((s) => !known.has(String(s.subject_id)))];
+};
+
+/** Tingkat diganti: hanya mapel milik tingkat baru yang dipertahankan; sisanya bisa dikembalikan. */
+export function releaseSubjects(chosen, released, levelRows) {
+  const valid = new Set(levelRows.map((row) => String(row.id)));
+  const all = union(chosen, released);
+
+  return {
+    subjects: all.filter((s) => valid.has(String(s.subject_id))),
+    released_subjects: all.filter((s) => !valid.has(String(s.subject_id))),
+  };
+}
+
+export const restoreSubjects = (chosen, released) => ({ subjects: union(chosen, released), released_subjects: [] });
+
+/** Penanda siswa terpilih yang tidak sesuai tingkat kelas; sengaja tidak dilepas otomatis. */
+export function studentFlag(student, level) {
+  if (student.education_level_id && String(student.education_level_id) !== String(level)) return "Beda tingkat";
+  return student.outside ? "Di luar daftar" : null;
 }

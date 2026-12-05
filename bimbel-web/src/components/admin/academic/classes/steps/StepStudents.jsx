@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { getStudentsForClass } from "@/services/academic/classService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { filterStudents, mergeById, selectUpTo, studentLimit } from "@/utils/classRoom";
+import { filterStudents, mergeById, selectUpTo, studentFlag, studentLimit } from "@/utils/classRoom";
 import { FixLink, NeedLevel, SearchBox, StepHeading, TEXT_BUTTON } from "./StepParts";
 
 const byId = (list) => Object.fromEntries(list.map((s) => [String(s.id), s]));
@@ -46,6 +46,8 @@ export default function StepStudents({ form, set, errors, enrolled, levelName })
   // Yang terpilih tetapi di luar daftar (tingkat lain / nonaktif) tetap tampil agar bisa dikeluarkan
   const rows = filterStudents(mergeById(students, chosen), search);
 
+  const otherLevel = chosen.filter((s) => studentFlag(s, level) === "Beda tingkat").length;
+
   const remove = (id) => set((prev) => ({ student_ids: prev.student_ids.filter((x) => x !== id) }));
   const toggle = (id) => (selected.includes(id) ? remove(id) : set((prev) => ({ student_ids: [...prev.student_ids, id] })));
 
@@ -71,6 +73,8 @@ export default function StepStudents({ form, set, errors, enrolled, levelName })
           ))}
         </div>
       )}
+
+      {otherLevel > 0 && <p className="text-xs font-semibold text-amber-700">{otherLevel} siswa terpilih berbeda tingkat dengan kelas ini. Keluarkan bila tidak disengaja.</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox value={search} onChange={setSearch} placeholder="Cari nama, NIS, atau sekolah..." />
@@ -98,12 +102,13 @@ export default function StepStudents({ form, set, errors, enrolled, levelName })
           {rows.map((s) => {
             const id = String(s.id);
             const checked = selected.includes(id);
+            const flag = studentFlag(s, level);
 
             return (
               <label key={id} className={`flex items-center gap-3 px-4 py-2.5 ${checked ? "bg-blue-50 cursor-pointer" : full ? "opacity-50" : "cursor-pointer hover:bg-slate-50"}`}>
                 <input type="checkbox" checked={checked} disabled={!checked && full} onChange={() => toggle(id)} className="h-4 w-4 accent-blue-600" />
                 <span className="flex-1 min-w-0 text-sm font-bold text-gray-900 truncate">{s.full_name}</span>
-                {s.outside && !loading && <span className="text-xs font-bold text-amber-600 whitespace-nowrap">Di luar daftar</span>}
+                {flag && !loading && <span className="text-xs font-bold text-amber-600 whitespace-nowrap">{flag}</span>}
                 <span className="text-xs text-gray-500 truncate max-w-[55%]">{[s.nis, s.display_grade || s.grade, s.school_name].filter((v) => v && v !== "-").join(" · ")}</span>
               </label>
             );

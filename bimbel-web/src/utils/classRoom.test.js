@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSubjects, applyPackage, autoAssignTentors, classStatusLabel, classWarnings, filterByName, filterStudents,
   filterTentorRows, selectUpTo, tentorCountLabel, isFinishedClass, mergeById, qualifiedTentors,
-  infoStepErrors, stepOfError, studentLimit, toClassForm, toClassPayload,
-} from "./classRoom";
+  infoStepErrors, stepOfError, studentLimit, toClassForm, toClassPayload, releaseSubjects, restoreSubjects, studentFlag } from "./classRoom";
 
 const levels = [
   { id: "sd1", education_level: "SD" },
@@ -206,5 +205,40 @@ describe("filterStudents", () => {
     expect(filterStudents(rows, "huda")).toEqual([rows[1]]);
     expect(filterStudents(rows, "24001")).toEqual([rows[0]]);
     expect(filterStudents(rows, " ")).toEqual(rows);
+  });
+});
+
+describe("ganti tingkat", () => {
+  const ing = { subject_id: "s1", subject_name: "Bahasa Inggris", tentor_id: "t1" };
+  const ipa = { subject_id: "s2", subject_name: "IPA", tentor_id: "" };
+
+  it("melepas mapel yang bukan milik tingkat baru dan mempertahankan yang masih berlaku", () => {
+    expect(releaseSubjects([ing, ipa], [], [{ id: "s2" }])).toEqual({ subjects: [ipa], released_subjects: [ing] });
+  });
+
+  it("mengembalikan mapel (beserta tentornya) saat kembali ke tingkat semula", () => {
+    expect(releaseSubjects([], [ing], [{ id: "s1" }, { id: "s2" }])).toEqual({ subjects: [ing], released_subjects: [] });
+  });
+
+  it("menggabungkan lagi yang dilepas tanpa menggandakan pilihan", () => {
+    expect(restoreSubjects([ipa], [ing, ipa])).toEqual({ subjects: [ipa, ing], released_subjects: [] });
+  });
+
+  it("mencatat tingkat asal pilihan mapel dan tidak mengirimnya ke API", () => {
+    const form = toClassForm({ education_level_id: 7 });
+    expect(form).toMatchObject({ subjects_level: "7", released_subjects: [] });
+    expect(toClassForm(null)).toMatchObject({ subjects_level: "", released_subjects: [] });
+
+    const payload = toClassPayload({ ...form, released_subjects: [ing] });
+    expect(payload).not.toHaveProperty("subjects_level");
+    expect(payload).not.toHaveProperty("released_subjects");
+  });
+
+  it("menandai siswa beda tingkat atau di luar daftar", () => {
+    expect(studentFlag({ education_level_id: "a" }, "b")).toBe("Beda tingkat");
+    expect(studentFlag({ education_level_id: "a", outside: true }, "b")).toBe("Beda tingkat");
+    expect(studentFlag({ outside: true }, "b")).toBe("Di luar daftar");
+    expect(studentFlag({ education_level_id: "b" }, "b")).toBeNull();
+    expect(studentFlag({}, "b")).toBeNull();
   });
 });
