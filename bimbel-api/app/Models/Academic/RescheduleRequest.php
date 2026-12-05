@@ -19,6 +19,7 @@ class RescheduleRequest extends Model
         'session_id', 'requested_by', 'requester_type', 'student_id',
         'original_date', 'original_start_time',
         'proposed_date', 'proposed_start_time', 'proposed_end_time',
+        'requested_date', 'requested_start_time', 'requested_end_time',
         'reason', 'status', 'review_note', 'reviewed_by', 'reviewed_at',
     ];
 

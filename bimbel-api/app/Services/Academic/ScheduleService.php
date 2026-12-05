@@ -528,10 +528,10 @@ class ScheduleService {
     private function closePendingRequests(array $sessionIds, string $note, bool $location = false): void {
         if (!$sessionIds) return;
 
-        $values = ['status' => 'REJECTED', 'review_note' => $note, 'reviewed_by' => Auth::id(), 'reviewed_at' => now()];
-        RescheduleRequest::whereIn('session_id', $sessionIds)->where('status', 'PENDING')->update($values);
+        $closer = app(PendingRequestCloser::class);
+        $closer->reschedules($sessionIds, $note, Auth::id());
         // Lokasi sementara tetap berlaku bila sesi hanya dipindah
-        if ($location) LocationChangeRequest::whereIn('session_id', $sessionIds)->where('status', 'PENDING')->update($values);
+        if ($location) $closer->locations($sessionIds, $note, Auth::id());
     }
 
     /** $before: [session_date, start_time] sebelum diubah; tanpa perubahan tanggal/jam tidak dicatat. */

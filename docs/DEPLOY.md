@@ -92,7 +92,8 @@ Pasang satu baris cron untuk user web server (mis. `www-data`):
 ```
 
 Halaman Backup menampilkan peringatan bila cron ini belum berjalan. Penjadwal yang sama juga
-membersihkan token login kedaluwarsa setiap hari.
+membersihkan token login kedaluwarsa setiap hari. Tiap 15 menit penjadwal juga menutup
+pengajuan pindah jadwal/lokasi yang sesinya sudah lewat (`php artisan requests:close-stale`) dan memberi tahu pengajunya.
 
 **Keamanan login:**
 

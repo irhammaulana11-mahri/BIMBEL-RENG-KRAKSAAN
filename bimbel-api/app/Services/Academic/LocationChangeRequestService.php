@@ -88,15 +88,7 @@ class LocationChangeRequestService {
             ]);
 
             // Pengajuan lain untuk sesi yang sama tidak relevan lagi
-            LocationChangeRequest::where('session_id', $session->id)
-                ->where('status', 'PENDING')
-                ->where('id', '!=', $request->id)
-                ->update([
-                    'status'      => 'REJECTED',
-                    'review_note' => 'Lokasi sesi sudah ditetapkan berdasarkan pengajuan lain.',
-                    'reviewed_by' => Auth::id(),
-                    'reviewed_at' => now(),
-                ]);
+            app(PendingRequestCloser::class)->locations([$session->id], 'Lokasi sesi sudah ditetapkan berdasarkan pengajuan lain.', Auth::id(), except: $request->id);
             app(ScheduleNotifier::class)->decided($request, 'location');
             app(ScheduleNotifier::class)->locationMoved($request);
 

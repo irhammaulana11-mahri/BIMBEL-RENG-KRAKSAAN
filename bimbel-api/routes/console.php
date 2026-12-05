@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\Academic\PendingRequestCloser;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -19,3 +20,9 @@ Schedule::command('sanctum:prune-expired --hours=24')->daily();
 
 // Backup otomatis sesuai jadwal yang diatur Admin
 Schedule::command('backup:scheduled')->everyMinute()->withoutOverlapping(180)->runInBackground();
+
+// Tutup pengajuan pindah jadwal/lokasi yang sesinya sudah lewat, dan beri tahu pengajunya
+Artisan::command('requests:close-stale', function (PendingRequestCloser $closer) {
+    $closer->closeStale();
+})->purpose('Tutup pengajuan yang tidak bisa diputuskan lagi');
+Schedule::command('requests:close-stale')->everyFifteenMinutes()->withoutOverlapping();

@@ -1,6 +1,9 @@
 <?php
 namespace App\Http\Controllers\Api\Academic;
 
+use Carbon\Carbon;
+use App\Support\LocalTime;
+use App\Services\Academic\PendingRequestCloser;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Academic\ParentRequestReviewRequest;
 use App\Models\Academic\RescheduleRequest;
@@ -29,6 +32,9 @@ class ParentRequestController extends Controller {
     public function index(ParentRequestReviewRequest $request, string $type) {
         $status = $request->status ?: 'PENDING';
 
+        // Daftar tidak boleh memuat pengajuan basi, juga bila penjadwal server tidak berjalan
+        if ($type !== 'registration') app(PendingRequestCloser::class)->closeStale();
+
         if ($type === 'location') {
             $items = LocationChangeRequest::with(LocationChangeRequestService::relations())
                 ->when($status !== 'ALL', fn($q) => $q->where('status', $status))
@@ -47,6 +53,11 @@ class ParentRequestController extends Controller {
                     // Tetap bisa dibuka meski bentrok: Admin dapat mengganti jam di form Setujui (dicek ulang saat simpan)
                     return $data + ['can_approve' => $r->session && RescheduleRequestService::isMovable($r->session)];
                 });
+
+            // Yang sesinya paling dekat harus diputuskan lebih dulu
+            if ($status === 'PENDING') {
+                $items = $items->sortBy(fn($r) => ($r['session']['session_date'] ?? '9999') . ($r['session']['start_time'] ?? ''))->values();
+            }
         } else {
             $items = StudentRegistrationRequest::with(StudentRegistrationRequestService::relations())
                 ->when($status !== 'ALL', fn($q) => $q->where('status', $status))
@@ -111,6 +122,14 @@ class ParentRequestController extends Controller {
         };
         $byStatus = $model::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $stats = collect(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])->mapWithKeys(fn($st) => [$st => (int) ($byStatus[$st] ?? 0)])->all();
+
+        if ($type === 'reschedule') {
+            // Sesinya mulai dalam 24 jam
+            $until = Carbon::now(LocalTime::TIMEZONE)->addDay()->format('Y-m-d H:i:s');
+            $stats['urgent'] = RescheduleRequest::where('status', 'PENDING')
+                ->whereHas('session', fn($q) => $q->whereRaw('(session_date + start_time) <= ?', [$until]))
+                ->count();
+        }
 
         if ($type !== 'registration') {
             $stats['by_requester'] = $model::selectRaw('requester_type, count(*) as total')->groupBy('requester_type')->pluck('total', 'requester_type');

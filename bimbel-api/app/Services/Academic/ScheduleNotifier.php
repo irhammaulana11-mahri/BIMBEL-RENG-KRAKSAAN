@@ -83,28 +83,39 @@ class ScheduleNotifier {
         });
     }
 
-    public function decided(RescheduleRequest|LocationChangeRequest $request, string $type): void {
+    /** $closed: ditutup karena tidak bisa diputuskan lagi, bukan ditolak Admin. */
+    public function decided(RescheduleRequest|LocationChangeRequest $request, string $type, bool $closed = false): void {
         $approved = $request->status === 'APPROVED';
-        $this->later($approved ? 'request_approved' : 'request_rejected', function () use ($request, $type, $approved) {
+        $this->later($approved ? 'request_approved' : 'request_rejected', function () use ($request, $type, $approved, $closed) {
             $user = $request->requester;
             if (!$user?->is_active) return;
 
             $session = $request->session;
             $what = $type === 'location' ? 'pindah lokasi les' : 'pindah jadwal';
             $outcome = match (true) {
+                $closed              => 'ditutup.',
                 !$approved           => 'ditolak.',
                 $type === 'location' => "disetujui. Lokasi: {$request->location_name}.",
-                default              => "disetujui. Jadwal baru: {$this->when($request->proposed_date, $request->proposed_start_time)}.",
+                default              => $this->approvedSlot($request),
             };
 
             $user->notify(new PortalNotification(
                 $approved ? 'request_approved' : 'request_rejected',
-                $approved ? 'Pengajuan disetujui' : 'Pengajuan ditolak',
+                $closed ? 'Pengajuan ditutup' : ($approved ? 'Pengajuan disetujui' : 'Pengajuan ditolak'),
                 "Pengajuan {$what} sesi {$this->label($session->schedule)} {$outcome}",
-                array_filter(['Catatan admin' => $request->review_note]),
+                array_filter([$closed ? 'Keterangan' : 'Catatan admin' => $request->review_note]),
                 self::LINKS[$request->requester_type === 'PARENT' ? 'parent' : 'tentor'],
             ));
         });
+    }
+
+    // Menyebut usulan aslinya bila Admin memindah ke waktu yang berbeda
+    private function approvedSlot(RescheduleRequest $request): string {
+        $slot = "Jadwal baru: {$this->when($request->proposed_date, $request->proposed_start_time)}";
+
+        return RescheduleRequestService::adjusted($request)
+            ? "disetujui dengan penyesuaian. {$slot} (usulan Anda: {$this->when($request->requested_date, $request->requested_start_time)})."
+            : "disetujui. {$slot}.";
     }
 
     private function toAudience(Schedule $schedule, Collection $tentorIds, string $kind, string $title, string $message, array $details = [], ?string $skipUserId = null): void {

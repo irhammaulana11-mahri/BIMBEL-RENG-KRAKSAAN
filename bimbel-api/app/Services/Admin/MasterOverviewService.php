@@ -363,7 +363,7 @@ class MasterOverviewService {
         RescheduleRequest::with('requester')->where('session_id', $session->id)->get()->each(fn($r) => $timeline->push([
             'at' => $tz($r->created_at), 'tone' => $r->status === 'APPROVED' ? 'amber' : 'slate',
             'title' => 'Pengajuan pindah jadwal (' . ($r->requester_type === 'PARENT' ? 'orang tua' : 'tentor') . ') - ' . strtolower(['PENDING' => 'menunggu', 'APPROVED' => 'disetujui', 'REJECTED' => 'ditolak', 'CANCELLED' => 'dibatalkan'][$r->status] ?? $r->status),
-            'detail' => "Usulan {$r->proposed_date} " . substr($r->proposed_start_time, 0, 5) . " • {$r->reason}",
+            'detail' => "Usulan " . ($r->requested_date ?? $r->proposed_date) . " " . substr($r->requested_start_time ?? $r->proposed_start_time, 0, 5) . " • {$r->reason}",
         ]));
         LocationChangeRequest::where('session_id', $session->id)->get()->each(fn($r) => $timeline->push([
             'at' => $tz($r->created_at), 'tone' => $r->status === 'APPROVED' ? 'purple' : 'slate',

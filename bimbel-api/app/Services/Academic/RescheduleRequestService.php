@@ -74,6 +74,9 @@ class RescheduleRequestService {
             'proposed_date'       => $proposedStart->toDateString(),
             'proposed_start_time' => $proposedStart->format('H:i'),
             'proposed_end_time'   => $proposedEnd->format('H:i'),
+            'requested_date'       => $proposedStart->toDateString(),
+            'requested_start_time' => $proposedStart->format('H:i'),
+            'requested_end_time'   => $proposedEnd->format('H:i'),
             'reason'              => trim($data['reason']),
             'status'              => 'PENDING',
         ]);
@@ -144,15 +147,7 @@ class RescheduleRequestService {
             ]);
 
             // Pengajuan lain untuk sesi yang sama tidak relevan lagi
-            RescheduleRequest::where('session_id', $session->id)
-                ->where('status', 'PENDING')
-                ->where('id', '!=', $request->id)
-                ->update([
-                    'status'      => 'REJECTED',
-                    'review_note' => 'Sesi sudah dipindahkan berdasarkan pengajuan lain.',
-                    'reviewed_by' => Auth::id(),
-                    'reviewed_at' => now(),
-                ]);
+            app(PendingRequestCloser::class)->reschedules([$session->id], 'Sesi sudah dipindahkan berdasarkan pengajuan lain.', Auth::id(), except: $request->id);
             app(ScheduleNotifier::class)->decided($request, 'reschedule');
 
             return $request;
@@ -180,6 +175,14 @@ class RescheduleRequestService {
         }
     }
 
+    /** Jadwal yang dipakai berbeda dari usulan asli. */
+    public static function adjusted(RescheduleRequest $r): bool {
+        return $r->status === 'APPROVED' && $r->requested_date
+            && ($r->requested_date !== $r->proposed_date
+                || substr($r->requested_start_time, 0, 5) !== substr($r->proposed_start_time, 0, 5)
+                || substr($r->requested_end_time, 0, 5) !== substr($r->proposed_end_time, 0, 5));
+    }
+
     // Bentuk data untuk Admin / pengaju
     public static function present(RescheduleRequest $r): array {
         $session = $r->session;
@@ -194,6 +197,7 @@ class RescheduleRequestService {
                 'id'           => $session->id,
                 'class_name'   => $session->schedule?->classroom?->name,
                 'subject_name' => $session->subject?->name,
+                'subject_id'   => $session->subject_id,
                 'tentor_name'  => $session->tentor?->user?->name,
                 'tentor_id'    => $session->tentor_id,
                 'session_date' => $session->session_date,
@@ -207,6 +211,13 @@ class RescheduleRequestService {
             'proposed_date'       => $r->proposed_date,
             'proposed_start_time' => substr($r->proposed_start_time, 0, 5),
             'proposed_end_time'   => substr($r->proposed_end_time, 0, 5),
+            'requested_date'       => $r->requested_date,
+            'requested_start_time' => $r->requested_start_time ? substr($r->requested_start_time, 0, 5) : null,
+            'requested_end_time'   => $r->requested_end_time ? substr($r->requested_end_time, 0, 5) : null,
+            'adjusted'            => self::adjusted($r),
+            // Jam usulan sudah lewat: Admin harus memilih waktu lain saat menyetujui
+            'proposal_passed'     => $r->status === 'PENDING'
+                && !Carbon::parse($r->proposed_date . ' ' . $r->proposed_start_time, LocalTime::TIMEZONE)->isFuture(),
             'reason'              => $r->reason,
             'review_note'         => $r->review_note,
             // Pengecekan bentrok terkini untuk pengajuan yang masih menunggu
