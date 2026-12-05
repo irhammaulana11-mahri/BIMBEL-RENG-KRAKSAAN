@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import { todayDate } from "@/utils/format";
+import { formatDay } from "@/utils/schedule";
 
 export default function StepSessions({ formData, setFormData }) {
   
@@ -47,6 +48,7 @@ export default function StepSessions({ formData, setFormData }) {
                         className="border border-gray-200 rounded-lg px-2 py-1 text-xs font-mono font-bold bg-white focus:border-blue-500"
                       />
                       <Pencil size={12} className="text-gray-400" />
+                      <span className="text-xs font-bold text-gray-700">{formatDay(ses.session_date, { weekday: "long" })}</span>
                     </div>
                   </td>
                   <td className="p-3 font-mono font-bold text-gray-600">{ses.start_time} - {ses.end_time}</td>

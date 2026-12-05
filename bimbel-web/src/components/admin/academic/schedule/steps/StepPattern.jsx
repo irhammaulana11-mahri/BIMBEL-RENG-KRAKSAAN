@@ -1,20 +1,33 @@
+import { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { getTentors } from "@/services/admin/tentorService";
+import { applyPatternTime, tentorChoices } from "@/utils/schedule";
 
 export default function StepPattern({ formData, setFormData, conflictError, setConflictError }) {
+  const [tentors, setTentors] = useState([]);
+  const needsTentor = formData.patterns.some((p) => p.needs_tentor);
+
+  // Daftar tentor hanya diperlukan untuk mapel yang di kelasnya belum punya tentor
+  useEffect(() => {
+    if (needsTentor) getTentors({ perPage: 100 }).then((res) => setTentors(res.data?.data || res.data || [])).catch(() => setTentors([]));
+  }, [needsTentor]);
+
   const updatePattern = (index, field, value) => {
     if (conflictError && setConflictError) {
       setConflictError(null);
     }
 
     const newPatterns = [...formData.patterns];
-    newPatterns[index][field] = value;
+    newPatterns[index] = field === "tentor_id"
+      ? { ...newPatterns[index], tentor_id: value, tentor_name: tentorChoices(tentors, newPatterns[index].subject_id).find((t) => t.id === value)?.name }
+      : applyPatternTime(newPatterns[index], field, value, formData.duration_minutes);
     setFormData({ ...formData, patterns: newPatterns });
   };
 
   return (
     <div className="space-y-4 animate-in slide-in-from-right-4">
       <div className="p-4 bg-blue-50 rounded-xl border border-blue-100 text-xs text-blue-800 font-medium">
-        Tentukan Hari dan Jam baku untuk masing-masing mata pelajaran. Pola ini akan diduplikasi secara otomatis untuk memenuhi target sesi KBM.
+        Tentukan Hari dan Jam baku untuk masing-masing mata pelajaran. Sesi dibuat berulang tiap minggu sampai target pertemuan terpenuhi.{formData.duration_minutes ? ` Jam selesai terisi otomatis dari durasi kelas (${formData.duration_minutes} menit).` : ""}
       </div>
 
       {conflictError && (
@@ -32,9 +45,19 @@ export default function StepPattern({ formData, setFormData, conflictError, setC
           <div key={idx} className="p-4 border border-gray-200 rounded-2xl bg-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex-1">
               <h4 className="font-bold text-sm text-gray-900">{pat.subject_name}</h4>
-              <p className="text-xs text-gray-500 font-medium mt-0.5">
-                👨‍🏫 Tentor: <strong className="text-gray-700">{pat.tentor_name || "Belum Diplot"}</strong>
-              </p>
+              {pat.needs_tentor ? (
+                <select
+                  aria-label={`Tentor ${pat.subject_name}`}
+                  value={pat.tentor_id || ""}
+                  onChange={(e) => updatePattern(idx, "tentor_id", e.target.value)}
+                  className="mt-1 w-full max-w-60 border border-amber-300 rounded-lg p-2 text-xs font-bold bg-amber-50"
+                >
+                  <option value="">-- Pilih tentor --</option>
+                  {tentorChoices(tentors, pat.subject_id).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+              ) : (
+                <p className="text-xs text-gray-500 font-medium mt-0.5">Tentor: <strong className="text-gray-700">{pat.tentor_name}</strong></p>
+              )}
               <span className="inline-block mt-2 px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded">
                 Target: {pat.meeting_target} Pertemuan
               </span>

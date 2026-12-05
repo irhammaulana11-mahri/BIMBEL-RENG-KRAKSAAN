@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Academic;
 
+use App\Models\Admin\User;
+use App\Notifications\PortalNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use App\Models\Admin\User;
-use App\Notifications\PortalNotification;
 use Tests\Concerns\BuildsAuditFixtures;
 use Tests\TestCase;
 
@@ -16,7 +16,9 @@ class ScheduleAuditTest extends TestCase
     use BuildsAuditFixtures;
 
     private string $token;
+
     private string $location;
+
     private string $second;
 
     protected function setUp(): void
@@ -104,7 +106,7 @@ class ScheduleAuditTest extends TestCase
         $this->api('DELETE', "/admin/schedules/{$schedule}", $this->token)->assertOk();
 
         foreach (['suA', 'puA', 'tuA'] as $who) {
-            Notification::assertSentTo(User::find($this->f[$who]), PortalNotification::class, fn($n, $channels, $user) => $n->toArray($user)['kind'] === 'session_cancelled');
+            Notification::assertSentTo(User::find($this->f[$who]), PortalNotification::class, fn ($n, $channels, $user) => $n->toArray($user)['kind'] === 'session_cancelled');
         }
         $this->assertFalse(DB::table('academic.schedules')->where('id', $schedule)->exists());
     }

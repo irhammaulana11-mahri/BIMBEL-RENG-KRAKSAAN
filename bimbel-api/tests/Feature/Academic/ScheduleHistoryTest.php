@@ -75,7 +75,7 @@ class ScheduleHistoryTest extends TestCase
 
         $parent = User::find($this->f['puA']);
         Notification::assertSentTo($parent, PortalNotification::class,
-            fn($n) => $n->toArray($parent)['message'] === 'Sesi Mapel Uji Kelas A pada Sen, 1 Mar 2027 jam 08:00 dibatalkan.');
+            fn ($n) => $n->toArray($parent)['message'] === 'Sesi Mapel Uji Kelas A pada Sen, 1 Mar 2027 jam 08:00 dibatalkan.');
     }
 
     public function test_jadwal_tentor_punya_daftar_mendatang_berbahasa_indonesia(): void

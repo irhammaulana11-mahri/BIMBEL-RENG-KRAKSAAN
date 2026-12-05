@@ -17,7 +17,7 @@ export default function StepClass({ formData, setFormData, classList }) {
         <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
         <input
           type="text"
-          placeholder="Cari kelas yang akan di-plot..."
+          placeholder="Cari nama atau kode kelas..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-full pl-9 pr-3 py-2 text-xs font-semibold border border-gray-200 rounded-xl bg-white focus:outline-none focus:border-blue-500"

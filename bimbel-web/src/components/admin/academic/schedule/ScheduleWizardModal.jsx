@@ -7,7 +7,7 @@ import { getUnscheduledClasses } from "@/services/academic/classService";
 import { getLocations } from "@/services/admin/locationService";
 import { createWizardSchedule, validateWizardSchedule } from "@/services/academic/scheduleService"; // 🟢 Import service validasi
 import { getApiErrorMessage } from "@/utils/apiError";
-import { generateSessions, locationStepReady, sessionsKey, sessionsReady } from "@/utils/schedule";
+import { generateSessions, locationStepReady, patternsReady, sessionsKey, sessionsReady } from "@/utils/schedule";
 import { todayDate } from "@/utils/format";
 
 import StepClass from "./steps/StepClass";
@@ -126,7 +126,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
 
   const isNextDisabled = () => {
     if (step === 1 && !formData.class_id) return true;
-    if (step === 2) return formData.patterns.length === 0 || formData.patterns.some((p) => p.day_of_week === "" || !p.start_time || !p.end_time);
+    if (step === 2) return !patternsReady(formData.patterns);
     if (step === 3) return !locationStepReady(formData, todayDate());
     if (step === 4) return !sessionsReady(formData.generated_sessions, todayDate());
     return false;
@@ -170,7 +170,7 @@ export default function ScheduleWizardModal({ open, onClose, onSuccess }) {
         )}
         {step === 3 && <StepLocation formData={formData} setFormData={setFormData} locationList={locationList} />}
         {step === 4 && <StepSessions formData={formData} setFormData={setFormData} />}
-        {step === 5 && <StepSummary formData={formData} classList={classList} />}
+        {step === 5 && <StepSummary formData={formData} classList={classList} locationList={locationList} />}
       </div>
     </ModalShell>
   );

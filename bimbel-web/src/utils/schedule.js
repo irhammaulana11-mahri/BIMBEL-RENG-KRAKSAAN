@@ -76,6 +76,7 @@ export function wizardClassForm(cls) {
   return {
     class_id: cls.id,
     class_type: classType,
+    duration_minutes: cls.duration_minutes || null,
     location_id: classType === "REGULER" ? cls.learning_location_id || "" : "",
     patterns: (cls.class_subjects || [])
       .filter((cs) => !scheduled.has(cs.subject_id))
@@ -84,6 +85,7 @@ export function wizardClassForm(cls) {
         subject_name: cs.subject_name,
         tentor_id: cs.tentor_id,
         tentor_name: cs.tentor_name,
+        needs_tentor: !cs.tentor_id,
         meeting_target: cs.meeting_target || 16,
         day_of_week: "",
         start_time: "",
@@ -105,6 +107,48 @@ export function deletePatternMessage(master, upcoming) {
   const head = `Pola ${master.subject_name} di ${master.class_name} beserta seluruh sesinya akan dihapus permanen.`;
 
   return upcoming ? `${head} ${upcoming} sesi mendatang hilang; siswa, orang tua, dan tentor akan diberi tahu.` : head;
+}
+
+function addMinutes(time, minutes) {
+  if (!time || !minutes) return "";
+  const [h, m] = time.split(":").map(Number);
+  const total = h * 60 + m + Number(minutes);
+
+  return total < 24 * 60 ? `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}` : "";
+}
+
+/** Isian pola di wizard: jam selesai mengikuti durasi kelas selama belum diisi sendiri. */
+export function applyPatternTime(pattern, field, value, duration) {
+  const next = { ...pattern, [field]: value };
+  if (field === "start_time" && (!pattern.end_time || pattern.end_time === addMinutes(pattern.start_time, duration))) {
+    next.end_time = addMinutes(value, duration) || pattern.end_time;
+  }
+
+  return next;
+}
+
+export function patternsReady(patterns) {
+  return patterns.length > 0 && patterns.every((p) => p.day_of_week !== "" && p.start_time && p.end_time && p.tentor_id);
+}
+
+export function tentorChoices(tentors, subjectId) {
+  const matching = tentors.filter((t) => t.subjects?.some((s) => s.id === subjectId));
+
+  return (matching.length ? matching : tentors).map((t) => ({ id: t.id, name: t.user?.name || t.name || t.full_name || "Tentor" }));
+}
+
+export function summaryPlace(form, locations) {
+  if (form.class_type === "ONLINE") return form.meeting_url || "Link belum diisi";
+  if (form.class_type === "PRIVATE") return "Rumah siswa";
+  const branch = locations.find((l) => l.id === form.location_id)?.location_name;
+
+  return [branch, form.room_name].filter(Boolean).join(" • ") || "Lokasi belum diatur";
+}
+
+export function sessionRange(sessions) {
+  const dates = sessions.map((s) => s.session_date).filter(Boolean).sort();
+
+  return dates.length ? `${formatDay(dates[0])} – ${formatDay(dates[dates.length - 1])}` : "-";
 }
 
 const STATUSES = {

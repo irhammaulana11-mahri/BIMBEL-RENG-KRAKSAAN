@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, deactivatePatternMessage, deletePatternMessage, formatDay, generateSessions, locationStepReady, periodParams, sessionsKey, sessionsReady, statusInfo, toScheduleRow, weekDays, wizardClassForm } from "./schedule";
+import { addDays, applyPatternTime, deactivatePatternMessage, deletePatternMessage, formatDay, generateSessions, locationStepReady, patternsReady, periodParams, sessionsKey, sessionsReady, sessionRange, statusInfo, summaryPlace, tentorChoices, toScheduleRow, weekDays, wizardClassForm } from "./schedule";
 
 describe("toScheduleRow", () => {
   const session = {
@@ -169,5 +169,65 @@ describe("deletePatternMessage", () => {
 
   it("tidak menjanjikan notifikasi bila tidak ada sesi mendatang", () => {
     expect(deletePatternMessage(master, 0)).toBe("Pola IPA di 5A beserta seluruh sesinya akan dihapus permanen.");
+  });
+});
+
+describe("applyPatternTime", () => {
+  const pattern = { start_time: "", end_time: "" };
+
+  it("mengisi jam selesai dari durasi kelas", () => {
+    expect(applyPatternTime(pattern, "start_time", "15:00", 90)).toEqual({ start_time: "15:00", end_time: "16:30" });
+  });
+
+  it("menggeser jam selesai otomatis tetapi tidak menimpa isian tangan", () => {
+    expect(applyPatternTime({ start_time: "15:00", end_time: "16:30" }, "start_time", "08:00", 90).end_time).toBe("09:30");
+    expect(applyPatternTime({ start_time: "15:00", end_time: "17:00" }, "start_time", "08:00", 90).end_time).toBe("17:00");
+  });
+
+  it("membiarkan jam selesai bila durasi tidak ada atau melewati tengah malam", () => {
+    expect(applyPatternTime(pattern, "start_time", "15:00", null).end_time).toBe("");
+    expect(applyPatternTime(pattern, "start_time", "23:00", 90).end_time).toBe("");
+    expect(applyPatternTime(pattern, "day_of_week", "1", 90)).toMatchObject({ day_of_week: "1", end_time: "" });
+  });
+});
+
+describe("patternsReady", () => {
+  const row = { day_of_week: "1", start_time: "15:00", end_time: "16:30", tentor_id: "t1" };
+
+  it("meminta minimal satu pola yang lengkap beserta tentornya", () => {
+    expect(patternsReady([row])).toBe(true);
+    expect(patternsReady([])).toBe(false);
+    expect(patternsReady([{ ...row, tentor_id: null }])).toBe(false);
+    expect(patternsReady([{ ...row, end_time: "" }])).toBe(false);
+  });
+});
+
+describe("tentorChoices", () => {
+  const tentors = [{ id: "a", user: { name: "Budi" }, subjects: [{ id: "ipa" }] }, { id: "b", name: "Sari", subjects: [] }];
+
+  it("mendahulukan pengajar mapel itu, atau semua bila tidak ada", () => {
+    expect(tentorChoices(tentors, "ipa")).toEqual([{ id: "a", name: "Budi" }]);
+    expect(tentorChoices(tentors, "mtk").map((t) => t.name)).toEqual(["Budi", "Sari"]);
+  });
+});
+
+describe("summaryPlace", () => {
+  const locations = [{ id: "l1", location_name: "Cabang Kraksaan" }];
+
+  it("menyebut cabang dan ruang kelas reguler", () => {
+    expect(summaryPlace({ class_type: "REGULER", location_id: "l1", room_name: "A1" }, locations)).toBe("Cabang Kraksaan • A1");
+    expect(summaryPlace({ class_type: "REGULER", location_id: "", room_name: "" }, locations)).toBe("Lokasi belum diatur");
+  });
+
+  it("menjelaskan kelas online dan private", () => {
+    expect(summaryPlace({ class_type: "ONLINE", meeting_url: "" }, locations)).toBe("Link belum diisi");
+    expect(summaryPlace({ class_type: "PRIVATE" }, locations)).toBe("Rumah siswa");
+  });
+});
+
+describe("sessionRange", () => {
+  it("merangkum tanggal pertama sampai terakhir", () => {
+    expect(sessionRange([{ session_date: "2026-12-14" }, { session_date: "2026-12-07" }])).toBe("Sen, 7 Des 2026 – Sen, 14 Des 2026");
+    expect(sessionRange([])).toBe("-");
   });
 });

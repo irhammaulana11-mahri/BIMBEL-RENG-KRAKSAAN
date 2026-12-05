@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { CheckCircle2, MapPin, BookOpen, Layers, Globe } from "lucide-react";
 import { DAYS_LIST, DAY_MAP } from "@/components/constants/schedule.constants";
+import { sessionRange, summaryPlace } from "@/utils/schedule";
 
-export default function StepSummary({ formData, classList }) {
+export default function StepSummary({ formData, classList, locationList = [] }) {
   const selectedClass = useMemo(() => {
     return classList.find((c) => c.id === formData.class_id);
   }, [classList, formData.class_id]);
@@ -24,7 +25,7 @@ export default function StepSummary({ formData, classList }) {
         <div>
           <h3 className="text-lg font-black tracking-tight">Siap Disimpan</h3>
           <p className="text-blue-100 text-xs mt-1 font-medium">
-            <strong className="font-bold text-white text-sm mr-1">{totalSessions}</strong> sesi akan dibuat.
+            <strong className="font-bold text-white text-sm mr-1">{totalSessions}</strong> sesi akan dibuat, {sessionRange(formData.generated_sessions || [])}.
           </p>
         </div>
         <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center shrink-0">
@@ -45,7 +46,7 @@ export default function StepSummary({ formData, classList }) {
           </div>
 
           <div>
-            <span className="text-[10px] font-bold text-gray-500 uppercase block">Tipe / Model KBM</span>
+            <span className="text-[10px] font-bold text-gray-500 uppercase block">Jenis kelas</span>
             <span className={`inline-block mt-0.5 px-2 py-0.5 rounded text-[10px] font-black uppercase ${
               classType === "ONLINE" ? "bg-purple-100 text-purple-700" :
               classType === "PRIVATE" ? "bg-emerald-100 text-emerald-700" :
@@ -56,33 +57,18 @@ export default function StepSummary({ formData, classList }) {
           </div>
 
           <div>
-            <span className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">Penetapan Lokasi</span>
-            {classType === "REGULER" && (
-              <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                <MapPin size={14} className="text-rose-500"/>
-                {formData.room_name ? `${formData.room_name} ` : "Belum Set Ruang"}
-              </div>
-            )}
-            {classType === "ONLINE" && (
-              <div className="flex items-center gap-1.5 text-xs font-bold text-purple-700 truncate">
-                <Globe size={14} className="shrink-0"/> 
-                <a href={formData.meeting_url} target="_blank" rel="noreferrer" className="truncate hover:underline">
-                  {formData.meeting_url || "Link belum diisi"}
-                </a>
-              </div>
-            )}
-            {classType === "PRIVATE" && (
-              <div className="text-xs font-bold text-emerald-700 italic">
-                Sesuai Alamat Siswa
-              </div>
-            )}
+            <span className="text-[10px] font-bold text-gray-500 uppercase block mb-0.5">Lokasi</span>
+            <div className="flex items-center gap-1.5 text-xs font-bold text-gray-800 min-w-0">
+              {classType === "ONLINE" ? <Globe size={14} className="text-purple-600 shrink-0" /> : <MapPin size={14} className="text-rose-500 shrink-0" />}
+              <span className="truncate">{summaryPlace(formData, locationList)}</span>
+            </div>
           </div>
         </div>
 
-        {/* MASTER POLA MAPEL */}
+        {/* POLA MINGGUAN */}
         <div className="p-4 border border-gray-200 rounded-2xl bg-slate-50 shadow-sm space-y-3">
           <h4 className="text-xs font-black text-gray-400 uppercase tracking-wider border-b border-gray-200 pb-2">
-            Master Pola Mingguan
+            Pola Mingguan
           </h4>
           <div className="max-h-40 overflow-y-auto pr-1 space-y-2">
             {formData.patterns.map((pat, idx) => (

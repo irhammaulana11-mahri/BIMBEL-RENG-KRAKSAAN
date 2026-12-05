@@ -25,7 +25,7 @@ import { todayDate } from "@/utils/format";
 
 const PERIODS = [["today", "Hari ini"], ["week", "Minggu ini"], ["upcoming", "Mendatang"], ["history", "Riwayat"], ["all", "Semua"]];
 const SESSION_STATUSES = ["SCHEDULED", "PREPARING", "IN_PROGRESS", "COMPLETED", "RESCHEDULED", "CANCELLED"];
-const EMPTY_FILTERS = { keyword: "", status: "", page: 1, perPage: 15 };
+const EMPTY_FILTERS = { keyword: "", status: "", page: 1, perPage: 10 };
 
 export default function SchedulePage() {
   const [dataSource, setDataSource] = useState("session"); 
@@ -45,7 +45,7 @@ export default function SchedulePage() {
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [pagination, setPagination] = useState({ 
       page: 1, 
-      perPage: 15,
+      perPage: 10,
       from: 0,
       to: 0,
       total: 0,
@@ -70,7 +70,7 @@ export default function SchedulePage() {
       const meta = res.data?.meta || res.data;
       setPagination({
         page: meta?.current_page || 1,
-        perPage: meta?.per_page || 15,
+        perPage: meta?.per_page || 10,
         from: meta?.from || 0,
         to: meta?.to || 0,
         total: meta?.total || 0,
@@ -168,11 +168,11 @@ export default function SchedulePage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <PremiumStatCard title="Sesi Hari Ini" value={summary?.today ?? "-"} desc={formatDay(todayDate())} icon={CalendarClock} tone="blue" />
-        <PremiumStatCard title="Minggu Ini" value={summary?.week ?? "-"} desc="Senin–Minggu" icon={CalendarRange} tone="indigo" />
-        <PremiumStatCard title="Pola Aktif" value={summary?.active_patterns ?? "-"} desc="Pola mingguan" icon={Repeat} tone="emerald" />
-        <PremiumStatCard title="Pengajuan" value={summary?.pending_requests ?? "-"} desc="Belum diputus" icon={Inbox} tone="amber" />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <PremiumStatCard compact title="Sesi Hari Ini" value={summary?.today ?? "-"} desc={formatDay(todayDate())} icon={CalendarClock} tone="blue" />
+        <PremiumStatCard compact title="Minggu Ini" value={summary?.week ?? "-"} desc="Senin–Minggu" icon={CalendarRange} tone="indigo" />
+        <PremiumStatCard compact title="Pola Aktif" value={summary?.active_patterns ?? "-"} desc="Pola mingguan" icon={Repeat} tone="emerald" />
+        <PremiumStatCard compact title="Pengajuan" value={summary?.pending_requests ?? "-"} desc="Belum diputus" icon={Inbox} tone="amber" />
       </div>
       {summary?.pending_requests > 0 && (
         <p className="text-xs font-semibold text-amber-700">
@@ -250,7 +250,7 @@ export default function SchedulePage() {
         </div>
       </div>
 
-      <ScheduleLegend />
+      <ScheduleLegend showStatus={dataSource === "session"} />
 
       {/* RENDER VIEWS (Menggunakan Component yang sama dengan handler handleSelectRow) */}
       {loading ? (
@@ -323,7 +323,7 @@ export default function SchedulePage() {
 }
 
 // Legenda warna: warna kartu = jenis kelas (lokasi), pita kiri / badge = status sesi
-function ScheduleLegend() {
+function ScheduleLegend({ showStatus }) {
   const types = [
     ["bg-blue-50 border-blue-300", "Reguler", "di gedung bimbel"],
     ["bg-emerald-50 border-emerald-300", "Private", "di rumah siswa"],
@@ -336,8 +336,8 @@ function ScheduleLegend() {
       {types.map(([cls, label, hint]) => (
         <span key={label} className="flex items-center gap-1.5"><span className={`w-4 h-3 rounded border ${cls}`} /> <b className="text-gray-800">{label}</b> <span className="text-gray-400">{hint}</span></span>
       ))}
-      <span className="font-black text-gray-500 uppercase tracking-wider text-[10px] ml-2">Status</span>
-      {statuses.map(({ label, ribbon }) => (
+      {showStatus && <span className="font-black text-gray-500 uppercase tracking-wider text-[10px] ml-2">Status</span>}
+      {showStatus && statuses.map(({ label, ribbon }) => (
         <span key={label} className="flex items-center gap-1.5"><span className={`w-1.5 h-3.5 rounded ${ribbon}`} /> {label}</span>
       ))}
     </div>

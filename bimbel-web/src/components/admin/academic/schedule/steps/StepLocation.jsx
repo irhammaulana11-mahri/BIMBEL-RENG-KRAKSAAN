@@ -9,7 +9,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
       {/* 1. TANGGAL MULAI KBM (WAJIB UNTUK GENERATOR) */}
       <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl">
         <h4 className="flex items-center gap-2 text-sm font-black text-blue-900 mb-3">
-          <CalendarDays size={18} /> Tanggal Efektif Mulai KBM
+          <CalendarDays size={18} /> Tanggal Mulai Belajar
         </h4>
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center">
           <div className="w-full md:w-1/2">
@@ -23,7 +23,7 @@ export default function StepLocation({ formData, setFormData, locationList = [] 
             />
           </div>
           <p className="text-xs text-blue-700 font-medium leading-relaxed w-full md:w-1/2">
-            Tanggal ini digunakan sebagai <strong className="font-bold">titik awal perhitungan</strong> oleh sistem untuk membuat seluruh sesi pertemuan ke depan berdasarkan pola hari dari langkah Pola.
+            Sesi pertama jatuh pada hari pola <strong className="font-bold">pada atau setelah tanggal ini</strong>, lalu berulang tiap minggu.
           </p>
         </div>
       </div>
