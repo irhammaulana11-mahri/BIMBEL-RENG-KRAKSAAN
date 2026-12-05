@@ -1,19 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  GraduationCap,
   CalendarDays,
-  CreditCard,
-  CheckCircle2,
   Clock,
   User,
   ClipboardList,
   TrendingUp,
   Hourglass,
-  AlertTriangle,
   ArrowRight,
 } from "lucide-react";
-import PremiumStatCard from "../../components/ui/StatCard";
+import DueCard from "../../components/parent/DueCard";
+import ChildCard from "../../components/parent/ChildCard";
 import { TrendBadge } from "@/components/report/ReportCardView";
 import {
   getParentDashboard,
@@ -24,10 +21,9 @@ import {
 } from "@/services/parent/parentService";
 import { formatScore, formatPercent } from "@/services/academic/progressReportService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatRupiah, formatPeriod } from "@/utils/format";
+import { todayDate } from "@/utils/format";
 import DashboardHero from "../../components/ui/DashboardHero";
 import Panel from "../../components/ui/DashboardPanel";
-import { attendanceText } from "@/utils/report";
 
 function SessionRow({ session, showDate }) {
   return (
@@ -158,41 +154,6 @@ export default function ParentDashboardPage() {
         tone="emerald"
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <PremiumStatCard
-          title="Anak Didik"
-          value={`${summary.children_count}`}
-          desc={`${summary.active_classes_count} kelas aktif`}
-          icon={GraduationCap}
-          colorClass="bg-blue-50 text-blue-600"
-        />
-        <PremiumStatCard
-          title="Kehadiran"
-          value={formatPercent(summary.attendance_percentage)}
-          desc={`Sesi berlangsung ${summary.attendance_period}`}
-          icon={CheckCircle2}
-          colorClass="bg-emerald-50 text-emerald-600"
-        />
-        <PremiumStatCard
-          title="Tagihan Aktif"
-          value={`${summary.open_invoices_count}`}
-          desc={
-            summary.overdue_count > 0
-              ? `${summary.overdue_count} lewat jatuh tempo`
-              : "Belum lunas"
-          }
-          icon={CreditCard}
-          colorClass="bg-amber-50 text-amber-600"
-        />
-        <PremiumStatCard
-          title="Sisa Tagihan"
-          value={formatRupiah(summary.outstanding)}
-          desc="Total belum dibayar"
-          icon={AlertTriangle}
-          colorClass="bg-purple-50 text-purple-600"
-        />
-      </div>
-
       {summary.pending_requests > 0 && (
         <Link
           to="/parent/schedule"
@@ -205,6 +166,25 @@ export default function ParentDashboardPage() {
           </span>
           <ArrowRight size={16} className="shrink-0" />
         </Link>
+      )}
+
+      <DueCard summary={summary} />
+
+      {data.children.length === 0 ? (
+        <p className="text-sm bg-amber-50 text-amber-800 border border-amber-200/70 rounded-xl px-4 py-3">Belum ada anak yang terhubung ke akun ini. Hubungi Admin bimbel.</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {data.children.map((child) => (
+            <ChildCard
+              key={child.id}
+              child={child}
+              attendance={data.attendance.filter((a) => a.student_id === child.id)}
+              summary={data.children_summary.find((c) => c.id === child.id)}
+              period={summary.attendance_period}
+              today={todayDate()}
+            />
+          ))}
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -242,70 +222,6 @@ export default function ParentDashboardPage() {
             )}
           </Section>
 
-          <Section
-            icon={CreditCard}
-            color="bg-amber-50 text-amber-600"
-            title="Tagihan Aktif"
-            link={{ to: "/parent/billing", label: "Bayar & riwayat" }}
-          >
-            {data.open_invoices.length === 0 ? (
-              <div className="text-center py-6 text-emerald-600 font-semibold text-sm">
-                <CheckCircle2 className="w-7 h-7 mx-auto mb-2 text-emerald-500" />
-                Semua tagihan sudah lunas.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {data.open_invoices.map((inv) => (
-                  <div
-                    key={inv.id}
-                    className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                      inv.is_overdue
-                        ? "border-rose-200 bg-rose-50/30"
-                        : "border-amber-200/60 bg-amber-50/30"
-                    }`}
-                  >
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] font-mono font-bold text-gray-400">
-                        {inv.invoice_no}
-                      </span>
-                      <h4 className="font-bold text-gray-950 text-sm">
-                        {inv.period_month
-                          ? `SPP ${formatPeriod(
-                              `${inv.period_year}-${String(
-                                inv.period_month
-                              ).padStart(2, "0")}`
-                            )}`
-                          : "Tagihan Lainnya"}{" "}
-                        • {inv.student_name}
-                      </h4>
-                      <p
-                        className={`text-xs font-medium ${
-                          inv.is_overdue ? "text-rose-600" : "text-amber-700"
-                        }`}
-                      >
-                        Jatuh tempo {inv.due_date}
-                        {inv.has_pending_payment &&
-                          " • bukti sedang diverifikasi"}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between sm:justify-end gap-3">
-                      <span className="text-lg font-black text-gray-950 font-mono">
-                        {formatRupiah(inv.remaining_amount)}
-                      </span>
-                      {!inv.has_pending_payment && (
-                        <Link
-                          to="/parent/billing"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition-colors shrink-0"
-                        >
-                          Bayar
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Section>
         </div>
 
         <div className="space-y-6">
@@ -381,35 +297,6 @@ export default function ParentDashboardPage() {
                 ))}
               </div>
             )}
-          </Section>
-
-          <Section
-            icon={GraduationCap}
-            color="bg-blue-50 text-blue-600"
-            title="Anak Saya"
-            link={{ to: "/parent/profile", label: "Profil" }}
-          >
-            <div className="space-y-2">
-              {data.children.map((c) => (
-                <div key={c.id} className="text-sm">
-                  <p className="font-bold text-gray-900">{c.name}</p>
-                  <p className="text-xs text-gray-500">
-                    {c.classes.length
-                      ? c.classes.map((k) => k.name).join(", ")
-                      : "Belum ditempatkan di kelas"}
-                  </p>
-                </div>
-              ))}
-              {data.attendance.length > 0 && (
-                <div className="pt-2 space-y-1">
-                  {data.attendance.map((a, i) => (
-                    <p key={i} className="text-[11px] text-gray-500">
-                      {a.student_name} ({a.class_name}), bulan ini: {attendanceText(a)}
-                    </p>
-                  ))}
-                </div>
-              )}
-            </div>
           </Section>
         </div>
       </div>

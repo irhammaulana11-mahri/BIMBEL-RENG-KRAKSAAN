@@ -227,6 +227,16 @@ class ParentPortalService {
     |--------------------------------------------------------------------------
     */
 
+    // Les pertama anak yang belum selesai: hari ini (belum lewat jam selesai) atau sesudahnya
+    private function nextSession(Collection $sessions, string $childId, Carbon $now): ?array {
+        $today = $now->toDateString();
+        $next = $sessions->first(fn($s) => !in_array($s['status'], ['CANCELLED', 'COMPLETED'], true)
+            && ($s['session_date'] > $today || ($s['session_date'] === $today && $s['end_time'] >= $now->format('H:i')))
+            && collect($s['children'])->contains('id', $childId));
+
+        return $next ? collect($next)->only(['session_date', 'start_time', 'end_time', 'subject_name', 'class_name'])->all() : null;
+    }
+
     public function dashboard(ParentModel $parent): array {
         $children = $this->children($parent);
         $childIds = $children->pluck('id')->all();
@@ -241,6 +251,7 @@ class ParentPortalService {
             $computed = $this->calculator->compute($classes[$classId], $rows->pluck('student_id')->all(), ...ProgressReportService::monthRange($now->year, $now->month));
             foreach ($computed as $report) {
                 $attendance->push([
+                    'student_id'   => $report['student']['id'],
                     'student_name' => $report['student']['name'],
                     'class_name'   => $report['class']['name'],
                     'held'         => $report['attendance']['held_sessions'],
@@ -275,7 +286,13 @@ class ParentPortalService {
                 'outstanding'           => (float) $openInvoices->sum('remaining_amount'),
                 'overdue_count'         => $openInvoices->filter(fn($i) => $i->isOverdue())->count(),
                 'pending_requests'      => $pendingRequests,
+                'pending_proof_count'   => $openInvoices->where('pending_payments_count', '>', 0)->count(),
             ],
+            'children_summary' => $children->map(fn(array $child) => [
+                'id'           => $child['id'],
+                'last_result'  => $this->examResults($parent, $child['id'], 1)->first(),
+                'next_session' => $this->nextSession($sessions, $child['id'], $now),
+            ])->values(),
             'attendance'        => $attendance->values(),
             'today_sessions'    => $sessions->where('session_date', $today)->values(),
             'upcoming_sessions' => $sessions->where('session_date', '>', $today)->where('status', '!=', 'CANCELLED')->take(5)->values(),

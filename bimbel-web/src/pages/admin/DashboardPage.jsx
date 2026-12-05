@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { GraduationCap, BookOpen, School, CalendarCheck, ArrowRight, Clock, Inbox, ArrowUpRight, ArrowDownRight, AlertTriangle, CheckCircle2, FileCheck2, Wallet } from "lucide-react";
+import { ArrowRight, Clock, AlertTriangle, CheckCircle2, FileCheck2, Wallet } from "lucide-react";
 import { getDashboard } from "@/services/admin/dashboardService";
 import { SESSION_STATUS } from "@/services/parent/parentService";
 import { PAYROLL_STATUS } from "@/services/finance/financeService";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { formatRupiah } from "@/utils/format";
+import { formatRupiah, formatDateTimeId } from "@/utils/format";
+import { openActions } from "@/utils/dashboard";
 import useAuth from "@/hooks/useAuth";
-import StatCard from "../../components/ui/StatCard";
 import DashboardHero from "../../components/ui/DashboardHero";
 import Panel from "../../components/ui/DashboardPanel";
 
@@ -59,82 +59,42 @@ export default function DashboardPage() {
   }
 
   const { stats, finance, inbox, month_close: close } = data;
-  const pendingTotal = inbox.reduce((sum, i) => sum + i.count, 0);
-  const maxTrend = Math.max(1, ...finance.trend.flatMap((t) => [t.income, t.out]));
+  const actions = openActions(inbox);
+  const pendingTotal = actions.reduce((sum, i) => sum + i.count, 0);
   const maxPackage = Math.max(1, ...data.package_distribution.map((p) => p.total));
 
   return (
     <div className="page-card space-y-6 animate-in fade-in duration-300">
-        <DashboardHero title={user?.role?.role_name === "super_admin" ? "Dashboard Super Admin" : "Dashboard Admin"} subtitle={`Ringkasan operasional bimbel periode ${data.period}.`}>
-          {pendingTotal > 0 && (
-            <a href="#perlu-tindakan" className="inline-flex items-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 transition-colors px-4 py-2 text-sm font-bold backdrop-blur">
-              <AlertTriangle size={16} /> {pendingTotal} hal perlu tindakan
-            </a>
-          )}
-        </DashboardHero>
+        <DashboardHero title={user?.role?.role_name === "super_admin" ? "Dashboard Super Admin" : "Dashboard Admin"} subtitle={`Ringkasan operasional bimbel periode ${data.period}.`} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          <StatCard title="Siswa Aktif" value={stats.active_students} desc={`${stats.enrolled_students} sudah ditempatkan di kelas`} icon={GraduationCap} colorClass="bg-blue-50 text-blue-600" />
-          <StatCard title="Tentor Aktif" value={stats.active_tentors} desc="Tentor dengan status aktif" icon={BookOpen} colorClass="bg-indigo-50 text-indigo-600" />
-          <StatCard title="Kelas Aktif" value={stats.active_classes} desc="Kelas berjalan" icon={School} colorClass="bg-purple-50 text-purple-600" />
-          <StatCard title="Sesi Bulan Ini" value={stats.sessions_month} desc={`${stats.sessions_done} sudah selesai`} icon={CalendarCheck} colorClass="bg-emerald-50 text-emerald-600" />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* Arus kas bulan berjalan */}
-          <div className="lg:col-span-2 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
-            <div className="flex flex-wrap justify-between items-center gap-2 border-b border-white/10 pb-3 mb-5">
-              <h3 className="text-sm font-bold tracking-wider uppercase text-slate-200 flex items-center gap-2"><Wallet className="w-4 h-4 text-brand-400" /> Arus Kas {data.period}</h3>
-              <Link to="/admin/cashflow" className="text-xs font-bold text-brand-300 hover:text-white transition-colors flex items-center gap-1">Detail <ArrowRight size={12} /></Link>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-6">
-              <div className="min-w-0">
-                <p className="text-xs text-slate-400 font-bold uppercase flex items-center gap-1"><ArrowUpRight className="w-4 h-4 text-emerald-400" /> Kas Masuk</p>
-                <p className="text-xl sm:text-2xl font-extrabold font-mono text-emerald-400 mt-1 truncate">{formatRupiah(finance.income)}</p>
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-slate-400 font-bold uppercase flex items-center gap-1"><ArrowDownRight className="w-4 h-4 text-rose-400" /> Kas Keluar</p>
-                <p className="text-xl sm:text-2xl font-extrabold font-mono text-rose-400 mt-1 truncate">{formatRupiah(finance.payroll + finance.expenses)}</p>
-                <p className="text-[11px] text-slate-400 font-mono truncate mt-0.5">Honor {formatRupiah(finance.payroll)} • Ops {formatRupiah(finance.expenses)}</p>
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs text-slate-400 font-bold uppercase">Arus Kas Bersih</p>
-                <p className={`text-xl sm:text-2xl font-extrabold font-mono mt-1 truncate ${finance.net >= 0 ? "text-emerald-400" : "text-rose-400"}`}>{formatRupiah(finance.net)}</p>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">Piutang {formatRupiah(finance.receivables.total)} ({finance.receivables.count} tagihan)</p>
-              </div>
-            </div>
-            <div className="mt-6">
-              <div className="flex items-center justify-end gap-4 text-[11px] text-slate-400 mb-2">
-                <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-emerald-400" /> Masuk</span>
-                <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-rose-400" /> Keluar</span>
-              </div>
-              <div className="flex items-end gap-2 h-24">
-                {finance.trend.map((t) => (
-                  <div key={t.label} className="flex-1 flex flex-col items-center gap-1" title={`${t.label}: masuk ${formatRupiah(t.income)}, keluar ${formatRupiah(t.out)}`}>
-                    <div className="w-full flex items-end gap-0.5 h-20">
-                      <div className="flex-1 bg-emerald-400/90 rounded-t transition-all" style={{ height: `${t.income > 0 ? Math.max(4, t.income / maxTrend * 100) : 0}%` }} />
-                      <div className="flex-1 bg-rose-400/90 rounded-t transition-all" style={{ height: `${t.out > 0 ? Math.max(4, t.out / maxTrend * 100) : 0}%` }} />
-                    </div>
-                    <span className="text-[10px] text-slate-400 whitespace-nowrap">{t.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Pekerjaan tertunda */}
-          <div id="perlu-tindakan">
-          <Panel title={`Perlu Tindakan (${pendingTotal})`} tone="amber">
-            <div className="space-y-2">
-              {inbox.map((item) => (
-                <Link key={item.key} to={item.link} className={`flex items-center justify-between p-2.5 rounded-xl text-sm transition-colors ${item.count > 0 ? "bg-amber-50 hover:bg-amber-100/80 text-amber-900 border border-amber-200/60" : "text-slate-500 hover:bg-slate-50"}`}>
-                  <span className="flex items-center gap-2 font-semibold">{item.count > 0 ? <AlertTriangle size={14} /> : <Inbox size={14} />} {item.label}</span>
-                  <span className="font-bold">{item.count}</span>
+        {/* Pekerjaan tertunda paling atas; yang bernilai nol tidak ditampilkan */}
+        <Panel title={`Perlu Tindakan (${pendingTotal})`} tone={pendingTotal > 0 ? "amber" : "emerald"}>
+          {actions.length === 0 ? (
+            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700"><CheckCircle2 size={16} /> Tidak ada yang perlu ditindaklanjuti.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {actions.map((item) => (
+                <Link key={item.key} to={item.link} className="flex items-center justify-between gap-3 p-3 rounded-xl text-sm bg-amber-50 hover:bg-amber-100/80 text-amber-900 border border-amber-200/60">
+                  <span className="flex items-center gap-2 font-semibold"><AlertTriangle size={14} className="shrink-0" /> {item.label}</span>
+                  <span className="flex items-center gap-2 font-black">{item.count} <ArrowRight size={14} /></span>
                 </Link>
               ))}
             </div>
-          </Panel>
-          </div>
+          )}
+        </Panel>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            ["Siswa aktif", stats.active_students, `${stats.enrolled_students} di kelas`],
+            ["Tentor aktif", stats.active_tentors],
+            ["Kelas aktif", stats.active_classes],
+            ["Sesi bulan ini", stats.sessions_month, `${stats.sessions_done} selesai`],
+          ].map(([label, value, desc]) => (
+            <div key={label} className="rounded-xl border border-slate-200/80 bg-white px-4 py-3">
+              <p className="text-[11px] font-bold uppercase text-slate-500">{label}</p>
+              <p className="text-xl font-black text-slate-900">{value} {desc && <span className="text-xs font-semibold text-slate-500">• {desc}</span>}</p>
+            </div>
+          ))}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -159,6 +119,45 @@ export default function DashboardPage() {
             </Panel>
           </div>
 
+          <Panel title={`Keuangan ${data.period}`} link={{ to: "/admin/cashflow", label: "Arus kas" }} tone="indigo">
+            <dl className="space-y-2 text-sm">
+              {[
+                ["Kas masuk", finance.income, "text-emerald-700"],
+                ["Kas keluar", finance.payroll + finance.expenses, "text-rose-700"],
+                ["Arus kas bersih", finance.net, finance.net >= 0 ? "text-emerald-700" : "text-rose-700"],
+                [`Piutang (${finance.receivables.count} tagihan)`, finance.receivables.total, "text-slate-900"],
+              ].map(([label, value, color]) => (
+                <div key={label} className="flex justify-between gap-3">
+                  <dt className="text-slate-600">{label}</dt>
+                  <dd className={`font-extrabold ${color}`}>{formatRupiah(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </Panel>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          <div className="lg:col-span-2">
+            <Panel title="Lead Terbaru" link={{ to: "/admin/leads", label: "Semua lead" }} tone="purple">
+              {data.recent_leads.length === 0 ? (
+                <p className="text-sm text-slate-500 text-center py-6">Belum ada lead.</p>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {data.recent_leads.map((lead) => (
+                    <div key={lead.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-bold text-slate-900">{lead.student_name} <span className="text-slate-500 font-medium">• ortu {lead.parent_name}</span></p>
+                        <p className="text-xs text-slate-500">{lead.education_level}{lead.package_name && ` • ${lead.package_name}`} • {formatDateTimeId(lead.created_at)}</p>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${LEAD_STATUS[lead.status] || "bg-slate-100 text-slate-600"}`}>{lead.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Panel>
+          </div>
+
+          <div className="space-y-6">
           <Panel title={`Tutup Buku ${close.previous_period}`} tone="emerald">
             <div className="space-y-3 text-sm">
               <Link to="/admin/rapor" className="flex items-center justify-between p-3 rounded-xl border border-slate-200/80 hover:border-brand-200 hover:bg-brand-50/30 transition-colors">
@@ -176,28 +175,6 @@ export default function DashboardPage() {
               )}
             </div>
           </Panel>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          <div className="lg:col-span-2">
-            <Panel title="Lead Terbaru" link={{ to: "/admin/leads", label: "Semua lead" }} tone="purple">
-              {data.recent_leads.length === 0 ? (
-                <p className="text-sm text-slate-500 text-center py-6">Belum ada lead.</p>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {data.recent_leads.map((lead) => (
-                    <div key={lead.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-bold text-slate-900">{lead.student_name} <span className="text-slate-500 font-medium">• ortu {lead.parent_name}</span></p>
-                        <p className="text-xs text-slate-500">{lead.education_level}{lead.package_name && ` • ${lead.package_name}`} • {lead.created_at}</p>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${LEAD_STATUS[lead.status] || "bg-slate-100 text-slate-600"}`}>{lead.status}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Panel>
-          </div>
 
           <Panel title="Siswa per Paket" tone="indigo">
             {data.package_distribution.length === 0 ? (
@@ -213,6 +190,7 @@ export default function DashboardPage() {
               </div>
             )}
           </Panel>
+          </div>
         </div>
     </div>
   );
