@@ -34,6 +34,10 @@ export const REQUEST_STATUS = {
   CANCELLED: { label: "Dibatalkan", className: "bg-gray-100 text-gray-500" },
 };
 
+// Persetujuan lokasi yang dicabut disimpan sebagai ditolak, tetapi ditampilkan apa adanya
+export const requestStatus = (request) =>
+  request?.revoked ? { label: "Dicabut", className: "bg-orange-50 text-orange-700" } : REQUEST_STATUS[request?.status];
+
 export const SESSION_STATUS = {
   SCHEDULED: { label: "Terjadwal", className: "bg-blue-50 text-blue-700" },
   RESCHEDULED: { label: "Dipindah", className: "bg-indigo-50 text-indigo-700" },

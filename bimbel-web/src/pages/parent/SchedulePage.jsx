@@ -7,7 +7,7 @@ import { useToast } from "../../hooks/useToast";
 import ConfirmationModal from "../../components/ui/confirmation/ConfirmationModal";
 import {
   getParentSchedules, requestParentReschedule, getParentRescheduleRequests, cancelParentRescheduleRequest,
-  requestParentLocationChange, cancelParentLocationRequest, getParentLocationRequests, SESSION_STATUS, ATTENDANCE_LABEL, REQUEST_STATUS, formatSessionDate, dateOffset,
+  requestParentLocationChange, cancelParentLocationRequest, getParentLocationRequests, SESSION_STATUS, ATTENDANCE_LABEL, REQUEST_STATUS, requestStatus, formatSessionDate, dateOffset,
 } from "@/services/parent/parentService";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { currentPeriod } from "@/utils/format";
@@ -249,7 +249,7 @@ function SessionCard({ session, onRequest, onRequestLocation, onCancelLocation }
       {locationRequest && (
         <div className="mt-2 text-xs flex flex-wrap items-center gap-1.5">
           <span className="font-bold text-gray-600">Lokasi sementara "{locationRequest.location_name}":</span>
-          <span className={`px-1.5 py-0.5 rounded font-bold ${REQUEST_STATUS[locationRequest.status]?.className}`}>{REQUEST_STATUS[locationRequest.status]?.label}</span>
+          <span className={`px-1.5 py-0.5 rounded font-bold ${requestStatus(locationRequest)?.className}`}>{requestStatus(locationRequest)?.label}</span>
           {locationRequest.review_note && <span className="text-gray-500">{locationRequest.review_note}</span>}
           {locationRequest.status === "PENDING" && <button onClick={onCancelLocation} className="font-bold text-gray-500 hover:text-rose-600">Batalkan</button>}
         </div>

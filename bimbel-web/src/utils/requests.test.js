@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterRequests, requestState, sessionDue, timeAgo } from "./requests";
+import { distanceLabel, filterRequests, locationState, requestState, sessionDue, timeAgo } from "./requests";
 
 const NOW = new Date("2027-02-01T08:00:00+07:00");
 
@@ -49,6 +49,10 @@ describe("filterRequests", () => {
     { id: 2, requester_type: "TENTOR", requester_name: "Budi", student_name: null, session: { class_name: "SMP 1", subject_name: "Matematika", tentor_name: "Budi" } },
     { id: 3, requester_type: "TENTOR", requester_name: "Sari", session: null },
   ];
+  it("mencari juga nama tempat yang diusulkan", () => {
+    expect(filterRequests([{ id: 9, requester_type: "PARENT", location_name: "Rumah nenek" }], "ALL", "nenek")).toHaveLength(1);
+  });
+
   const ids = (requester, keyword) => filterRequests(items, requester, keyword).map((r) => r.id);
 
   it("menyaring pengaju dan mencari nama, anak, kelas, atau mapel", () => {
@@ -58,5 +62,24 @@ describe("filterRequests", () => {
     expect(ids("ALL", " matematika ")).toEqual([2]);
     expect(ids("ALL", "sari")).toEqual([1, 3]);
     expect(ids("PARENT", "budi")).toEqual([]);
+  });
+});
+
+describe("locationState", () => {
+  const base = { status: "PENDING", can_approve: true, session: { students_count: 1 } };
+
+  it("memperingatkan bila persetujuan memindahkan banyak siswa", () => {
+    expect(locationState(base)).toEqual({ tone: "ok", label: "Lokasi bisa disetujui" });
+    expect(locationState({ ...base, session: { students_count: 8 } })).toEqual({ tone: "warn", label: "Berlaku untuk seluruh 8 siswa kelas" });
+    expect(locationState({ ...base, can_approve: false, session: { students_count: 8 } }).label).toBe("Sesi sudah dimulai atau selesai");
+    expect(locationState({ ...base, status: "APPROVED" })).toBeNull();
+  });
+});
+
+describe("distanceLabel", () => {
+  it("memakai meter atau kilometer", () => {
+    expect(distanceLabel(320)).toBe("± 320 m dari tempat semula");
+    expect(distanceLabel(4230)).toBe("± 4,2 km dari tempat semula");
+    expect(distanceLabel(null)).toBeNull();
   });
 });

@@ -367,7 +367,7 @@ class MasterOverviewService {
         ]));
         LocationChangeRequest::where('session_id', $session->id)->get()->each(fn($r) => $timeline->push([
             'at' => $tz($r->created_at), 'tone' => $r->status === 'APPROVED' ? 'purple' : 'slate',
-            'title' => 'Pengajuan lokasi sementara - ' . strtolower(['PENDING' => 'menunggu', 'APPROVED' => 'disetujui', 'REJECTED' => 'ditolak', 'CANCELLED' => 'dibatalkan'][$r->status] ?? $r->status),
+            'title' => 'Pengajuan lokasi sementara - ' . ($r->revoked_at ? 'dicabut' : strtolower(['PENDING' => 'menunggu', 'APPROVED' => 'disetujui', 'REJECTED' => 'ditolak', 'CANCELLED' => 'dibatalkan'][$r->status] ?? $r->status)),
             'detail' => "{$r->location_name} • {$r->reason}",
         ]));
         if ($log?->checked_in_at) $timeline->push(['at' => $tz($log->checked_in_at), 'title' => 'Tentor absen masuk, sesi dimulai', 'detail' => implode(' • ', AttendanceLocationService::remarks($log)) ?: 'Sesuai lokasi & jam', 'tone' => 'emerald']);

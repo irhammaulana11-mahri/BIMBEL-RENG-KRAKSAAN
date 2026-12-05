@@ -18,13 +18,14 @@ class LocationChangeRequest extends Model
     protected $fillable = [
         'session_id', 'requested_by', 'requester_type', 'student_id',
         'location_name', 'address', 'latitude', 'longitude',
-        'reason', 'status', 'review_note', 'reviewed_by', 'reviewed_at',
+        'reason', 'status', 'review_note', 'reviewed_by', 'reviewed_at', 'revoked_at',
     ];
 
     protected $casts = [
         'latitude'    => 'float',
         'longitude'   => 'float',
         'reviewed_at' => 'datetime',
+        'revoked_at'  => 'datetime',
     ];
 
     public function session()

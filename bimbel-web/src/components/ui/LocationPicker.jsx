@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Circle, useMap, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Circle, CircleMarker, Polyline, Tooltip, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
@@ -115,6 +115,33 @@ export function MapView({ latitude, longitude, radius, height = 180 }) {
         <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
         <Marker position={[lat, lng]} icon={pinIcon} />
         {radius ? <Circle center={[lat, lng]} radius={Number(radius)} pathOptions={{ color: "#2563eb", weight: 1, fillOpacity: 0.12 }} /> : null}
+      </MapContainer>
+    </div>
+  );
+}
+
+// Peta baca-saja: tempat semula (abu-abu) dibanding titik usulan berikut radius absennya
+export function CompareMap({ from, to, radius = 100, height = 220 }) {
+  const end = [Number(to.latitude), Number(to.longitude)];
+  const start = from?.latitude != null && from?.longitude != null ? [Number(from.latitude), Number(from.longitude)] : null;
+  const view = start ? { bounds: [start, end], boundsOptions: { padding: [56, 56], maxZoom: 16 } } : { center: end, zoom: 16 };
+
+  return (
+    <div className="rounded-xl overflow-hidden border border-gray-200 relative z-0" style={{ height }}>
+      <MapContainer {...view} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
+        <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+        {start && (
+          <>
+            <Polyline positions={[start, end]} pathOptions={{ color: "#64748b", weight: 2, dashArray: "6 6" }} />
+            <CircleMarker center={start} radius={7} pathOptions={{ color: "#334155", fillColor: "#94a3b8", fillOpacity: 1 }}>
+              <Tooltip permanent direction="top">Semula</Tooltip>
+            </CircleMarker>
+          </>
+        )}
+        <Marker position={end} icon={pinIcon}>
+          <Tooltip permanent direction="bottom">Usulan</Tooltip>
+        </Marker>
+        <Circle center={end} radius={radius} pathOptions={{ color: "#2563eb", weight: 1, fillOpacity: 0.12 }} />
       </MapContainer>
     </div>
   );

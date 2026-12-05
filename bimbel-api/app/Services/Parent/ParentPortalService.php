@@ -141,6 +141,7 @@ class ParentPortalService {
                 'meeting_url'   => $session->meeting_url,
                 'note'          => $session->status === 'RESCHEDULED' ? $session->reason : null,
                 'children'      => $children,
+                'students_count' => $session->schedule->classroom?->students->count() ?? 0,
                 'can_request'   => RescheduleRequestService::isMovable($session) && $request?->status !== 'PENDING',
                 'my_request'    => $request ? [
                     'id'                  => $request->id,
@@ -156,6 +157,7 @@ class ParentPortalService {
                     'location_name' => $locationRequest->location_name,
                     'address'       => $locationRequest->address,
                     'review_note'   => $locationRequest->review_note,
+                    'revoked'       => $locationRequest->revoked_at !== null,
                 ] : null,
             ];
         });

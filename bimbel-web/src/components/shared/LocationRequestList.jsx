@@ -1,5 +1,5 @@
 import { MapPin } from "lucide-react";
-import { REQUEST_STATUS, formatSessionDate } from "@/services/parent/parentService";
+import { requestStatus, formatSessionDate } from "@/services/parent/parentService";
 import { mapsLink } from "@/utils/geo";
 
 // Riwayat pengajuan lokasi les sementara milik pengguna (tentor / orang tua)
@@ -24,7 +24,7 @@ export default function LocationRequestList({ requests = [], onCancel }) {
               {r.review_note && <p className={`text-xs mt-0.5 ${r.status === "REJECTED" ? "text-rose-600" : "text-emerald-700"}`}>Catatan Admin: {r.review_note}</p>}
             </div>
             <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${REQUEST_STATUS[r.status]?.className}`}>{REQUEST_STATUS[r.status]?.label}</span>
+              <span className={`px-2 py-0.5 rounded text-[11px] font-bold ${requestStatus(r)?.className}`}>{requestStatus(r)?.label}</span>
               {r.status === "PENDING" && onCancel && <button onClick={() => onCancel(r)} className="text-xs font-bold text-gray-500 hover:text-rose-600">Batalkan</button>}
             </div>
           </div>

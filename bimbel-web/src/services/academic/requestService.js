@@ -12,6 +12,7 @@ export const approveStudentRegistration = (id, data = {}) => api.patch(`/admin/s
 export const rejectStudentRegistration = (id, reviewNote) => api.patch(`/admin/student-registrations/${id}/reject`, { review_note: reviewNote });
 
 // Lokasi les sementara per sesi (orang tua & tentor)
+export const revokeLocationRequest = (id, reviewNote) => api.patch(`/admin/location-requests/${id}/revoke`, { review_note: reviewNote });
 export const getLocationRequests = (params = {}) => api.get("/admin/location-requests", { params });
 export const approveLocationRequest = (id, reviewNote) => api.patch(`/admin/location-requests/${id}/approve`, { review_note: reviewNote || null });
 export const rejectLocationRequest = (id, reviewNote) => api.patch(`/admin/location-requests/${id}/reject`, { review_note: reviewNote });

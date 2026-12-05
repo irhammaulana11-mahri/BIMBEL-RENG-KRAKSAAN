@@ -65,6 +65,34 @@ class ScheduleNotifier {
         });
     }
 
+    /** Lokasi sementara dicabut: pengaju diberi tahu alasannya, yang akan hadir diberi tahu lokasi yang berlaku. */
+    public function locationRevoked(ScheduleSession $session, Collection $requesters, string $note, bool $wholeClass): void {
+        $this->later('location_revoked', function () use ($session, $requesters, $note, $wholeClass) {
+            $session = $session->fresh();
+            $schedule = $session->schedule;
+            $what = "sesi {$this->label($schedule)} pada {$this->when($session->session_date, $session->start_time)}";
+            $place = app(AttendanceLocationService::class)->resolveTarget($session)['label'];
+
+            foreach ($requesters->where('is_active', true) as $user) {
+                $link = self::LINKS[$user->tentor()->exists() ? 'tentor' : 'parent'];
+                $user->notify(new PortalNotification('request_rejected', 'Lokasi sementara dicabut',
+                    "Lokasi sementara {$what} dicabut.", ['Keterangan' => $note], $link));
+            }
+
+            $title = 'Lokasi les kembali';
+            $message = "Les {$what} kembali ke {$place}.";
+            $skip = $requesters->pluck('id')->all();
+            if ($wholeClass) {
+                $this->toAudience($schedule, collect([$session->tentor_id]), 'session_moved', $title, $message, [], $skip);
+            } else {
+                $tentor = Tentor::with('user')->find($session->tentor_id)?->user;
+                if ($tentor?->is_active && !in_array($tentor->id, $skip, true)) {
+                    $tentor->notify(new PortalNotification('session_moved', $title, $message, [], self::LINKS['tentor']));
+                }
+            }
+        });
+    }
+
     /** $type: reschedule | location. */
     public function requested(RescheduleRequest|LocationChangeRequest $request, string $type): void {
         $this->later("{$type}_requested", function () use ($request, $type) {
@@ -118,7 +146,8 @@ class ScheduleNotifier {
             : "disetujui. {$slot}.";
     }
 
-    private function toAudience(Schedule $schedule, Collection $tentorIds, string $kind, string $title, string $message, array $details = [], ?string $skipUserId = null): void {
+    private function toAudience(Schedule $schedule, Collection $tentorIds, string $kind, string $title, string $message, array $details = [], string|array|null $skipUserId = null): void {
+        $skip = (array) $skipUserId;
         $students = $schedule->classroom?->students()->with(['user', 'parents.user'])->get() ?? collect();
         $groups = [
             'student' => $students->pluck('user'),
@@ -127,7 +156,7 @@ class ScheduleNotifier {
         ];
 
         foreach ($groups as $role => $users) {
-            $users = $users->filter(fn($u) => $u?->is_active && $u->id !== $skipUserId)->unique('id');
+            $users = $users->filter(fn($u) => $u?->is_active && !in_array($u->id, $skip, true))->unique('id');
             $this->send($users, new PortalNotification($kind, $title, $message, $details, self::LINKS[$role]));
         }
     }

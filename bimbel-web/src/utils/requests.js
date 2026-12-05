@@ -1,4 +1,4 @@
-// Logika tampilan daftar pengajuan Admin (pindah jadwal)
+// Logika tampilan daftar pengajuan Admin (pindah jadwal & lokasi sementara)
 
 const wib = (date, time) => new Date(`${date}T${time}:00+07:00`);
 const wibDate = (value) => new Date(value.getTime() + 7 * 3600000).toISOString().slice(0, 10);
@@ -11,6 +11,22 @@ export function requestState(request) {
   if (request.conflicts?.length) return { tone: "danger", label: "Bentrok", details: request.conflicts };
 
   return { tone: "ok", label: "Jadwal usulan kosong" };
+}
+
+/** Baris status pengajuan lokasi yang menunggu; null bila sudah diputuskan. */
+export function locationState(request) {
+  if (request.status !== "PENDING") return null;
+  if (!request.can_approve) return { tone: "muted", label: "Sesi sudah dimulai atau selesai" };
+
+  const students = request.session?.students_count ?? 0;
+  return students > 1 ? { tone: "warn", label: `Berlaku untuk seluruh ${students} siswa kelas` } : { tone: "ok", label: "Lokasi bisa disetujui" };
+}
+
+export function distanceLabel(meter) {
+  if (meter === null || meter === undefined) return null;
+
+  const distance = meter < 1000 ? `${meter} m` : `${(meter / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} km`;
+  return `± ${distance} dari tempat semula`;
 }
 
 /** Seberapa dekat sesi yang diajukan pindah. */
@@ -46,7 +62,7 @@ export function filterRequests(items, requester = "ALL", keyword = "") {
     if (requester !== "ALL" && r.requester_type !== requester) return false;
     if (!needle) return true;
 
-    return [r.requester_name, r.student_name, r.session?.class_name, r.session?.subject_name, r.session?.tentor_name]
+    return [r.requester_name, r.student_name, r.session?.class_name, r.session?.subject_name, r.session?.tentor_name, r.location_name]
       .some((text) => text?.toLowerCase().includes(needle));
   });
 }

@@ -42,6 +42,7 @@ class ParentRequestController extends Controller {
                 ->limit(200)
                 ->get()
                 ->map(fn($r) => LocationChangeRequestService::present($r));
+            if ($status === 'PENDING') $items = $this->soonestFirst($items);
         } elseif ($type === 'reschedule') {
             $items = RescheduleRequest::with(RescheduleRequestService::relations())
                 ->when($status !== 'ALL', fn($q) => $q->where('status', $status))
@@ -54,10 +55,7 @@ class ParentRequestController extends Controller {
                     return $data + ['can_approve' => $r->session && RescheduleRequestService::isMovable($r->session)];
                 });
 
-            // Yang sesinya paling dekat harus diputuskan lebih dulu
-            if ($status === 'PENDING') {
-                $items = $items->sortBy(fn($r) => ($r['session']['session_date'] ?? '9999') . ($r['session']['start_time'] ?? ''))->values();
-            }
+            if ($status === 'PENDING') $items = $this->soonestFirst($items);
         } else {
             $items = StudentRegistrationRequest::with(StudentRegistrationRequestService::relations())
                 ->when($status !== 'ALL', fn($q) => $q->where('status', $status))
@@ -94,6 +92,12 @@ class ParentRequestController extends Controller {
         return response()->json(['success' => true, 'message' => 'Pengajuan lokasi ditolak.']);
     }
 
+    public function revokeLocation(ParentRequestReviewRequest $request, LocationChangeRequest $locationRequest) {
+        $this->locationChangeService->revoke($locationRequest, $request->review_note);
+
+        return response()->json(['success' => true, 'message' => 'Lokasi sementara dicabut. Sesi kembali ke lokasi semula.']);
+    }
+
     public function approveRegistration(ParentRequestReviewRequest $request, StudentRegistrationRequest $registration) {
         $approved = $this->registrationService->approve($registration, $request->validated());
 
@@ -114,6 +118,11 @@ class ParentRequestController extends Controller {
     }
 
     // Rekap kartu statistik: jumlah per status + asal pengaju (orang tua / tentor)
+    // Yang sesinya paling dekat harus diputuskan lebih dulu
+    private function soonestFirst(\Illuminate\Support\Collection $items): \Illuminate\Support\Collection {
+        return $items->sortBy(fn($r) => ($r['session']['session_date'] ?? '9999') . ($r['session']['start_time'] ?? ''))->values();
+    }
+
     private function stats(string $type): array {
         $model = match ($type) {
             'location'   => LocationChangeRequest::class,
@@ -123,10 +132,10 @@ class ParentRequestController extends Controller {
         $byStatus = $model::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $stats = collect(['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'])->mapWithKeys(fn($st) => [$st => (int) ($byStatus[$st] ?? 0)])->all();
 
-        if ($type === 'reschedule') {
+        if ($type !== 'registration') {
             // Sesinya mulai dalam 24 jam
             $until = Carbon::now(LocalTime::TIMEZONE)->addDay()->format('Y-m-d H:i:s');
-            $stats['urgent'] = RescheduleRequest::where('status', 'PENDING')
+            $stats['urgent'] = $model::where('status', 'PENDING')
                 ->whereHas('session', fn($q) => $q->whereRaw('(session_date + start_time) <= ?', [$until]))
                 ->count();
         }

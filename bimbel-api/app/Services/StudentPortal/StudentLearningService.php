@@ -1,6 +1,7 @@
 <?php
 namespace App\Services\StudentPortal;
 
+use App\Services\Academic\AttendanceLocationService;
 use App\Models\Academic\ClassRoom;
 use App\Models\Academic\ClassStudent;
 use App\Models\Academic\Curriculum;
@@ -49,7 +50,7 @@ class StudentLearningService {
 
         return ScheduleSession::query()
             ->with([
-                'schedule.classroom', 'subject', 'tentor.user', 'location',
+                ...AttendanceLocationService::RELATIONS, 'subject', 'tentor.user',
                 'studentAttendances' => fn($q) => $q->where('student_id', $student->id),
                 'activities' => fn($q) => $q->whereIn('status', self::VISIBLE_ACTIVITY_STATUSES),
             ])
@@ -65,7 +66,7 @@ class StudentLearningService {
 
         $session = ScheduleSession::query()
             ->with([
-                'schedule.classroom', 'subject', 'tentor.user', 'location',
+                ...AttendanceLocationService::RELATIONS, 'subject', 'tentor.user',
                 'studentAttendances' => fn($q) => $q->where('student_id', $student->id),
                 'activities' => fn($q) => $q->whereIn('status', self::VISIBLE_ACTIVITY_STATUSES)->with('activityable'),
             ])
@@ -120,7 +121,10 @@ class StudentLearningService {
             'class_type'        => $classroom?->class_type,
             'subject_name'      => $s->subject?->name,
             'tentor_name'       => $s->tentor?->user?->name,
-            'location_name'     => $s->location?->location_name,
+            // Sama dengan portal orang tua & titik absen tentor (termasuk lokasi sementara)
+            'location_name'     => strtoupper($classroom?->class_type ?? '') === 'ONLINE'
+                ? null
+                : app(AttendanceLocationService::class)->resolveTarget($s)['label'],
             'room_name'         => $s->room_name,
             'meeting_url'       => $s->meeting_url,
             'attendance_status' => $s->studentAttendances->first()?->attendance_status,

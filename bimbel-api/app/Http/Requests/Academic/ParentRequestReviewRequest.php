@@ -41,7 +41,7 @@ class ParentRequestReviewRequest extends FormRequest
             'approveLocation' => [
                 'review_note' => ['nullable', 'string', 'max:500'],
             ],
-            'rejectReschedule', 'rejectRegistration', 'rejectLocation' => [
+            'rejectReschedule', 'rejectRegistration', 'rejectLocation', 'revokeLocation' => [
                 'review_note' => ['required', 'string', 'min:3', 'max:500'],
             ],
             default => [],

@@ -111,6 +111,37 @@ class LocationChangeRequestService {
         });
     }
 
+    /** Persetujuan masih bisa dicabut selama sesinya belum selesai/dimulai. */
+    public static function canRevoke(LocationChangeRequest $request): bool {
+        return $request->status === 'APPROVED' && $request->session && self::canRequest($request->session);
+    }
+
+    /** Admin mencabut lokasi yang sudah disetujui; sesi kembali ke lokasi semula. */
+    public function revoke(LocationChangeRequest $request, string $note): void {
+        DB::transaction(function () use ($request, $note) {
+            $request = LocationChangeRequest::with('session')->lockForUpdate()->findOrFail($request->id);
+            if (!self::canRevoke($request)) {
+                throw ValidationException::withMessages(['status' => 'Hanya lokasi yang disetujui pada sesi yang belum dimulai yang bisa dicabut.']);
+            }
+
+            $this->revokeForSession($request->session, trim($note), Auth::id(), wholeClass: true);
+        });
+    }
+
+    /**
+     * Cabut semua persetujuan pada satu sesi, agar persetujuan yang lebih lama tidak berlaku kembali.
+     * $wholeClass false: siswa & orang tua sudah mendapat pemberitahuan lain (sesi dipindah), cukup tentornya.
+     */
+    public function revokeForSession(ScheduleSession $session, string $note, ?string $reviewer, bool $wholeClass = false): void {
+        $approved = LocationChangeRequest::with('requester')->where('session_id', $session->id)->where('status', 'APPROVED')->get();
+        if ($approved->isEmpty()) return;
+
+        LocationChangeRequest::whereKey($approved->modelKeys())->update([
+            'status' => 'REJECTED', 'review_note' => $note, 'reviewed_by' => $reviewer, 'reviewed_at' => now(), 'revoked_at' => now(),
+        ]);
+        app(ScheduleNotifier::class)->locationRevoked($session, $approved->pluck('requester')->filter()->unique('id'), $note, $wholeClass);
+    }
+
     private function ensurePending(LocationChangeRequest $request): void {
         if ($request->status !== 'PENDING') {
             throw ValidationException::withMessages(['status' => 'Pengajuan ini sudah diproses.']);
@@ -120,7 +151,13 @@ class LocationChangeRequestService {
     // Bentuk data untuk Admin / pengaju
     public static function present(LocationChangeRequest $r): array {
         $session = $r->session;
-        $target = $session ? app(AttendanceLocationService::class)->resolveTarget($session) : null;
+        $locations = app(AttendanceLocationService::class);
+        $target = $session ? $locations->resolveTarget($session) : null;
+        // Pembanding hanya bermakna selama belum diputuskan: sesudahnya titik sesi sudah berganti
+        $current = $r->status === 'PENDING' && $target ? $target : null;
+        $distance = $current && $current['latitude'] !== null
+            ? (int) round($locations->distanceMeter($current['latitude'], $current['longitude'], $r->latitude, $r->longitude))
+            : null;
 
         return [
             'id'             => $r->id,
@@ -139,7 +176,11 @@ class LocationChangeRequestService {
                 'end_time'     => substr($session->end_time, 0, 5),
                 'status'       => $session->status,
                 // Lokasi yang berlaku sekarang (sebelum pengajuan ini disetujui)
-                'current_location' => $target && $r->status === 'PENDING' ? $target['label'] : null,
+                'current_location'  => $current['label'] ?? null,
+                'current_latitude'  => $current['latitude'] ?? null,
+                'current_longitude' => $current['longitude'] ?? null,
+                // Lokasi berlaku untuk seluruh siswa kelas, bukan hanya anak pengaju
+                'students_count'    => $session->schedule?->classroom?->students->count() ?? 0,
             ] : null,
             'location_name'  => $r->location_name,
             'address'        => $r->address,
@@ -151,6 +192,9 @@ class LocationChangeRequestService {
             'reviewed_at'    => LocalTime::format($r->reviewed_at, 'Y-m-d H:i'),
             'created_at'     => LocalTime::format($r->created_at, 'Y-m-d H:i'),
             'can_approve'    => $r->status === 'PENDING' && $session && self::canRequest($session),
+            'can_revoke'     => self::canRevoke($r),
+            'revoked'        => $r->revoked_at !== null,
+            'distance_meter' => $distance,
         ];
     }
 

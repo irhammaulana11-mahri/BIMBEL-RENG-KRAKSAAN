@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapPin, Navigation, LogIn, MapPinned, Video, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { getCurrentPosition, distanceMeter, mapsLink } from "@/utils/geo";
-import { REQUEST_STATUS } from "@/services/parent/parentService";
+import { requestStatus } from "@/services/parent/parentService";
 
 /**
  * Panel absen masuk tentor di Ruang Kerja Sesi (sebelum sesi dimulai).
@@ -129,7 +129,7 @@ export default function TentorCheckInPanel({ session, onCheckIn, onRequestLocati
           {request ? (
             <div className="text-xs">
               <span className="font-bold text-gray-600">Pengajuan lokasi "{request.location_name}" oleh {request.requester_type === "PARENT" ? "orang tua" : "Anda"}: </span>
-              <span className={`px-2 py-0.5 rounded font-black ${REQUEST_STATUS[request.status]?.className}`}>{REQUEST_STATUS[request.status]?.label}</span>
+              <span className={`px-2 py-0.5 rounded font-black ${requestStatus(request)?.className}`}>{requestStatus(request)?.label}</span>
               {request.review_note && <span className="text-gray-500"> • {request.review_note}</span>}
             </div>
           ) : (

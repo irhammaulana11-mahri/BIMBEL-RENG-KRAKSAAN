@@ -314,6 +314,7 @@ Route::prefix('admin')
         Route::get('/location-requests', [ParentRequestController::class, 'index'])->defaults('type', 'location');
         Route::patch('/location-requests/{locationRequest}/approve', [ParentRequestController::class, 'approveLocation']);
         Route::patch('/location-requests/{locationRequest}/reject', [ParentRequestController::class, 'rejectLocation']);
+        Route::patch('/location-requests/{locationRequest}/revoke', [ParentRequestController::class, 'revokeLocation']);
 
         // --- RAPOR PERKEMBANGAN SISWA ---
         Route::prefix('progress-reports')->group(function () {

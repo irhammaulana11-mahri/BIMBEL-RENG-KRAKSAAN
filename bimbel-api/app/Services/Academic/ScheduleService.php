@@ -530,7 +530,7 @@ class ScheduleService {
 
         $closer = app(PendingRequestCloser::class);
         $closer->reschedules($sessionIds, $note, Auth::id());
-        // Lokasi sementara tetap berlaku bila sesi hanya dipindah
+        // Pengajuan lokasi yang masih menunggu tetap bisa diputuskan bila sesi hanya dipindah
         if ($location) $closer->locations($sessionIds, $note, Auth::id());
     }
 
@@ -545,6 +545,11 @@ class ScheduleService {
             'to_date'    => $session->session_date,  'to_start_time'   => $session->start_time,
             'reason'     => $reason, 'moved_by' => Auth::id(),
         ]);
+
+        // Lokasi sementara disetujui untuk tanggal itu; ganti jam saja tetap memakainya
+        if (substr((string) $before['session_date'], 0, 10) !== substr((string) $session->session_date, 0, 10)) {
+            app(LocationChangeRequestService::class)->revokeForSession($session, 'Sesi dipindah ke tanggal lain. Ajukan lagi bila masih diperlukan.', Auth::id());
+        }
     }
 
     /** Sesi rencana (belum tentu tersimpan) untuk dicek bentrok. */
